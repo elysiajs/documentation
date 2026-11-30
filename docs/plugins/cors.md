@@ -124,7 +124,7 @@ Credentials are cookies, authorization headers, or TLS client certificates.
 
 Assign [Access-Control-Allow-Credentials](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Credentials) header.
 
-If your frontend sends cookies or an authorization header with a cross-origin request, set `credentials: true` together with an explicit `origin`.
+If your frontend makes cross-origin requests with `credentials: 'include'` (for example to send cookies), set `credentials: true` together with an explicit `origin`.
 
 ---
 
