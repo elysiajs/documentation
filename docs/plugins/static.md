@@ -75,7 +75,7 @@ Tradeoff memory with performance.
 ### alwaysStatic
 @default `true` if `NODE_ENV` is `production`, otherwise `false`
 
-If set to true, static files path will be registered to Router skipping the `staticLimits`.
+If set to true, static files path will be registered to Router as static routes up to `staticLimit`. Files past the limit are served by a wildcard route instead.
 
 ### headers
 @default `{}`
