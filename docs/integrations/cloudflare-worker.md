@@ -76,7 +76,7 @@ pnpm add @sinclair/typebox openapi-types
 ## Limitations
 Here are some known limitations of using Elysia on Cloudflare Workers:
 
-1. `Elysia.file`, and [Static Plugin](/plugins/static) don't work [due to the lack of the `fs` module](https://developers.cloudflare.com/workers/runtime-apis/nodejs/#supported-nodejs-apis); see the [Static File](#static-file) section for alternatives
+1. `Elysia.file`, and [Static Plugin](/plugins/static) don't work [due to the lack of the `fs` module](https://developers.cloudflare.com/workers/runtime-apis/nodejs/#supported-nodejs-apis); see the [Static File](#static-files) section for alternatives
 2. [OpenAPI Type Gen](/blog/openapi-type-gen) doesn't work [due to the lack of the `fs` module](https://developers.cloudflare.com/workers/runtime-apis/nodejs/#supported-nodejs-apis)
 3. You can't define [**Response** before server start](https://x.com/saltyAom/status/1966602691754553832) or use a plugin that does so
 4. You can't inline a value due to #3.

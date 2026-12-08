@@ -81,13 +81,13 @@ new Elysia()
 -   [**params**](/essential/validation.html#params) - Elysia's path parameters parsed as JavaScript object
 -   [**headers**](/essential/validation.html#headers) - [HTTP Header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers), additional information about the request like User-Agent, Content-Type, Cache Hint.
 -   [**cookie**](#cookie) - A global mutable signal store for interacting with Cookie (including get/set)
--   [**store**](#state) - A global mutable store for Elysia instance
+-   [**store**](/patterns/extends-context#state) - A global mutable store for Elysia instance
 
 #### Utility Function
 -   [**redirect**](#redirect) - A function to redirect a response
 -   [**status**](#status) - A function to return custom status code
 -   [**set**](#set) - Property to apply to Response:
-    -   [**headers**](#set.headers) - Response headers
+    -   [**headers**](#set-headers) - Response headers
 
 #### Additional Property
 -   [**request**](#request) - [Web Standard Request](https://developer.mozilla.org/en-US/docs/Web/API/Request)

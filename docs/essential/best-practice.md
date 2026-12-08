@@ -406,7 +406,7 @@ class AuthService {
 }
 ```
 
-However we recommend to avoid this if possible, and use [Elysia as a service](#✅-do-use-elysia-as-a-controller) instead.
+However we recommend to avoid this if possible, and use [Elysia as a service](#_2-request-dependent-service-as-elysia-instance) instead.
 
 You may find more about [InferContext](/essential/handler#infercontext) in [Essential: Handler](/essential/handler).-->
 
