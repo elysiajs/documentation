@@ -143,6 +143,7 @@ Here are some of the official plugins maintained by the Elysia team:
 -   [elysia-autoscale](https://github.com/Aft1n/elysia-autoscale) - scale a Bun + Elysia app across processes on one host, with cgroup-aware auto-scaling and graceful worker retirement
 -   [elysia-local-model](https://github.com/Aft1n/elysia-local-model) - run local Hugging Face transformer models in-process via Transformers.js. Requires Elysia v2.
 -   [Medicus](https://github.com/arthurfiorette/medicus) - Health check library with an Elysia handler that runs custom checkers and responds with a JSON status (200 or 503).
+-   [Paymos for Elysia](https://paymos.io/docs/webhooks) - Custodial stablecoin (USDT, USDC, USD1, DAI) and gold-backed XAUT payment client & verified Web Crypto HMAC-SHA256 webhook middleware ([`@paymos/elysia`](https://github.com/Paymos-labs/elysia-paymos)).
 
 ## Complementary projects:
 
