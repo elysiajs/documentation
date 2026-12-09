@@ -143,6 +143,7 @@ Here are some of the official plugins maintained by the Elysia team:
 -   [elysia-autoscale](https://github.com/Aft1n/elysia-autoscale) - scale a Bun + Elysia app across processes on one host, with cgroup-aware auto-scaling and graceful worker retirement
 -   [elysia-local-model](https://github.com/Aft1n/elysia-local-model) - run local Hugging Face transformer models in-process via Transformers.js. Requires Elysia v2.
 -   [Medicus](https://github.com/arthurfiorette/medicus) - Health check library with an Elysia handler that runs custom checkers and responds with a JSON status (200 or 503).
+-   [@agentregistrar/elysia-wag](https://github.com/agentregistrar/elysia-wag) - Workload Authorization Grant (WAG / RFC 7523 `jwt-bearer`), RFC 9068 access token verification, RFC 9728 protected resource metadata, and optional OAuth 2.0 Authorization Server plugin for Elysia.
 
 ## Complementary projects:
 
