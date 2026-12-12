@@ -56,7 +56,7 @@ export default defineConfig({
 	markdown: { rehypePlugins: [spicaTables, lazyBlogImages] },
 	integrations: [
 		starlight({
-			title: 'Elysia Interactive',
+			title: 'Elysia',
 			locales,
 			lastUpdated: true,
 			editLink: {
