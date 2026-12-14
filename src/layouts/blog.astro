@@ -2,6 +2,9 @@
 import '../styles/global.css'
 import '../styles/blog.css'
 import BlogPageTransition from '../components/blog/page-transition.astro'
+import ThemeInit from '../components/theme-init.astro'
+import NavActions from '../components/nav-actions.astro'
+import Footer from '../components/footer.astro'
 import { blogPageTitle } from '../lib/page-meta'
 
 interface Props {
@@ -31,6 +34,7 @@ const fullTitle = blogPageTitle(title)
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<ThemeInit />
 		{
 			transitionCoverId && (
 				<link
@@ -53,7 +57,10 @@ const fullTitle = blogPageTitle(title)
 						<>
 							<meta property="og:image:width" content="1200" />
 							<meta property="og:image:height" content="630" />
-							<meta property="og:image:type" content="image/jpeg" />
+							<meta
+								property="og:image:type"
+								content="image/jpeg"
+							/>
 						</>
 					)}
 					{imageAlt && (
@@ -72,24 +79,6 @@ const fullTitle = blogPageTitle(title)
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
-		{/* Inlined to avoid a flash: the theme is read before first paint */}
-		<script is:inline>
-			;(() => {
-				let stored
-				try {
-					stored = localStorage.getItem('starlight-theme')
-				} catch {
-					// The system theme works without storage.
-				}
-				const theme =
-					stored ||
-					(window.matchMedia('(prefers-color-scheme: light)').matches
-						? 'light'
-						: 'dark')
-				document.documentElement.dataset.theme =
-					theme === 'light' ? 'light' : 'dark'
-			})()
-		</script>
 		<BlogPageTransition />
 	</head>
 	<body data-blog class="spica-surface min-h-dvh bg-base font-sans text-ink">
@@ -114,7 +103,9 @@ const fullTitle = blogPageTitle(title)
 						loading="lazy"
 						class="block"
 					/>
-					<span class="text-lg font-bold leading-[1.6]">ElysiaJS</span
+					<span
+						class="text-lg font-bold leading-[1.6] max-[360px]:sr-only"
+						>ElysiaJS</span
 					>
 				</a>
 				<nav
@@ -137,9 +128,11 @@ const fullTitle = blogPageTitle(title)
 						class="blog-link rounded-lg text-ink-soft no-underline focus-ring"
 						>Illust</a
 					>
+					<NavActions />
 				</nav>
 			</div>
 		</header>
 		<main id="main"><slot /></main>
+		<Footer />
 	</body>
 </html>

@@ -123,7 +123,7 @@ export function Storyboard({
 	return (
 		<Card
 			ref={root}
-			className="plugin-story not-content my-6 pt-0 px-2 border-border-strong"
+			className="plugin-story not-content my-6 pt-0 px-2 border-border-strong shadow text-shadow-surface/50"
 			role="group"
 			aria-label={label}
 			data-instant={instant}
@@ -140,6 +140,7 @@ export function Storyboard({
 						<Button
 							aria-label="Previous stage"
 							variant="tertiary"
+							className='bg-base shadow-sm'
 							size="sm"
 							aria-disabled={beat === 0}
 							onClick={() => step(-1)}
@@ -149,6 +150,7 @@ export function Storyboard({
 						<Button
 							aria-label="Next stage"
 							variant="tertiary"
+							className='bg-base shadow'
 							size="sm"
 							aria-disabled={done}
 							onClick={() => step(1)}
@@ -158,8 +160,8 @@ export function Storyboard({
 					</ButtonGroup>
 
 					<Button
-						className="plugin-story__play border border-border-strong"
-						variant="tertiary"
+						className="plugin-story__play shadow shadow-primary-ink/50"
+						variant="primary"
 						aria-label={
 							playing ? 'Pause' : done ? 'Replay' : 'Play'
 						}

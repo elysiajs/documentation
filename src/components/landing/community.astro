@@ -1,0 +1,237 @@
+---
+import {
+	IconArrowUpRight,
+	IconQuote,
+	IconSparkle
+} from '@tabler/icons-react'
+import Sponsors from '../sponsors.astro'
+
+const notes = [
+	{
+		author: 'Runyasak Ch.',
+		handle: 'runyasak',
+		avatar: 'runyasak',
+		post: '1797618641648968117',
+		text: 'Started using @elysia to create a Discord Bot and found the type system beautifully easy. DX is fantastic and coding is fun!'
+	},
+	{
+		author: 'Shlomi Atar',
+		handle: 'shlomiatar',
+		avatar: 'shlomi',
+		post: '1822381556142362734',
+		text: 'also a shoutout to @saltyAom and the phenomenal Elysia js that is powering our server driven UI. Incredible work.'
+	},
+	{
+		author: 'haxiom.io',
+		handle: 'haxiom_io',
+		avatar: 'haxiom',
+		post: '1989357386398900670',
+		text: 'One diff ElysiaJS made in our org is that it makes it easy to refactor fearlessly.'
+	},
+	{
+		author: 'Jarred Sumner',
+		handle: 'jarredsumner',
+		avatar: 'jarred',
+		post: '1781132294692233609',
+		text: 'You can use Express with Bun, but often we see people using Elysia, Hono, or Bun.serve() directly.'
+	},
+	{
+		author: 'Herrington Darkholme',
+		handle: 'hd_nvim',
+		avatar: 'herrington',
+		post: '1735182378036027650',
+		text: "Was introduced to @elysia today and it looks pretty solid. end-to-end type safety/guard/swapper are killer features of the modern web! (and it's fast)"
+	},
+	{
+		author: 'nuqs',
+		handle: 'nuqs47ng',
+		avatar: 'nuqs',
+		post: '1991618158583771524',
+		text: 'I’m a Node.js + Fastify diehard, but the Bun + Elysia combo looks very promising 👀'
+	}
+]
+---
+
+<section class="community my-20 font-sans text-ink" aria-labelledby="community">
+	<div class="mx-auto max-w-7xl px-4">
+		<!-- <h2
+			id="community"
+			class="mt-2.5 mb-0 text-center font-display text-4xl font-normal leading-tight lg:text-5xl"
+		>
+			From the <span class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent">community</span>
+		</h2> -->
+		<div class="notes">
+			{
+				notes.map(({ author, handle, post, avatar, text }) => {
+					const href = `https://x.com/${handle}/status/${post}`
+					return (
+						<figure>
+							<div class="quote-mark flex items-center gap-3 self-start" aria-hidden="true">
+								<IconQuote size={40} stroke={1.6} className="rotate-180" />
+								<div class="hidden min-[900px]:flex flex-1 items-center gap-2">
+									<span class="h-px flex-1 bg-linear-to-r from-current to-transparent" />
+									<IconSparkle size={16} stroke={1.5} />
+								</div>
+							</div>
+							<blockquote cite={href}>{text}</blockquote>
+							<figcaption>
+								<a class="focus-ring" href={href}>
+									<img
+										src={`/landing/community/${avatar}.webp`}
+										alt=""
+										width="400"
+										height="400"
+										loading="lazy"
+									/>
+									<span translate="no">
+										{author}
+										<span class="block text-sm font-medium text-ink-soft">
+											@{handle}
+										</span>
+									</span>
+									<IconArrowUpRight
+										size={17}
+										stroke={1.75}
+										aria-hidden="true"
+									/>
+								</a>
+							</figcaption>
+						</figure>
+					)
+				})
+			}
+		</div>
+		<div class="support">
+			<Sponsors homepage />
+		</div>
+	</div>
+</section>
+
+<style>
+	.community {
+		background:
+			radial-gradient(
+				ellipse 44% 26% at 5% 73%,
+				var(--color-bloom-soft),
+				transparent
+			),
+			radial-gradient(
+				ellipse 48% 47% at 98% 54%,
+				var(--color-harmony-center-soft),
+				transparent
+			);
+	}
+
+	.notes {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 3rem 6%;
+		margin-block: clamp(2.5rem, 5vw, 4.5rem);
+	}
+
+	figure {
+		margin: 0;
+		--accent: var(--color-harmony-right);
+	}
+
+	figure:nth-child(3n + 1) {
+		--accent: var(--color-bloom);
+		margin-top: 3rem;
+	}
+
+	figure:nth-child(3n) {
+		--accent: var(--color-harmony-left);
+		margin-top: 1.75rem;
+	}
+
+	.quote-mark {
+		color: var(--accent);
+	}
+
+	blockquote {
+		margin: 0.5rem 0 1.5rem;
+		font: 400 clamp(1.25rem, 1.7vw, 1.625rem)/1.4 var(--font-display);
+		text-wrap: pretty;
+	}
+
+	figcaption a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.75rem;
+		color: var(--color-ink);
+		font-weight: 700;
+		text-decoration: none;
+		border-radius: 0.75rem;
+	}
+
+	figcaption img {
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		outline: 1px solid var(--accent);
+		outline-offset: 3px;
+		background-color: var(--color-night);
+	}
+
+	figcaption a:is(:hover, :focus-visible) {
+		color: var(--color-primary-ink);
+	}
+
+	.support {
+		display: grid;
+		justify-items: center;
+		gap: 1.25rem;
+	}
+
+	.divider {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		width: min(34rem, 100%);
+		color: var(--color-harmony-right);
+	}
+
+	.divider::before,
+	.divider::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: linear-gradient(
+			to right,
+			transparent,
+			var(--color-harmony-center-line)
+		);
+	}
+
+	.divider::after {
+		scale: -1 1;
+	}
+
+	@media (width < 900px) {
+		.notes {
+			grid-template-columns: 100%;
+			gap: 2rem;
+		}
+
+		.notes figure {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: 0.875rem 0.5rem;
+			margin-top: 0;
+		}
+
+		.quote-mark > :global(svg) {
+			width: 28px;
+			height: 28px;
+		}
+
+		blockquote {
+			margin: 0;
+			font-size: 1.1875rem;
+		}
+
+		figcaption {
+			grid-column: 2;
+		}
+	}
+</style>

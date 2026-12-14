@@ -1,20 +1,17 @@
 ---
 import PageFrame from '@astrojs/starlight/components/PageFrame.astro'
 import { Image } from 'astro:assets'
-import {
-	IconLayoutSidebar,
-	IconSearch,
-	IconX
-} from '@tabler/icons-react'
+import { IconLayoutSidebar, IconSearch } from '@tabler/icons-react'
 
 import { Button } from '../components/ui/button'
-import { ProductSwitcher, SearchField } from '../components/docs-controls'
+import { ProductSwitcher } from '../components/docs-controls'
 import { IconButton } from '../components/ui/icon-button'
 import '../components/ui/ripple.css'
 
 import { dedupeCodeStyles } from './dedupeCodeStyles'
 import { productOf } from '../lib/product'
 
+import SearchDialog from '../components/search-dialog.astro'
 import Aurora from '../components/aurora.astro'
 import Assistant from '../components/assistant/assistant'
 import { HangingStars } from '../components/hanging-stars'
@@ -196,82 +193,7 @@ const contentAnimation = {
 				</div>
 				<Fragment set:html={content} />
 			</div>
-			<dialog
-				class="docs-search spica-surface open:flex flex-col overflow-hidden box-border h-[min(70dvh,40rem)] max-sm:fixed max-sm:inset-0 max-sm:m-0 max-sm:w-full max-sm:h-dvh max-sm:max-w-none max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1rem,env(safe-area-inset-left))] max-sm:pr-[max(1rem,env(safe-area-inset-right))] w-[min(44rem,calc(100%_-_2rem))] max-h-[min(70dvh,40rem)] mt-[15dvh] mx-auto mb-auto p-4 border border-solid border-border-strong rounded-3xl bg-glass light:bg-surface/85 [backdrop-filter:var(--glass-blur-small)] text-ink shadow-lg backdrop:bg-[color-mix(in_oklch,var(--color-night)_20%,transparent)]"
-				aria-label="Search documentation"
-				closedby="any"
-			>
-				<div class="flex flex-none items-center min-w-0 [&>div]:min-w-0 [&>div]:flex-1 [&_.field-ring]:border-0 [&_.field-ring]:bg-transparent [&_.field-ring]:outline-none [&_.field-ring]:after:hidden">
-					<SearchField />
-					<IconButton
-						size="lg"
-						label="Close search"
-						data-search-close
-						className="sm:hidden"
-					>
-						<IconX size={22} stroke={1.75} />
-					</IconButton>
-				</div>
-				<div
-					class="flex-none mt-3"
-					data-search-products
-					data-current-product={productOf(Astro.url.pathname)}
-				/>
-				<p
-					class="docs-search-status flex-none mt-4 mx-1 mb-0 text-ink-muted text-[0.875rem]"
-					role="status"
-				>
-					Type to search the documentation.
-				</p>
-				<div class="docs-search-frame relative isolate flex-1 min-h-0 mt-3 overflow-hidden has-[>ul:focus-visible]:focus-ring focus-inset">
-					<ul
-						class="docs-search-results relative isolate h-full overflow-y-auto overscroll-contain list-none p-0 m-0 outline-none [&_a]:relative [&_a]:z-1 [&_a]:grid [&_a]:gap-1 [&_a]:p-3 [&_a]:rounded-xl [&_a]:no-underline [&_a]:text-ink [&_a:focus-visible]:outline-none [&_span]:text-ink-muted [&_span]:text-[0.875rem]"
-						id="docs-search-results"
-						role="listbox"
-						aria-label="Search results"
-					/>
-				</div>
-				<p
-					id="docs-search-help"
-					class="flex flex-none flex-wrap items-center gap-x-4 gap-y-2 mt-3 mx-0 mb-0 pt-3 text-xs text-ink-muted [&_kbd]:inline-flex [&_kbd]:min-w-5 [&_kbd]:h-5 [&_kbd]:items-center [&_kbd]:justify-center [&_kbd]:px-1 [&_kbd]:rounded-md [&_kbd]:bg-surface [&_kbd]:border [&_kbd]:border-solid [&_kbd]:border-border-strong [&_kbd]:font-mono [&_kbd]:text-xs [&_kbd]:shadow-xs"
-				>
-					<span class="hidden lg:inline-flex items-center gap-1">
-						<>
-							<kbd>
-								<>
-									<span aria-hidden="true">↑</span>
-									<span class="sr-only">Up arrow</span>
-								</>
-							</kbd>
-							<kbd>
-								<>
-									<span aria-hidden="true">↓</span>
-									<span class="sr-only">Down arrow</span>
-								</>
-							</kbd>
-						</>{' '}
-						to navigate
-					</span>
-					<span class="hidden lg:inline-flex items-center gap-1">
-						<kbd>
-							<>
-								<span aria-hidden="true">↵</span>
-								<span class="sr-only">Enter</span>
-							</>
-						</kbd>{' '}
-						to select
-					</span>
-					<span class="hidden lg:inline-flex items-center gap-1">
-						<kbd>
-							<>
-								<span aria-hidden="true">esc</span>
-								<span class="sr-only">Escape</span>
-							</>
-						</kbd>{' '}
-						to close
-					</span>
-				</p>
-			</dialog>
+			<SearchDialog />
 		</div>
 	) : (
 		<PageFrame>
@@ -283,168 +205,9 @@ const contentAnimation = {
 	)
 }
 
-<style>
-	.docs-search-frame :global(.docs-search-group) {
-		margin-block-end: 0.5rem;
-	}
-	.docs-search-frame :global(.docs-search-group-heading) {
-		display: grid;
-		gap: 0.125rem;
-		padding: 0.5rem 0.75rem 0.25rem;
-		font-size: 0.875rem;
-		color: var(--color-ink-muted);
-	}
-	.docs-search-frame :global(.docs-search-group-heading strong) {
-		font-weight: 600;
-	}
-	.docs-search-frame :global(.docs-search-group-heading span) {
-		font-size: 0.75rem;
-	}
-	.docs-search-frame :global(.docs-search-group ul) {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.docs-search-frame :global(.docs-search-group a) {
-		padding-inline-start: 1.5rem;
-	}
-	.docs-search-frame :global(.docs-search-ask) {
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: center;
-		column-gap: 0.625rem;
-		cursor: pointer;
-	}
-	.docs-search-frame :global(.docs-search-ask strong) {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	@supports (transition-behavior: allow-discrete) and (overlay: auto) {
-		.docs-search,
-		.docs-search::backdrop {
-			opacity: 0;
-			transition-property: opacity, display, overlay;
-			transition-duration: 100ms;
-			transition-timing-function: var(--ease-out);
-			transition-behavior: allow-discrete;
-		}
-		.docs-search {
-			--search-dialog-scale: 0.98;
-			transform: scale(var(--search-dialog-scale));
-			transform-origin: center;
-			transition-property: opacity, transform, display, overlay;
-		}
-		.docs-search[open],
-		.docs-search[open]::backdrop {
-			opacity: 1;
-			transition-duration: 160ms;
-		}
-		.docs-search[open] {
-			transform: scale(1);
-		}
-		@starting-style {
-			.docs-search[open],
-			.docs-search[open]::backdrop {
-				opacity: 0;
-			}
-			.docs-search[open] {
-				transform: scale(var(--search-dialog-scale));
-			}
-		}
-		@media (width < 40rem), (prefers-reduced-motion: reduce) {
-			.docs-search {
-				--search-dialog-scale: 1;
-			}
-		}
-		@media (prefers-reduced-motion: reduce) {
-			.docs-search[open],
-			.docs-search[open]::backdrop {
-				transition-duration: 100ms;
-			}
-		}
-	}
-	.docs-search-results::before,
-	.docs-search-results::after {
-		content: '';
-		position: absolute;
-		pointer-events: none;
-		top: 0;
-		left: 0;
-		height: var(--search-marker-height, 0px);
-		transform: translateY(var(--search-marker-y, 0px));
-		opacity: 0;
-	}
-	.docs-search-results::before {
-		right: 0;
-		border-radius: var(--radius-xl);
-		background: var(--color-border);
-	}
-	:global(html[data-theme='dark']) .docs-search-results::before {
-		background: var(--color-primary-tint);
-	}
-	.docs-search-results::after {
-		height: 14px;
-		transform: translateY(
-			calc(
-				var(--search-marker-y, 0px) +
-					(var(--search-marker-height, 0px) - 14px) / 2
-			)
-		);
-		width: 3px;
-		border-radius: 999px;
-		background: var(--color-primary);
-	}
-	.docs-search-results[data-active-marker]::before,
-	.docs-search-results[data-active-marker]::after {
-		opacity: 1;
-	}
-	.docs-search-results[data-animate-marker]::before,
-	.docs-search-results[data-animate-marker]::after {
-		transition: transform var(--dur-fast) var(--ease-out);
-	}
-	.docs-search-results:has(:global(a:focus-visible))::before,
-	.docs-search-results:has(:global(a:focus-visible))::after {
-		opacity: 0;
-	}
-	.docs-search-results :global(a:focus-visible) {
-		background: var(--color-border);
-	}
-	:global(html[data-theme='dark'])
-		.docs-search-results
-		:global(a:focus-visible) {
-		background: var(--color-primary-tint);
-	}
-	.docs-search-results :global(a:focus-visible::after) {
-		content: '';
-		position: absolute;
-		inset-inline-start: 0;
-		top: 50%;
-		height: 14px;
-		transform: translateY(-50%);
-		width: 3px;
-		border-radius: 999px;
-		background: var(--color-primary);
-		pointer-events: none;
-	}
-	.docs-search-results
-		:global(a:is([data-hovered], [aria-selected='true'], :focus-visible)),
-	.docs-search-results
-		:global(
-			a:is([data-hovered], [aria-selected='true'], :focus-visible) span
-		) {
-		color: var(--color-primary-ink);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.docs-search-results[data-animate-marker]::before,
-		.docs-search-results[data-animate-marker]::after {
-			transition: none;
-		}
-	}
-</style>
-
 <script>
 	import '../components/ui/ripple'
-	import { initSearch } from '../search/ui'
+	import { initSearchDialog } from '../search/dialog'
 
 	let activeShell: HTMLElement | undefined
 	function initDocsShell() {
@@ -469,16 +232,16 @@ const contentAnimation = {
 		sidebar.before(placeholder)
 
 		const backdrop = shell.querySelector<HTMLElement>('.docs-backdrop')!
-		const dialog = shell.querySelector<HTMLDialogElement>('.docs-search')!
-		const input = shell.querySelector<HTMLInputElement>(
-			'[data-docs-search-input]'
-		)!
-		const preloadSearch = initSearch(shell, signal)
 		const desktop = matchMedia('(min-width: 80rem)')
 		const sidebarFocusTarget = () =>
 			desktop.matches
 				? sidebar.querySelector<HTMLAnchorElement>('a[href]')!
 				: closeButton
+		const dialog = initSearchDialog(shell, signal, () =>
+			shell.hasAttribute('data-sidebar-open')
+				? sidebarFocusTarget()
+				: openButton
+		)
 
 		const setOpen = (open: boolean) => {
 			if (open) document.dispatchEvent(new Event('docs:close-outline'))
@@ -554,16 +317,6 @@ const contentAnimation = {
 			'keydown',
 			(event) => {
 				if (
-					!event.isComposing &&
-					!event.defaultPrevented &&
-					(event.metaKey || event.ctrlKey) &&
-					event.key.toLowerCase() === 'k'
-				) {
-					event.preventDefault()
-					openSearch()
-					return
-				}
-				if (
 					event.defaultPrevented ||
 					dialog.open ||
 					desktop.matches ||
@@ -606,69 +359,6 @@ const contentAnimation = {
 			},
 			{ signal }
 		)
-
-		let searchReturn: HTMLElement | null = null
-		const openSearch = () => {
-			if (dialog.open) return
-
-			document.dispatchEvent(new Event('docs:close-outline'))
-			searchReturn = document.activeElement as HTMLElement
-
-			dialog.showModal()
-			preloadSearch()
-			input.focus()
-		}
-
-		for (const button of shell.querySelectorAll<HTMLButtonElement>(
-			'[data-docs-search]'
-		)) {
-			button.hidden = false
-			button.addEventListener('click', openSearch)
-			button.addEventListener('pointerenter', preloadSearch, {
-				passive: true
-			})
-			button.addEventListener('focus', preloadSearch)
-		}
-
-		shell
-			.querySelector('[data-search-close]')!
-			.addEventListener('click', () => dialog.close())
-
-		dialog.addEventListener('close', () => {
-			if (
-				searchReturn &&
-				searchReturn.getClientRects().length &&
-				!searchReturn.closest('[inert]')
-			)
-				searchReturn.focus()
-			else
-				(shell.hasAttribute('data-sidebar-open')
-					? sidebarFocusTarget()
-					: openButton
-				).focus()
-		})
-
-		dialog.addEventListener('keydown', (event) => {
-			if (event.key === 'Escape' && !event.isComposing) {
-				event.preventDefault()
-				event.stopPropagation()
-				dialog.close()
-			}
-		})
-
-		dialog.addEventListener('click', (event) => {
-			if (Reflect.has(dialog, 'closedBy') || event.target !== dialog)
-				return
-
-			const box = dialog.getBoundingClientRect()
-			if (
-				event.clientX < box.left ||
-				event.clientX > box.right ||
-				event.clientY < box.top ||
-				event.clientY > box.bottom
-			)
-				dialog.close()
-		})
 
 		const shortcut = shell.querySelector<HTMLElement>(
 			'[data-search-shortcut]'

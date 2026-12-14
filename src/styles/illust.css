@@ -22,7 +22,7 @@ html:has(body[data-illust]) {
 	box-sizing: border-box;
 }
 
-[data-illust] :where(h1, h2, h3, p, ul) {
+[data-illust] :where(h1, h2, h3, p) {
 	margin: 0;
 }
 
@@ -82,8 +82,6 @@ html:has(body[data-illust]) {
 .illust-brand {
 	gap: 0.5rem;
 	padding: 0.25rem 0.5rem;
-	background: var(--color-glass);
-	backdrop-filter: var(--glass-blur-small);
 	pointer-events: auto;
 	font-size: 1.125rem;
 	font-weight: 700;
@@ -94,8 +92,6 @@ html:has(body[data-illust]) {
 	flex-wrap: wrap;
 	padding-block: 0.25rem;
 	border-radius: 0.75rem;
-	background: var(--color-glass);
-	backdrop-filter: var(--glass-blur-small);
 	pointer-events: auto;
 	color: var(--color-ink-soft);
 }
