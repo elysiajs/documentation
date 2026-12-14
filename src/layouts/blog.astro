@@ -6,6 +6,7 @@ import { HangingStars } from '../components/hanging-stars'
 import ThemeInit from '../components/theme-init.astro'
 import NavActions from '../components/nav-actions.astro'
 import Footer from '../components/footer.astro'
+import { generatedOgSize } from '../lib/og'
 import { blogPageTitle } from '../lib/page-meta'
 
 interface Props {
@@ -56,8 +57,14 @@ const fullTitle = blogPageTitle(title)
 					<meta property="og:image" content={image} />
 					{generatedImage && (
 						<>
-							<meta property="og:image:width" content="1200" />
-							<meta property="og:image:height" content="630" />
+							<meta
+								property="og:image:width"
+								content={String(generatedOgSize.width)}
+							/>
+							<meta
+								property="og:image:height"
+								content={String(generatedOgSize.height)}
+							/>
 							<meta
 								property="og:image:type"
 								content="image/jpeg"

@@ -1,5 +1,6 @@
 ---
 import { IconSparkle } from '@tabler/icons-react'
+import { HangingStars } from '../hanging-stars'
 import LogoOutline from './logo-outline.astro'
 
 const guides = [
@@ -56,7 +57,8 @@ function portraitAngle(index: number) {
 	aria-labelledby="runtimes"
 	class="mx-auto my-20 max-w-7xl px-4 text-center font-sans text-ink"
 >
-	<header>
+	<header class="relative isolate">
+		<HangingStars composition="runtimes" />
 		<h2
 			id="runtimes"
 			class="mt-2.5 mb-0 flex items-center justify-center gap-4 font-display text-4xl lg:text-6xl font-normal leading-tight text-ink"

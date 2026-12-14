@@ -2,6 +2,8 @@ import type { StarlightRouteData } from '@astrojs/starlight/route-data'
 
 type Head = StarlightRouteData['head']
 
+export const generatedOgSize = { width: 2240, height: 1176 } as const
+
 export function ogImagePath(id: string) {
 	return `/og/${id === '' ? 'index' : id}.jpg`
 }
@@ -32,8 +34,8 @@ export function ogImageHead(
 
 	if (!image) {
 		add('og:image', generated)
-		add('og:image:width', '1200')
-		add('og:image:height', '630')
+		add('og:image:width', String(generatedOgSize.width))
+		add('og:image:height', String(generatedOgSize.height))
 		add('og:image:type', 'image/jpeg')
 		add('og:image:alt', title)
 	}

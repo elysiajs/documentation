@@ -59,6 +59,10 @@ const background: Layer[] = [
 	['day', 'sea', 'z-5 [clip-path:inset(34%_0_0)]'],
 	['day', 'mt_back', 'z-6 [clip-path:inset(30%_58%_38%_0)]'],
 	['night', 'sky', 'z-1'],
+	// PSD layers: back 159, color 157, front 158 + 158 Copy.
+	['night', 'stars_back', 'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'],
+	['night', 'stars_color', 'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'],
+	['night', 'stars_front', 'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'],
 	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
 	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
 	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
@@ -140,9 +144,9 @@ const foreground: Layer[] = [
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
-		<meta property="og:image:type" content="image/jpeg" />
+		<meta property="og:image:width" content="2240" />
+		<meta property="og:image:height" content="1400" />
+		<meta property="og:image:type" content="image/webp" />
 		<meta property="og:image:alt" content={title} />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />
@@ -439,6 +443,7 @@ const foreground: Layer[] = [
 				string,
 				{
 					period: number
+					phase?: number
 					drift?: number
 					sway?: number
 					depth?: number
@@ -450,6 +455,9 @@ const foreground: Layer[] = [
 				day_cloud_right: { drift: 12, period: 66 },
 				day_cloud_front: { drift: 8, period: 50 },
 				day_tulip: { sway: 0.25, period: 7 },
+				night_stars_back: { drift: 5, period: 96, phase: 0 },
+				night_stars_color: { drift: 7, period: 84, phase: Math.PI / 2 },
+				night_stars_front: { drift: 8, period: 72, phase: Math.PI, depth: 0.22 },
 				// flowers: wind reads as a sideways push with a slight lean, same period so they move together
 				'flower-left': {
 					drift: 4,
@@ -481,7 +489,7 @@ const foreground: Layer[] = [
 					el,
 					depth,
 					scale: 1 + Math.min(depth, 1) * 0.09,
-					phase: phaseIndex[scene]++ * 1.7,
+					phase: motion?.phase ?? phaseIndex[scene]++ * 1.7,
 					motion
 				}
 			})
@@ -492,21 +500,46 @@ const foreground: Layer[] = [
 
 			const introEase = 'cubic-bezier(0.32, 0.72, 0, 1)'
 			const introFinished: Promise<unknown>[] = []
+			const timeline =
+				!reduce &&
+				matchMedia('(pointer: coarse)').matches &&
+				'ScrollTimeline' in window &&
+				'rangeEnd' in Animation.prototype
+					? new ScrollTimeline({ source: document.documentElement })
+					: null
+
+			// Overlapping the intro's translate can keep scroll off the compositor.
+			function startScrollParallax() {
+				if (!timeline) return
+				for (const { el, depth } of items) {
+					if (depth >= 1) continue
+					// Match the JS travel over 200vh at half speed with the outer 1.1 scale.
+					el.animate(
+						[
+							{ translate: '0 0' },
+							{ translate: `0 ${110 * (1 - depth)}vh` }
+						],
+						{ timeline, rangeEnd: '200vh', fill: 'both' }
+					)
+				}
+			}
 
 			function playIntro() {
 				if (reduce) return
-				addEventListener('mousemove', (e: MouseEvent) => {
-					target.x = e.clientX / innerWidth - 0.5
-					target.y = e.clientY / innerHeight - 0.5
+				if (!timeline) {
+					addEventListener('mousemove', (e: MouseEvent) => {
+						target.x = e.clientX / innerWidth - 0.5
+						target.y = e.clientY / innerHeight - 0.5
+						wake()
+					})
+					document.addEventListener('mouseleave', () => {
+						target.x = target.y = 0
+						wake()
+					})
+					addEventListener('scroll', wake)
+					addEventListener('resize', wake)
 					wake()
-				})
-				document.addEventListener('mouseleave', () => {
-					target.x = target.y = 0
-					wake()
-				})
-				addEventListener('scroll', wake)
-				addEventListener('resize', wake)
-				wake()
+				}
 
 				for (const { el, depth, scale, phase, motion } of items) {
 					if (motion) {
@@ -518,7 +551,7 @@ const foreground: Layer[] = [
 							Array.from({ length: 33 }, (_, i) => {
 								const wave = Math.sin((i / 32) * Math.PI * 2)
 								return {
-									transform: `translateX(${wave * dx}px) rotate(${wave * sway}deg)`
+									transform: `translateX(calc(${wave * dx}px / var(--field-cover, 1))) rotate(${wave * sway}deg)`
 								}
 							}),
 							{
@@ -586,7 +619,7 @@ const foreground: Layer[] = [
 					const x = -pos.x * 56 * pointerDepth
 					const y =
 						-pos.y * 32 * pointerDepth + scroll * (1 - depth) * 0.5
-					el.style.transform = `translate3d(${x / scale}px, ${y / scale}px, 0)`
+					el.style.transform = `translate3d(${x / scale}px, ${y / scale}px, 0) scale(var(--field-cover, 1))`
 				}
 
 				if (pending) requestAnimationFrame(frame)
@@ -596,6 +629,7 @@ const foreground: Layer[] = [
 				document.querySelector<HTMLElement>('.landing-loader')!
 			if (skipLandingIntro) {
 				loader.remove()
+				startScrollParallax()
 			} else {
 				// Wait for decoded layers and a minimum hold so the loading screen never flickers.
 				const decoded = [
@@ -622,6 +656,7 @@ const foreground: Layer[] = [
 					loader.remove()
 					await Promise.all(introFinished)
 					delete document.documentElement.dataset.landingIntroActive
+					startScrollParallax()
 				})
 				loader.classList.add('is-done')
 			}

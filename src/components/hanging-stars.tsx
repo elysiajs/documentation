@@ -26,7 +26,7 @@ interface Composition {
 	bokeh: [x: number, y: number, r: number][]
 }
 
-const compositions: Record<'panel' | 'page', Composition> = {
+const compositions: Record<'panel' | 'page' | 'runtimes', Composition> = {
 	panel: {
 		width: 384,
 		height: 160,
@@ -90,6 +90,39 @@ const compositions: Record<'panel' | 'page', Composition> = {
 			[884, 30, 2],
 			[958, 130, 1.5],
 			[1046, 60, 1]
+		]
+	},
+	// The heading starts at y 80. Only the outer threads drop alongside the text.
+	runtimes: {
+		width: 1280,
+		height: 250,
+		className:
+			'h-[250px] -translate-y-20 opacity-80 [mask-image:linear-gradient(transparent,#000_14%)]',
+		threads: [
+			{ x: 68, length: 110, ornament: 'ring', size: 5 },
+			{ x: 146, length: 194, ornament: 'sparkle', size: 6 },
+			{ x: 238, length: 138, ornament: 'ring', size: 4.5 },
+			{ x: 384, length: 58, ornament: 'sparkle', size: 4.5 },
+			{ x: 512, length: 44, ornament: 'ring', size: 4 },
+			{ x: 576, length: 32, ornament: 'sparkle', size: 3.5 },
+			{ x: 640, length: 56, ornament: 'spica', size: 8 },
+			{ x: 736, length: 38, ornament: 'ring', size: 4.5 },
+			{ x: 866, length: 52, ornament: 'sparkle', size: 4 },
+			{ x: 1038, length: 122, ornament: 'sparkle', size: 5 },
+			{ x: 1126, length: 188, ornament: 'ring', size: 5.5 },
+			{ x: 1216, length: 148, ornament: 'sparkle', size: 5 }
+		],
+		bokeh: [
+			[104, 158, 2],
+			[196, 92, 1.5],
+			[266, 174, 1],
+			[458, 64, 1.5],
+			[546, 58, 1],
+			[696, 48, 2],
+			[806, 62, 1],
+			[1006, 162, 1.5],
+			[1082, 74, 2],
+			[1170, 132, 1]
 		]
 	}
 }

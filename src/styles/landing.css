@@ -161,6 +161,24 @@ img.greenfield {
 	top: calc(50vh - max(50vh, 31.25vw));
 }
 
+/* Keep night layers at a fixed size so compositor tiles stay visible during resize. */
+@supports (scale: calc(1px / 1px)) {
+	img.greenfield[data-theme-asset='dark']:not(
+		.flower-left,
+		.flower-right,
+		.fireflies,
+		[data-layer='night_grass']
+	) {
+		width: 1920px;
+		height: 1200px;
+		max-width: none;
+		left: calc(50vw - 960px);
+		top: calc(50vh - 600px);
+		--field-cover: max(100vw / 1920px, 100vh / 1200px);
+		transform: scale(var(--field-cover));
+	}
+}
+
 .greenfield[data-layer='day_fg'],
 .greenfield[data-layer='night_grass'] {
 	-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent 100%);
@@ -261,18 +279,22 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 }
 
 @media (width < 640px) and (orientation: portrait) {
+	.greenfield:is(.flower-left, .flower-right) {
+		bottom: calc(7rem - 7vh);
+	}
+
 	.greenfield.flower-left {
 		left: -0.5rem;
-		width: 175vw;
-		height: 109.375vw;
+		width: 210vw;
+		height: 131.25vw;
 		transform-origin: left bottom;
 	}
 
 	.greenfield.flower-right {
 		left: auto;
 		right: -0.5rem;
-		width: 120vw;
-		height: 75vw;
+		width: 144vw;
+		height: 90vw;
 		transform-origin: right bottom;
 	}
 }

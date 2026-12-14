@@ -14,7 +14,7 @@ import AsideHeader from './aside-header'
 import TaskList from './task-list'
 import Playground from './playground'
 import { findLesson } from './lessons'
-import { ogImagePath } from '../../lib/og'
+import { generatedOgSize, ogImagePath } from '../../lib/og'
 
 interface Props {
 	title: string
@@ -67,8 +67,8 @@ const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), an
 		<meta property="og:title" content={fullTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
+		<meta property="og:image:width" content={String(generatedOgSize.width)} />
+		<meta property="og:image:height" content={String(generatedOgSize.height)} />
 		<meta property="og:image:type" content="image/jpeg" />
 		<meta property="og:image:alt" content={fullTitle} />
 		<meta name="twitter:card" content="summary_large_image" />
