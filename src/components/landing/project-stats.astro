@@ -1,0 +1,81 @@
+---
+import { IconBrandGithub, IconBrandNpm, IconSparkle } from '@tabler/icons-react'
+
+const sources = [
+	{
+		url: 'https://api.github.com/repos/elysiajs/elysia',
+		key: 'stargazers_count',
+		href: 'https://github.com/elysiajs/elysia',
+		label: 'GitHub stars',
+		Icon: IconBrandGithub
+	},
+	{
+		url: 'https://api.npmjs.org/downloads/point/last-week/elysia',
+		key: 'downloads',
+		href: 'https://www.npmjs.com/package/elysia',
+		label: 'Weekly npm downloads',
+		Icon: IconBrandNpm
+	},
+]
+
+const results = await Promise.all(
+	sources.map(async ({ url, key, ...stat }) => {
+		try {
+			const response = await fetch(url, {
+				signal: AbortSignal.timeout(4000)
+			})
+			if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+			const data = (await response.json()) as Record<string, unknown>
+			const count = data[key]
+			if (
+				typeof count !== 'number' ||
+				!Number.isSafeInteger(count) ||
+				count < 0
+			)
+				throw new Error(`Invalid ${key}`)
+
+			return { ...stat, count: count.toLocaleString('en-US') }
+		} catch (error) {
+			console.warn(`Could not load ${stat.label}`, error)
+		}
+	})
+)
+const stats = results.filter((stat) => stat !== undefined)
+---
+
+{
+	stats.length > 0 && (
+		<div class="relative mx-auto mt-8 grid max-w-2xl auto-cols-fr grid-flow-col justify-items-center gap-6 px-4 text-center font-sans">
+			{stats.map(({ href, label, Icon, count }) => (
+				<a
+					href={href}
+					class="focus-ring flex flex-col items-center gap-2 rounded-xl text-ink-soft no-underline transition-colors hover:text-primary-ink focus-visible:text-primary-ink"
+				>
+					<span class="font-display text-[clamp(1.75rem,8vw,3.75rem)] leading-none">
+						{count}
+					</span>
+					<span class="flex items-center gap-1.5 text-sm font-light text-ink-muted sm:text-[1rem]">
+						<Icon
+							size={20}
+							stroke={1.5}
+							className="shrink-0"
+							aria-hidden="true"
+						/>
+						<span class="text-balance">{label}</span>
+					</span>
+				</a>
+			))}
+			{stats.length > 1 && (
+				<div
+					class="absolute inset-0 m-auto flex h-fit w-fit flex-col items-center gap-1.5 text-border-strong"
+					aria-hidden="true"
+				>
+					<span class="h-5 w-px bg-current" />
+					<IconSparkle size={18} stroke={1.5} />
+					<span class="h-5 w-px bg-current" />
+				</div>
+			)}
+		</div>
+	)
+}

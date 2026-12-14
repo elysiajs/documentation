@@ -9,6 +9,7 @@ import {
 
 import Ripple from '../components/ui/ripple.astro'
 import InstallCommand from '../components/landing/install-command.astro'
+import ProjectStats from '../components/landing/project-stats.astro'
 import FeatureCard from '../components/landing/feature-card.astro'
 import Syntax from '../components/landing/syntax.astro'
 import Benchmark from '../components/landing/benchmark.astro'
@@ -246,6 +247,8 @@ const foreground: Layer[] = [
 					<span></span>
 				</div>
 			</div>
+
+			<ProjectStats />
 
 			<section
 				class="grid grid-cols-1 md:grid-cols-3 md:gap-12 w-full max-w-7xl mt-24 px-4 2xl:px-0 font-sans mx-auto"
