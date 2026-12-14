@@ -1,0 +1,81 @@
+---
+import { IconSparkle } from '@tabler/icons-react'
+
+interface Props {
+	items: { label: string; value: number }[]
+	caption: string
+	metric: 'throughput' | 'memory' | 'bundle size'
+	context?: string
+}
+
+const { items, caption, metric, context } = Astro.props
+
+function result(label: string) {
+	const matches = items.filter((item) => item.label === label)
+	if (matches.length !== 1 || !(matches[0].value > 0))
+		throw new Error(`Expected one positive ${metric} result for ${label}`)
+
+	return matches[0].value
+}
+
+const elysia = result('Elysia')
+---
+
+<div class="mx-auto mb-4 grid max-w-2xl grid-cols-2 gap-3 text-center">
+	{
+		['Express', 'Fastify'].map((peer) => (
+			<p class="m-0 text-sm text-ink-soft sm:text-[1rem]">
+				{metric === 'throughput' && (
+					<span class="sr-only">Elysia is </span>
+				)}
+				<strong class="mb-1 block bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-mono text-[clamp(2rem,10vw,4.5rem)] leading-tight font-semibold text-transparent forced-colors:text-current">
+					{(metric === 'throughput'
+						? elysia / result(peer)
+						: result(peer) / elysia
+					).toFixed(2)}
+					×
+				</strong>
+				{metric === 'throughput'
+					? 'faster than '
+					: metric === 'memory'
+						? 'more memory with '
+						: 'larger bundle with '}
+				<span class="font-bold">{peer}</span>
+				{metric !== 'throughput' && (
+					<span class="sr-only"> compared with Elysia</span>
+				)}
+			</p>
+		))
+	}
+</div>
+
+<div class="relative px-6 sm:px-10">
+	{
+		['left-0 top-1', 'right-0 bottom-0 rotate-180'].map((position) => (
+			<div
+				aria-hidden="true"
+				class={`pointer-events-none absolute flex max-h-full flex-col items-center gap-2 ${position}`}
+			>
+				<IconSparkle
+					className="stroke-border-strong"
+					strokeWidth={1.5}
+					size={18}
+				/>
+				<div class="w-px h-48 bg-border-strong" />
+				<div class="w-px h-6 bg-border-strong" />
+				<div class="w-px h-3 bg-border-strong" />
+				<div class="w-px h-3 bg-border-strong" />
+				<div class="w-px h-3 bg-border-strong" />
+			</div>
+		))
+	}
+
+	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mt-12">
+		<p class="m-0 text-lg font-semibold text-ink">{caption}</p>
+		<span class="ml-auto text-sm font-medium text-ink-soft">
+			{metric === 'throughput' ? 'Higher' : 'Lower'} is better
+		</span>
+	</div>
+
+	<slot />
+</div>

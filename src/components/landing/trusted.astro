@@ -1,0 +1,149 @@
+---
+const discussion =
+	'https://github.com/elysiajs/elysia/discussions/1312#discussioncomment-'
+const teams = [
+	{
+		name: 'X',
+		href: 'https://x.com/shlomiatar/status/1822381556142362734',
+		logo: 'x.svg',
+		width: 300,
+		height: 300
+	},
+	{
+		name: 'CS.MONEY',
+		href: discussion + '13913513',
+		logo: 'csmoney.webp',
+		width: 623,
+		height: 165
+	},
+	{
+		name: 'Tiptap',
+		href: 'https://x.com/alexvcasillas/status/1952653952501076142',
+		logo: 'tiptap.webp',
+		width: 400,
+		height: 400
+	},
+	{
+		name: 'AbacatePay',
+		href: discussion + '13922081',
+		logo: 'abacate-pay.webp',
+		width: 470,
+		height: 189
+	},
+	{
+		name: 'Bank for Agriculture and Agricultural Cooperatives',
+		href: discussion + '13924470',
+		logo: 'baac.webp',
+		width: 552,
+		height: 553
+	},
+	{
+		name: 'ConnexTickets',
+		href: discussion + '13931725',
+		logo: 'connex.webp',
+		width: 543,
+		height: 183
+	}
+]
+---
+
+<section class="landing-wrap text-center" aria-labelledby="teams">
+	<h2 id="teams" class="m-0 text-sm font-semibold text-ink-soft">
+		Used by teams at
+	</h2>
+	<div class="teams">
+		{
+			teams.map(({ name, href, logo, width, height }) => (
+				<a
+					class="focus-ring"
+					href={href}
+					aria-label={`How ${name} uses Elysia`}
+				>
+					<img
+						src={`/landing/community/${logo}`}
+						alt={name}
+						width={width}
+						height={height}
+						loading="lazy"
+					/>
+					{logo !== 'baac.webp' && (
+						<img
+							src={`/landing/community/${logo.replace('.', '-dark.')}`}
+							alt={name}
+							width={width}
+							height={height}
+							loading="lazy"
+						/>
+					)}
+				</a>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	section {
+		padding-block: 1.75rem 1rem;
+	}
+
+	.teams {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+		max-width: 53rem;
+		margin: 1rem auto 0;
+	}
+
+	a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 44px;
+		border-radius: 0.5rem;
+	}
+
+	img {
+		display: block;
+		height: 2.375rem;
+		width: auto;
+		max-width: 100%;
+		object-fit: contain;
+		filter: grayscale(1);
+		opacity: 0.72;
+		transition: opacity var(--dur-fast) var(--ease-out);
+	}
+
+	a:first-child img {
+		height: 1.625rem;
+	}
+
+	a:is(:hover, :focus-visible) img {
+		opacity: 1;
+		filter: none;
+	}
+
+	:global(html:not([data-theme='dark'])) img + img,
+	:global(html[data-theme='dark']) img:not(:last-child) {
+		display: none;
+	}
+
+	@media (width < 700px) {
+		.teams {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 0 0.75rem;
+			max-width: 26rem;
+			margin-top: 0.5rem;
+		}
+
+		img {
+			height: 2rem;
+		}
+
+		a:first-child img {
+			height: 1.25rem;
+		}
+	}
+</style>

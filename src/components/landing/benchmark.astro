@@ -1,0 +1,239 @@
+---
+import { IconSparkle } from '@tabler/icons-react'
+import Chart from '../blog/chart.astro'
+import BenchmarkTabs from './benchmark-tabs'
+import RuntimeBenchmark from './runtime-benchmark.astro'
+import BenchmarkComparison from './benchmark-comparison.astro'
+import {
+	techEmpowerRound23,
+	ownThroughput,
+	memoryBeforeAfterLoadtest,
+	bundleFrameworks
+} from '../../lib/benchmarks'
+
+const memory = memoryBeforeAfterLoadtest.map(
+	({ label, detail, secondaryValue }) => ({
+		label,
+		detail,
+		value: secondaryValue
+	})
+)
+
+const metrics = [
+	{
+		label: 'TechEmpower',
+		release: 'TechEmpower Round 23 (2025)',
+		caption: 'Requests per second for JSON serialization',
+		unit: 'req/s',
+		metric: 'throughput' as const,
+		// context: 'Elysia on Bun vs. Express and Fastify on Node.js',
+		items: techEmpowerRound23,
+		source: 'https://www.techempower.com/benchmarks/#section=data-r23&test=json'
+	},
+	{
+		label: 'Own bench',
+		release: 'SaltyAom on GitHub',
+		caption:
+			'Average requests per second across ping, query, body and video',
+		unit: 'req/s',
+		metric: 'throughput' as const,
+		items: ownThroughput.map((row) => ({
+			...row,
+			display: row.value.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' req/s'
+		})),
+		comparisons: ownThroughput.filter((row) => row.detail === 'Bun'),
+		source: 'https://github.com/SaltyAom/bun-http-framework-benchmark/tree/165ac1360c8bb95ca2e032a58ac224194cb8bacd#results'
+	},
+	{ label: 'Community', metric: 'throughput' as const },
+	{
+		label: 'Memory',
+		release: 'Elysia 2 RC',
+		caption: 'Server memory (RSS) after the load test',
+		unit: 'MB',
+		metric: 'memory' as const,
+		context: 'Ratios compare Node.js results',
+		items: memory,
+		comparisons: memory.filter((row) => row.detail === 'Node'),
+		source: '/blog/elysia-20-rc/#memory-usage-after-load-test'
+	},
+	{
+		label: 'Bundle size',
+		release: 'Elysia 2 beta',
+		caption: 'Minified “Hello world” bundle',
+		unit: 'KB',
+		metric: 'bundle size' as const,
+		items: bundleFrameworks,
+		source: '/blog/elysia-20/#bundle-size'
+	}
+]
+---
+
+<section
+	class="benchmark mx-auto mt-12 mb-20 max-w-7xl px-4 font-sans"
+	aria-labelledby="benchmark"
+>
+	<h2
+		id="benchmark"
+		class="mx-auto my-0 flex max-w-3xl items-center gap-2 sm:gap-4 text-center font-display text-[clamp(1.875rem,9.5vw,3.75rem)] text-ink"
+	>
+		<span aria-hidden="true" class="flex flex-1 items-center gap-1 sm:gap-2">
+			<span class="hidden md:block w-1 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-2 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-4 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-4 h-px bg-border-strong"></span>
+			<span class="flex-1 h-px bg-border-strong"></span>
+			<IconSparkle className="stroke-border-strong size-4 sm:size-6" strokeWidth={1} />
+		</span>
+		More than fast
+		<span aria-hidden="true" class="flex flex-1 items-center gap-1 sm:gap-2">
+			<IconSparkle className="stroke-border-strong size-4 sm:size-6" strokeWidth={1} />
+			<span class="flex-1 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-4 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-4 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-2 h-px bg-border-strong"></span>
+			<span class="hidden md:block w-1 h-px bg-border-strong"></span>
+		</span>
+	</h2>
+
+	<BenchmarkTabs client:visible tabs={metrics.map(({ label, metric }) => ({ label, metric }))} />
+
+	{
+		metrics.map(
+			(
+				{
+					label,
+					release,
+					caption,
+					unit,
+					items,
+					comparisons,
+					metric,
+					context,
+					source
+				},
+				index
+			) => (
+				<div
+					class="mx-auto w-full min-w-0"
+					role="tabpanel"
+					id={`benchmark-panel-${index}`}
+					aria-labelledby={`benchmark-tab-${index}`}
+					hidden={index !== 0}
+				>
+					{items ? (
+						<>
+							<BenchmarkComparison
+								items={comparisons ?? items}
+								{caption}
+								{metric}
+								{context}
+							>
+								<Chart
+									unit={unit}
+									items={items
+										.map((item) => ({
+											...item,
+											highlight:
+												item.label.startsWith('Elysia')
+										}))
+										.sort((a, b) =>
+											metric === 'throughput'
+												? b.value - a.value
+												: a.value - b.value
+										)}
+								/>
+							</BenchmarkComparison>
+							<a
+								class="focus-ring text-sm text-ink-muted underline underline-offset-4 hover:text-primary-ink pl-10"
+								href={source}
+							>
+								{release} · {label}{metric === 'throughput' && ' (Throughput)'} benchmark
+							</a>
+						</>
+					) : (
+						<RuntimeBenchmark />
+					)}
+				</div>
+			)
+		)
+	}
+	<noscript>
+		<style is:inline>
+			.benchmark [role='tablist'] {
+				display: none;
+			}
+			.benchmark [role='tabpanel'] {
+				display: block !important;
+				margin-top: 2rem;
+			}
+		</style>
+	</noscript>
+</section>
+
+<style>
+	.benchmark :global(.chart) {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr) max-content;
+		column-gap: 1.5rem;
+	}
+
+	.benchmark :global(.chart li) {
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		column-gap: inherit;
+	}
+
+	.benchmark :global(.chart sup) {
+		vertical-align: baseline;
+		font-size: 0.75rem;
+		color: var(--color-ink-soft);
+	}
+
+	.benchmark :global(.chart strong) {
+		font-size: 0.875rem;
+		color: var(--color-ink-soft);
+	}
+
+	.benchmark :global(.chart li > div:first-of-type) {
+		background: linear-gradient(var(--color-border) 0 0) center / 100% 1px
+			no-repeat;
+	}
+
+	.benchmark :global(.chart li > div:first-of-type > div) {
+		height: 0.5rem;
+	}
+
+	.benchmark :global(.chart .bg-border) {
+		background: linear-gradient(
+			90deg,
+			var(--color-surface),
+			var(--color-border-strong)
+		);
+	}
+
+	.benchmark :global(.chart .bg-primary) {
+		position: relative;
+		background: linear-gradient(
+			90deg,
+			var(--color-primary-line),
+			var(--color-primary)
+		);
+	}
+
+	.benchmark :global(.chart li:has(.bg-primary) :is(span, strong)) {
+		color: var(--color-primary-ink);
+		font-weight: 700;
+	}
+
+	@media (width < 44rem) {
+		.benchmark :global(.chart) {
+			grid-template-columns: minmax(0, 1fr) max-content;
+			column-gap: 0.5rem;
+		}
+
+		.benchmark :global(.chart li > div:first-of-type) {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+	}
+</style>

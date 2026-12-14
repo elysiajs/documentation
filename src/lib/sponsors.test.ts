@@ -36,6 +36,7 @@ function sponsorship(
 	name: string | null = login
 ) {
 	return {
+		privacyLevel: 'PUBLIC',
 		sponsorEntity: {
 			login,
 			name,
@@ -46,8 +47,13 @@ function sponsorship(
 	}
 }
 
-function response(nodes: unknown[]) {
-	return { data: { user: { sponsorshipsAsMaintainer: { nodes } } } }
+function response(
+	nodes: unknown[],
+	hasNextPage = false,
+	endCursor: string | null = null
+) {
+	const pageInfo = { hasNextPage, endCursor }
+	return { data: { user: { sponsorshipsAsMaintainer: { nodes, pageInfo } } } }
 }
 
 test('the sidebar shows recurring sponsors from $200, highest tier then longest supporter first', async () => {
@@ -89,16 +95,50 @@ test('the sidebar shows recurring sponsors from $200, highest tier then longest 
 	expect(warning).not.toHaveBeenCalled()
 })
 
+test('only public recurring sponsors appear once at the correct tier boundaries', async () => {
+	request.mockResolvedValue(
+		Response.json(
+			response([
+				sponsorship('gold', 200),
+				sponsorship('below-gold', 199),
+				sponsorship('silver', 75),
+				sponsorship('below-silver', 74),
+				sponsorship('above-nine', 9.01),
+				sponsorship('nine', 9),
+				sponsorship('small', 1),
+				{ ...sponsorship('private', 500), privacyLevel: 'PRIVATE' },
+				{ ...sponsorship('unspecified', 50), privacyLevel: undefined },
+				{
+					...sponsorship('private-small', 10),
+					privacyLevel: 'PRIVATE'
+				},
+				sponsorship('l2D', 30),
+				sponsorship('once', 99, undefined, true)
+			])
+		)
+	)
+	const { getSponsorGroups } = await freshLoader()
+	const { gold, silver, individual, smol } = await getSponsorGroups()
+	expect(gold.map((s) => s.login)).toEqual(['gold'])
+	expect(silver.map((s) => s.login)).toEqual(['below-gold', 'silver'])
+	expect(individual.map((s) => s.login)).toEqual([
+		'below-silver',
+		'above-nine'
+	])
+	expect(smol.map((s) => s.login)).toEqual(['nine', 'small'])
+})
+
 test('all page renders share one authenticated active sponsorship request', async () => {
 	request.mockResolvedValue(Response.json(response([sponsorship('sponsor')])))
-	const { getSponsors } = await freshLoader()
+	const { getSponsors, getSponsorGroups } = await freshLoader()
 	const results = await Promise.all([
 		getSponsors(),
 		getSponsors(),
-		getSponsors()
+		getSponsorGroups()
 	])
 
 	expect(results[0]).toEqual(results[1])
+	expect(results[2].gold).toBe(results[0])
 	expect(await getSponsors()).toEqual(results[0])
 	expect(request).toHaveBeenCalledTimes(1)
 	const [url, options] = request.mock.calls[0]!
@@ -112,9 +152,66 @@ test('all page renders share one authenticated active sponsorship request', asyn
 		query: expect.stringContaining('user(login: "saltyaom")')
 	})
 	expect(options?.body).toContain('first: 100, activeOnly: true')
+	expect(options?.body).toContain('privacyLevel')
 	expect(options?.body).toContain('... on User')
 	expect(options?.body).toContain('... on Organization')
 	expect(options?.signal).toBeInstanceOf(AbortSignal)
+})
+
+test('tiers sort across pages fetched using the previous end cursor', async () => {
+	request.mockResolvedValueOnce(
+		Response.json(
+			response(
+				[sponsorship('first'), sponsorship('small', 75)],
+				true,
+				'next'
+			)
+		)
+	)
+	request.mockResolvedValueOnce(
+		Response.json(
+			response([sponsorship('top', 500), sponsorship('large', 100)])
+		)
+	)
+	const { getSponsorGroups, getSponsors } = await freshLoader()
+	const { gold, silver } = await getSponsorGroups()
+	expect(gold.map((s) => s.login)).toEqual(['top', 'first'])
+	expect(silver.map((s) => s.login)).toEqual(['large', 'small'])
+	expect(await getSponsors()).toBe(gold)
+	expect(request).toHaveBeenCalledTimes(2)
+	const body = JSON.parse(String(request.mock.calls[1]![1]?.body))
+	expect(body.query).toContain('after: $after')
+	expect(body.query).toContain('pageInfo { hasNextPage endCursor }')
+	expect(body.variables.after).toBe('next')
+})
+
+test('missing or repeated cursors and later failures discard every partial tier', async () => {
+	for (const failure of [
+		Response.json(response([], true, null)),
+		Response.json(response([], true, 'next')),
+		new Response(null, { status: 503 })
+	]) {
+		request.mockResolvedValueOnce(
+			Response.json(
+				response(
+					[sponsorship('featured'), sponsorship('supporter', 5)],
+					true,
+					'next'
+				)
+			)
+		)
+		request.mockResolvedValueOnce(failure)
+		const { getSponsorGroups, getSponsors } = await freshLoader()
+		expect(await getSponsorGroups()).toEqual({
+			gold: [],
+			silver: [],
+			individual: [],
+			smol: []
+		})
+		expect(await getSponsors()).toEqual([])
+	}
+	expect(request).toHaveBeenCalledTimes(6)
+	expect(warning).toHaveBeenCalledTimes(3)
 })
 
 test('a build without a token hides sponsors and warns once without sending a request', async () => {

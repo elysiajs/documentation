@@ -1,0 +1,532 @@
+---
+import { Code } from 'astro:components'
+import {
+	IconArrowRight,
+	IconCornerDownRight,
+	IconFileTypeTs,
+	IconPlayerPause,
+	IconPlayerPlay,
+	IconReload,
+	IconSparkle
+} from '@tabler/icons-react'
+import { spicaDark } from '../../spica/code-themes.mjs'
+
+const test = `import { test, expect } from 'bun:test'
+import { Elysia, t } from 'elysia'
+import { treaty } from '@elysia/eden'
+
+const app = new Elysia()
+	.get('/stars/:id', {
+		params: t.Object({ id: t.Number() })
+	}, ({ params }) => params)
+
+test('numeric ID', async () => {
+	const { data } = await treaty(app)
+		.stars({ id: 42 }).get()
+
+	expect(data).toEqual({ id: 42 })
+})`
+
+const spans = [
+	{ name: 'Request', start: 0, duration: 12, color: 'text-harmony-center' },
+	{
+		name: 'BeforeHandle',
+		start: 0.5,
+		duration: 2,
+		color: 'text-harmony-left'
+	},
+	{ name: 'Handle', start: 2.5, duration: 8, color: 'text-harmony-right' },
+	{
+		name: 'db.query',
+		start: 3.5,
+		duration: 6,
+		color: 'text-bloom',
+		nested: true
+	},
+	{
+		name: 'AfterHandle',
+		start: 10.5,
+		duration: 1.5,
+		color: 'text-harmony-left'
+	}
+]
+const total = spans[0].duration
+---
+
+<div class="night relative isolate overflow-clip text-night-ink">
+	<svg class="absolute inset-0 -z-1 size-full" aria-hidden="true">
+		<defs>
+			<pattern
+				id="starlight"
+				width="390"
+				height="238"
+				patternUnits="userSpaceOnUse"
+				fill="currentColor"
+			>
+				<circle cx="37" cy="125" r="1"></circle>
+				<circle cx="174" cy="92" r=".7"></circle>
+				<circle cx="148" cy="195" r="1.3"></circle>
+				<circle cx="289" cy="35" r="1"></circle>
+				<circle cx="362" cy="158" r=".8"></circle>
+			</pattern>
+			<path
+				id="night-star"
+				d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8"
+				fill="currentColor"></path>
+		</defs>
+		<rect width="100%" height="100%" fill="url(#starlight)" opacity=".42"
+		></rect>
+		<g class="stars" opacity=".56">
+			<use href="#night-star" x="8%" y="11%"></use>
+			<use href="#night-star" x="62%" y="8%"></use>
+			<use href="#night-star" x="96%" y="49%"></use>
+			<use href="#night-star" x="34%" y="89%"></use>
+		</g>
+		<g fill="none" stroke="currentColor" opacity=".14">
+			<circle cx="50%" cy="100%" r="48%"></circle>
+			<circle
+				cx="50%"
+				cy="100%"
+				r="47%"
+				stroke-dasharray="1 11"
+				stroke-width="5"></circle>
+			<ellipse cx="50%" cy="100%" rx="60%" ry="64%" stroke-dasharray="6 8"
+			></ellipse>
+		</g>
+	</svg>
+	<div class="landing-wrap landing-section grid">
+		<section aria-labelledby="testing">
+			<h2 id="testing" class="landing-title">
+				Test a route<span class="text-bloom">.</span>
+			</h2>
+			<p class="landing-prose">
+				Pass your app to Eden and call a route directly. You get typed
+				parameters and responses without opening a port.
+			</p>
+			<figure
+				class="editor"
+				data-landing-copy-error="Copy failed. Select the code."
+			>
+				<figcaption>
+					<IconFileTypeTs size={20} stroke={1.6} aria-hidden="true" />
+					<span class="filename font-mono" translate="no"
+						>stars.test.ts</span
+					>
+					<span role="status"></span>
+					<button
+						type="button"
+						hidden
+						class="spica-code-copy"
+						aria-label="Copy stars.test.ts"></button>
+				</figcaption>
+				<Code
+					lang="ts"
+					code={test}
+					theme={spicaDark}
+					wrap
+					translate="no"
+					aria-label="Eden test"
+				/>
+			</figure>
+			<a href="/eden/treaty/unit-test/" class="landing-link focus-ring">
+				Test with Eden
+				<IconArrowRight size={18} stroke={1.75} aria-hidden="true" />
+			</a>
+		</section>
+
+		<section aria-labelledby="tracing">
+			<h2 id="tracing" class="landing-title">
+				Trace a request<span class="text-bloom">.</span>
+			</h2>
+			<p class="landing-prose">
+				The OpenTelemetry plugin shows how long each step takes. Here, a
+				database query accounts for half the request time.
+			</p>
+			<figure id="example-trace" style={`--total: ${total}`}>
+				<figcaption>
+					<samp translate="no"
+						><span class="font-bold text-success">GET</span> /stars/42</samp
+					>
+					<button type="button" class="replay focus-ring" hidden>
+						<IconReload
+							size={16}
+							stroke={1.75}
+							aria-hidden="true"
+						/>
+						<IconPlayerPause
+							size={16}
+							stroke={1.75}
+							aria-hidden="true"
+						/>
+						<IconPlayerPlay
+							size={16}
+							stroke={1.75}
+							aria-hidden="true"
+						/>
+						<span>Replay</span>
+					</button>
+				</figcaption>
+				<div class="waterfall">
+					<div class="timeline" aria-hidden="true">
+						<div class="playhead">
+							<IconSparkle
+								size={18}
+								stroke={1.75}
+								fill="currentColor"
+							/>
+						</div>
+					</div>
+					{
+						spans.map(
+							({ name, start, duration, color, nested }) => (
+								<div
+									class="row"
+									style={`--start: ${start}; --duration: ${duration}`}
+								>
+									<span
+										class="flex items-center gap-1"
+										translate="no"
+									>
+										{nested && (
+											<IconCornerDownRight
+												size={14}
+												stroke={1.75}
+												aria-hidden="true"
+											/>
+										)}
+										{name}
+									</span>
+									<div
+										class:list={['track', color]}
+										aria-hidden="true"
+									/>
+									<span class="text-right text-harmony-center">
+										{duration.toFixed(1)} ms
+									</span>
+								</div>
+							)
+						)
+					}
+				</div>
+				<div
+					class="flex items-center justify-between px-5 py-4 text-sm font-bold text-harmony-center"
+				>
+					Example trace
+					<samp class="flex gap-2">
+						<span class="progress" aria-hidden="true"
+							><span class="elapsed">{total.toFixed(1)}</span> /</span
+						>
+						{total.toFixed(1)} ms
+					</samp>
+				</div>
+			</figure>
+			<a href="/patterns/opentelemetry/" class="landing-link focus-ring">
+				Set up OpenTelemetry
+				<IconArrowRight size={18} stroke={1.75} aria-hidden="true" />
+			</a>
+		</section>
+	</div>
+</div>
+
+<script>
+	import './copy'
+
+	const trace = document.querySelector<HTMLElement>('#example-trace')!
+	const replay = trace.querySelector('button')!
+	const label = replay.querySelector('span')!
+	const elapsed = trace.querySelector<HTMLElement>('.elapsed')!
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+	const total = Number(trace.style.getPropertyValue('--total'))
+	const duration = 3600
+	let frame = 0
+	let start = 0
+	let progress = 0
+
+	function reset() {
+		cancelAnimationFrame(frame)
+		frame = progress = 0
+		replay.hidden = reduce.matches
+		delete replay.dataset.state
+		label.textContent = 'Replay'
+		trace.style.removeProperty('--time')
+		elapsed.textContent = total.toFixed(1)
+	}
+
+	function tick(now: number) {
+		progress = Math.max(0, (now - start) / duration)
+		if (progress >= 1) return reset()
+		trace.style.setProperty('--time', String(progress * total))
+		elapsed.textContent = (progress * total).toFixed(1)
+		frame = requestAnimationFrame(tick)
+	}
+
+	replay.addEventListener('click', () => {
+		if (frame) {
+			cancelAnimationFrame(frame)
+			frame = 0
+			replay.dataset.state = 'paused'
+			label.textContent = 'Resume'
+		} else {
+			replay.dataset.state = 'playing'
+			label.textContent = 'Pause'
+			start = performance.now() - progress * duration
+			tick(performance.now())
+		}
+	})
+	reduce.addEventListener('change', reset)
+	reset()
+</script>
+
+<style>
+	.night {
+		--line: color-mix(in oklab, var(--color-night-soft) 24%, transparent);
+		padding-block: clamp(3rem, 5vw, 5.5rem);
+		background:
+			radial-gradient(
+				55% 60% at 92% 18%,
+				rgb(166 97 195 / 22%),
+				transparent
+			),
+			radial-gradient(
+				60% 60% at 12% 100%,
+				rgb(97 135 255 / 22%),
+				transparent
+			),
+			var(--surface-night);
+	}
+
+	.night::before,
+	.night::after {
+		content: '';
+		position: absolute;
+		inset-inline: -5%;
+		height: clamp(1.5rem, 4vw, 4rem);
+		background: var(--color-base);
+		border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+	}
+
+	.night::before {
+		top: -1px;
+		scale: 1 -1;
+	}
+
+	.night::after {
+		bottom: -1px;
+	}
+
+	.landing-wrap {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem 6%;
+	}
+
+	section {
+		display: grid;
+		grid-row: span 4;
+		grid-template-rows: subgrid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.landing-prose {
+		color: var(--color-harmony-center);
+	}
+
+	.landing-link {
+		justify-self: start;
+		color: var(--color-bloom);
+	}
+
+	.landing-link:hover {
+		color: var(--color-night-ink);
+	}
+
+	figure {
+		display: flex;
+		flex-direction: column;
+		margin: 0.6rem 0 0;
+		border: 1px solid var(--line);
+		border-radius: 1.375rem;
+		background: color-mix(in oklab, var(--color-night) 70%, transparent);
+		box-shadow:
+			inset 0 1px 0 var(--line),
+			var(--shadow-lg);
+	}
+
+	figcaption {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 3.25rem;
+		padding-inline: 1.25rem;
+		border-bottom: 1px solid var(--line);
+		color: var(--color-harmony-center);
+		font-size: 0.875rem;
+	}
+
+	samp {
+		font: 500 0.875rem/1.45 var(--font-mono);
+	}
+
+	.editor :global(pre) {
+		margin: 0;
+		padding: 1.25rem;
+		border-radius: 0 0 1.375rem 1.375rem;
+		background: transparent !important;
+		font: 500 clamp(0.8125rem, 1.06vw, 0.9375rem)/1.6 var(--font-mono);
+		tab-size: 2;
+	}
+
+	.editor :global(code) {
+		font: inherit;
+	}
+
+	.editor .spica-code-copy {
+		inset: 0.25rem 0.5rem auto auto;
+		opacity: 1;
+		width: 2.75rem;
+		height: 2.75rem;
+		color: inherit;
+	}
+
+	button[hidden],
+	#example-trace:not(:has(.replay[data-state])) .progress,
+	.editor:has([role='status']:not(:empty)) .filename {
+		display: none;
+	}
+
+	.replay:not([hidden]) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		margin-left: auto;
+		min-height: 2.75rem;
+		min-width: 6.25rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--color-bloom);
+		font: inherit;
+		font-weight: 800;
+		cursor: pointer;
+	}
+
+	figure button:hover,
+	.replay:not([hidden]):hover {
+		background: var(--line);
+	}
+
+	.replay :global(svg) {
+		display: none;
+	}
+
+	.replay:not([data-state]) :global(svg:first-child),
+	.replay[data-state='playing'] :global(svg:nth-child(2)),
+	.replay[data-state='paused'] :global(svg:nth-child(3)) {
+		display: block;
+	}
+
+	.waterfall {
+		--left: 8.5em;
+		--right: 5.25em;
+		position: relative;
+		display: grid;
+		flex: 1;
+		margin: 1rem 1.25rem 0;
+		font: 500 clamp(0.75rem, 0.98vw, 0.875rem)/1.5 var(--font-mono);
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: var(--left) 1fr var(--right);
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.track {
+		position: relative;
+		margin-left: calc(100% * var(--start) / var(--total));
+		width: calc(100% * var(--duration) / var(--total));
+		height: 0.875rem;
+		border-radius: 999px;
+		background: color-mix(in oklab, currentColor 20%, transparent);
+	}
+
+	.track::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(
+			90deg,
+			currentColor,
+			color-mix(in oklab, currentColor 76%, var(--color-night-ink))
+		);
+		box-shadow: 0 0 16px color-mix(in oklab, currentColor 24%, transparent);
+		transform-origin: left;
+		transform: scaleX(
+			clamp(
+				0,
+				(var(--time, var(--total)) - var(--start)) / var(--duration),
+				1
+			)
+		);
+	}
+
+	.timeline {
+		position: absolute;
+		inset: 0 var(--right) 0 var(--left);
+		background: repeating-linear-gradient(
+			to right,
+			var(--line) 0 1px,
+			transparent 1px 25%
+		);
+		border-right: 1px solid var(--line);
+	}
+
+	.playhead {
+		position: absolute;
+		inset: 0;
+		border-right: 1px solid var(--color-bloom);
+		color: var(--color-bloom);
+		translate: calc((var(--time, var(--total)) / var(--total) - 1) * 100%);
+		z-index: 1;
+	}
+
+	.playhead :global(svg) {
+		position: absolute;
+		top: 0;
+		right: 0;
+		translate: 50% -50%;
+		filter: drop-shadow(0 0 6px currentColor);
+	}
+
+	@media (width < 900px) {
+		.stars {
+			display: none;
+		}
+
+		.landing-wrap {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		section + section {
+			margin-top: 2rem;
+		}
+	}
+
+	@media (width < 480px) {
+		.editor :global(pre) {
+			padding: 1rem 0.875rem;
+			font-size: 0.75rem;
+		}
+
+		.waterfall {
+			margin-inline: 0.75rem;
+		}
+
+		figcaption {
+			padding-inline: 0.875rem;
+		}
+	}
+</style>

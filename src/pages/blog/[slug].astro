@@ -4,7 +4,6 @@ import { Image } from 'astro:assets'
 import Blog from '../../layouts/blog.astro'
 import Outline from '../../components/blog/outline.astro'
 import avatar from '../../assets/blog/authors/ely.webp'
-import Footer from '../../components/footer.astro'
 
 export async function getStaticPaths() {
 	const posts = await getCollection('blog')
@@ -106,7 +105,7 @@ const transitionCoverId = 'blog-transition-cover'
 						width={64}
 						loading="lazy"
 						aria-hidden="true"
-						class="absolute inset-0 z-10 size-full blur-2xl opacity-90 object-cover"
+						class="absolute inset-0 z-10 size-full blur-2xl opacity-50 dark:opacity-30 object-cover"
 					/>
 				)
 			}
@@ -123,5 +122,3 @@ const transitionCoverId = 'blog-transition-cover'
 		</nav>
 	</div>
 </Blog>
-
-<Footer />

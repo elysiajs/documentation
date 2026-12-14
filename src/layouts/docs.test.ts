@@ -14,6 +14,11 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		.match(/<script>([\s\S]*?)<\/script>/)![1]
 		.replace('import.meta.env.BASE_URL', "'/'")
 		.replace(/^\s*import .*$/gm, '')
+	const searchDialog = (
+		await Bun.file(new URL('../search/dialog.ts', import.meta.url)).text()
+	)
+		.replace(/^import .*$/gm, '')
+		.replace('export function', 'function')
 	const searchUI = (
 		await Bun.file(new URL('../search/ui.ts', import.meta.url)).text()
 	)
@@ -359,7 +364,9 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		'ResizeObserver',
 		'getComputedStyle',
 		'AbortController',
-		new Bun.Transpiler({ loader: 'ts' }).transformSync(searchUI + script)
+		new Bun.Transpiler({ loader: 'ts' }).transformSync(
+			searchUI + searchDialog + script
+		)
 	)(
 		document,
 		(query: string) =>

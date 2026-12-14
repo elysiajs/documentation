@@ -28,6 +28,7 @@
     "marked": "^14.0.0",
     "monaco-editor": "^0.56.0",
     "monaco-editor-auto-typings": "^0.4.6",
+    "motion": "^15.0.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-resizable-panels": "^4.12.4",

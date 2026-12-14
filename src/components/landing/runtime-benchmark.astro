@@ -1,0 +1,36 @@
+---
+import Chart from '../blog/chart.astro'
+import BenchmarkComparison from './benchmark-comparison.astro'
+import { runtimeBenchmarks } from '../../lib/benchmarks'
+
+const items = runtimeBenchmarks
+	.map((row) => ({
+		label: row.label,
+		runtime: row.runtime,
+		detail: `${row.runtime} · ${row.users.toLocaleString('en-US')} users`,
+		value: row.requests,
+		highlight: row.label === 'Elysia'
+	}))
+	.sort((a, b) => b.value - a.value)
+---
+
+<BenchmarkComparison
+	items={items.filter((item) => item.runtime === 'Bun')}
+	metric="throughput"
+	caption="Load test with valiation and Postgres"
+	context="Ratios compare Bun results"
+>
+	<Chart unit="req/s" items={items} />
+</BenchmarkComparison>
+<p class="m-0 pl-10 text-left text-sm text-ink-muted">
+	<a
+		class="focus-ring text-sm text-ink-muted underline underline-offset-4 hover:text-primary-ink"
+		href="https://youtu.be/zDw_DxM5GlI">From Arjay McCandless’s video</a
+	>
+	·
+	<a
+		class="focus-ring text-sm text-ink-muted underline underline-offset-4 hover:text-primary-ink"
+		href="https://github.com/arjaythedev/js-runtimes-benchmark/tree/9270ed287237764751b6b07728c27c0b66378f14"
+		>Benchmark data</a
+	>
+</p>

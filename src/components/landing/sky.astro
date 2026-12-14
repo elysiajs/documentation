@@ -1,0 +1,295 @@
+<div class="sky" aria-hidden="true">
+	<div class="scene">
+		<img
+			class="landscape"
+			src="/illust/ely/greenfield/greenfield_day.webp"
+			width="2240"
+			height="1400"
+			fetchpriority="high"
+			alt=""
+		/>
+		<svg class="chart" viewBox="0 0 800 800" fill="currentColor">
+			<defs>
+				<path
+					id="sky-star"
+					d="M0-16Q1-1 12 0Q1 1 0 16Q-1 1-12 0Q-1-1 0-16Z"></path>
+			</defs>
+			<g fill="none" stroke="currentColor">
+				<circle cx="400" cy="415" r="295" opacity=".8"></circle>
+				<circle
+					cx="400"
+					cy="415"
+					r="285"
+					stroke-width="6"
+					stroke-dasharray="1 14"
+					opacity=".65"></circle>
+				<circle cx="400" cy="415" r="241" stroke-dasharray="3 7"
+				></circle>
+				<ellipse
+					cx="400"
+					cy="438"
+					rx="402"
+					ry="122"
+					transform="rotate(-29 400 438)"
+					opacity=".8"></ellipse>
+				<path d="M65 219 130 246 182 216 219 139 289 142" opacity=".8"
+				></path>
+				<circle cx="182" cy="216" r="17"></circle>
+				<circle cx="661" cy="277" r="23" opacity=".65"></circle>
+			</g>
+			<circle cx="65" cy="219" r="3"></circle>
+			<circle cx="130" cy="246" r="4"></circle>
+			<circle cx="219" cy="139" r="3"></circle>
+			<circle cx="289" cy="142" r="4"></circle>
+			<use href="#sky-star" x="182" y="216" class="twinkle"></use>
+			<use href="#sky-star" x="661" y="277" class="twinkle"></use>
+			<use href="#sky-star" x="252" y="288"></use>
+			<use href="#sky-star" x="575" y="126"></use>
+			<use href="#sky-star" x="72" y="473"></use>
+			<use href="#sky-star" x="729" y="486"></use>
+			<g transform="scale(.48)">
+				<use href="#sky-star" x="336" y="362"></use>
+				<use href="#sky-star" x="1246" y="309"></use>
+				<use href="#sky-star" x="1605" y="352"></use>
+				<use href="#sky-star" x="1395" y="854"></use>
+				<use href="#sky-star" x="221" y="917"></use>
+			</g>
+		</svg>
+		<img
+			class="mascot"
+			src="/field/elysia-landing.webp"
+			width="1098"
+			height="2360"
+			fetchpriority="high"
+			alt=""
+		/>
+		<img
+			class="flowers"
+			src="/field/day/day_flower.webp"
+			width="1920"
+			height="1200"
+			alt=""
+		/>
+	</div>
+</div>
+
+<style>
+	.sky {
+		--dawn: color-mix(
+			in oklab,
+			var(--color-base) 68%,
+			var(--color-bloom-soft)
+		);
+		--zenith: var(--color-harmony-left-soft);
+		--horizon: var(--color-harmony-left);
+		--mist: rgb(255 242 251 / 24%);
+		--halo: color-mix(
+			in oklab,
+			var(--color-harmony-center) 57%,
+			transparent
+		);
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		overflow: clip;
+		background: linear-gradient(var(--zenith), var(--horizon) 48%);
+	}
+
+	.scene {
+		--center: calc(50% + clamp(15rem, 21vw, 330px));
+		position: absolute;
+		inset: 0;
+	}
+
+	.scene > * {
+		position: absolute;
+		left: 0;
+		max-width: none;
+	}
+
+	/* The lake sits halfway down the painting. Lower it to leave sky above the ears. */
+	.landscape {
+		top: 16%;
+		width: clamp(104%, 90% + 12rem, 108%);
+		height: 100%;
+		object-fit: cover;
+		object-position: 38% 54%;
+		mask-image: linear-gradient(transparent, var(--color-ink) 26%);
+	}
+
+	.scene::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background:
+			radial-gradient(
+				ellipse 25% 37% at 60% 28%,
+				var(--halo),
+				transparent
+			),
+			radial-gradient(
+				ellipse 54% 58% at 21% 42%,
+				var(--dawn) 22%,
+				color-mix(in oklab, var(--dawn) 91%, transparent) 53%,
+				transparent
+			),
+			linear-gradient(145deg, var(--color-bloom-soft), transparent 54%),
+			var(--mist);
+	}
+
+	.chart,
+	.mascot {
+		left: var(--center);
+		width: auto;
+		z-index: 2;
+	}
+
+	.chart {
+		top: -4%;
+		height: 100%;
+		transform: translateX(-50%);
+		color: #fffcf9;
+	}
+
+	.mascot {
+		top: 9%;
+		height: min(177%, 124vw);
+		transform: translateX(-48%) scaleX(-1);
+	}
+
+	.flowers {
+		z-index: 3;
+		bottom: -3%;
+		width: 100%;
+		height: 105%;
+		mask-image: linear-gradient(
+			90deg,
+			var(--color-ink) 16%,
+			transparent 25% 62%,
+			var(--color-ink) 78%
+		);
+	}
+
+	:global(html[data-theme='dark']) .sky {
+		--zenith: var(--color-night-2);
+		--horizon: #504885;
+		--mist: rgb(22 17 73 / 50%);
+		--halo: rgb(100 96 190 / 40%);
+	}
+
+	:global(html[data-theme='dark']) .flowers {
+		filter: brightness(0.65) hue-rotate(15deg);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.twinkle {
+			transform-origin: center;
+			transform-box: fill-box;
+			animation: shimmer 2s ease-in-out 2;
+		}
+
+		.twinkle + .twinkle {
+			animation-delay: 0.6s;
+		}
+
+		@keyframes shimmer {
+			50% {
+				opacity: 0.5;
+				transform: scale(0.75);
+			}
+		}
+
+		@supports (animation-timeline: view()) and (animation-range: entry) {
+			.sky {
+				view-timeline: --sky block;
+			}
+
+			.landscape,
+			.chart {
+				animation-timing-function: linear;
+				animation-fill-mode: both;
+				animation-timeline: --sky;
+				animation-range: exit 0% exit 100%;
+			}
+
+			.landscape {
+				animation-name: lower-horizon;
+			}
+
+			.chart {
+				animation-name: turn-chart;
+			}
+
+			@keyframes lower-horizon {
+				to {
+					transform: translateY(6%);
+				}
+			}
+
+			@keyframes turn-chart {
+				to {
+					transform: translateX(-50%) rotate(8deg);
+				}
+			}
+		}
+	}
+
+	@media (900px <= width < 1200px) {
+		.chart {
+			mask-image: linear-gradient(
+				90deg,
+				transparent 15%,
+				var(--color-ink) 26%
+			);
+		}
+	}
+
+	@media (width < 900px) {
+		.sky {
+			background: linear-gradient(
+				145deg,
+				var(--color-bloom-soft),
+				var(--dawn) 38%,
+				var(--zenith) 68%,
+				var(--horizon)
+			);
+		}
+
+		.scene {
+			--center: 50%;
+			top: auto;
+			height: var(--scene-height);
+		}
+
+		.scene::before {
+			top: -18%;
+			background:
+				radial-gradient(
+					ellipse 75% 34% at 50% 32%,
+					var(--halo),
+					transparent
+				),
+				linear-gradient(transparent, var(--mist) 45%);
+		}
+
+		.landscape {
+			width: 100%;
+			object-position: 84% 54%;
+		}
+
+		.flowers {
+			bottom: 0;
+		}
+
+		.mascot {
+			top: 0;
+			height: 175%;
+		}
+
+		.chart {
+			top: -12%;
+		}
+	}
+</style>

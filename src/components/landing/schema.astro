@@ -1,0 +1,466 @@
+---
+import { Code } from 'astro:components'
+import {
+	IconArrowRight,
+	IconBrandTypescript,
+	IconSparkle
+} from '@tabler/icons-react'
+import { spicaLight, spicaDark } from '../../spica/code-themes.mjs'
+
+const themes = { light: spicaLight, dark: spicaDark }
+const validators = [
+	{
+		name: 'TypeBox',
+		imports: "import { Elysia, t } from 'elysia'",
+		body: `t.Object({
+		id: t.Number(),
+		name: t.String()
+	})`
+	},
+	{
+		name: 'Zod',
+		imports: "import { Elysia } from 'elysia'\nimport { z } from 'zod'",
+		body: `z.object({
+		id: z.number(),
+		name: z.string()
+	})`
+	},
+	{
+		name: 'Valibot',
+		imports:
+			"import { Elysia } from 'elysia'\nimport * as v from 'valibot'",
+		body: `v.object({
+		id: v.number(),
+		name: v.string()
+	})`
+	},
+	{
+		name: 'ArkType',
+		imports:
+			"import { Elysia } from 'elysia'\nimport { type } from 'arktype'",
+		body: `type({
+		id: 'number',
+		name: 'string'
+	})`
+	},
+	{
+		name: 'Effect',
+		imports:
+			"import { Elysia } from 'elysia'\nimport { Schema as S } from 'effect' // v3",
+		body: `S.Struct({
+		id: S.Number,
+		name: S.String
+	}).pipe(S.mutable, S.standardSchemaV1)`
+	}
+]
+
+const star = { id: 42, name: 'Spica', constellation: 'Virgo' }
+const fields = Object.entries(star)
+const api = `import { Elysia } from 'elysia'
+import { openapi, fromTypes } from '@elysia/openapi'
+
+export const app = new Elysia()
+	.use(openapi({ references: fromTypes() }))
+	.get('/stars/42', () => ({
+		${fields.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(',\n\t\t')}
+	}))
+	.listen(3000)`
+---
+
+<div class="schema-spread landing-section">
+	<section class="validators landing-wrap" aria-labelledby="validators">
+		<div class="grid justify-items-start gap-4">
+			<h2 class="landing-title" id="validators">
+				Bring your own validator<span class="text-primary">.</span>
+			</h2>
+			<p class="landing-prose">
+				Use Elysia’s built-in TypeBox schemas or a library that supports
+				Standard Schema. Switch libraries and see how the request body
+				keeps the same TypeScript type.
+			</p>
+			<a
+				class="landing-link focus-ring"
+				href="/essential/validation/#standard-schema"
+			>
+				Explore Standard Schema
+				<IconArrowRight size={18} stroke={1.75} aria-hidden="true" />
+			</a>
+		</div>
+		<fieldset class="selector m-0 min-w-0">
+			<legend class="sr-only"
+				>Choose a validator for the request body</legend
+			>
+			{
+				validators.map(({ name, imports, body }, index) => (
+					<Fragment>
+						<label class="focus-ring" translate="no">
+							<input
+								type="radio"
+								class="sr-only"
+								name="validator"
+								value={name}
+								checked={index === 0}
+								aria-controls={`schema-${index}`}
+							/>
+							{name}
+						</label>
+						<div
+							class="sample"
+							id={`schema-${index}`}
+							data-landing-copy-error="Copy failed. Select the code."
+						>
+							<div class="schema-code">
+								<Code
+									code={`${imports}\n\nnew Elysia().post('/stars', {\n\tbody: ${body}\n}, ({ body }) => body)`}
+									lang="ts"
+									{themes}
+									defaultColor={false}
+									translate="no"
+									wrap
+									aria-label={`${name} example`}
+								/>
+							</div>
+							<div class="copybar">
+								<span role="status" />
+								<span class="inferred flex items-center gap-2">
+									<IconBrandTypescript
+										size={20}
+										stroke={1.65}
+										aria-hidden="true"
+									/>
+									<code translate="no">
+										{'body: { id: number, name: string }'}
+									</code>
+								</span>
+								<button
+									type="button"
+									class="spica-code-copy"
+									aria-label={`Copy ${name} example`}
+									hidden
+								/>
+							</div>
+						</div>
+					</Fragment>
+				))
+			}
+		</fieldset>
+	</section>
+
+	<section class="landing-wrap" aria-labelledby="type-gen">
+		<div
+			class="mx-auto grid max-w-2xl justify-items-center gap-4 text-center"
+		>
+			<h2 class="landing-title" id="type-gen">
+				TypeScript to OpenAPI<span class="text-primary">.</span>
+			</h2>
+			<p class="landing-prose">
+				Export your app and let the OpenAPI plugin read its types.{' '}
+				<code>fromTypes()</code>{' '}picks up the fields your handler
+				returns and adds them to your API reference.
+			</p>
+			<a
+				class="landing-link focus-ring"
+				href="/patterns/openapi/#openapi-from-types"
+			>
+				Generate docs from types
+				<IconArrowRight size={18} stroke={1.75} aria-hidden="true" />
+			</a>
+		</div>
+		<div class="generation">
+			<figure
+				class="m-0 min-w-0"
+				data-landing-copy-error="Copy failed. Select the code."
+			>
+				<figcaption class="copybar mb-1">
+					<span role="status"></span>
+					<span class="flex items-center gap-2 font-mono">
+						<IconBrandTypescript
+							size={20}
+							stroke={1.65}
+							aria-hidden="true"
+						/>
+						src/index.ts
+					</span>
+					<button
+						type="button"
+						class="spica-code-copy"
+						aria-label="Copy OpenAPI setup"
+						hidden></button>
+				</figcaption>
+				<Code
+					code={api}
+					lang="ts"
+					{themes}
+					defaultColor={false}
+					wrap
+					translate="no"
+					aria-label="OpenAPI setup"
+				/>
+			</figure>
+			<div
+				class="connection flex items-center justify-center text-primary"
+				aria-hidden="true"
+			>
+				<IconSparkle size={24} stroke={1.5} />
+			</div>
+			<figure class="reference m-0 min-w-0">
+				<figcaption
+					class="flex items-center gap-3 font-mono font-semibold"
+					translate="no"
+				>
+					<span
+						class="rounded-lg bg-success-soft px-2.5 py-1 text-sm text-success-deep"
+						>GET</span
+					>
+					/stars/42
+				</figcaption>
+				<p class="my-5 flex items-center gap-2 font-bold">
+					<span class="size-2 rounded-full bg-success"></span>
+					200 response
+				</p>
+				<table class="w-full border-collapse text-left">
+					<thead>
+						<tr>
+							<th>Field</th>
+							<th>Type</th>
+							<th>Example</th>
+						</tr>
+					</thead>
+					<tbody class="font-mono" translate="no">
+						{
+							fields.map(([field, value]) => (
+								<tr>
+									<th class="font-medium">{field}</th>
+									<td class="text-harmony-center-deep">
+										{typeof value}
+									</td>
+									<td class="text-ink-soft">{value}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</figure>
+		</div>
+	</section>
+</div>
+
+<script>
+	import './copy'
+</script>
+
+<style>
+	.schema-spread {
+		display: grid;
+		gap: clamp(4rem, 9vw, 8.5rem);
+		background:
+			radial-gradient(
+				65% 40% at 10% 30%,
+				var(--color-harmony-left-soft),
+				transparent
+			),
+			radial-gradient(
+				56% 38% at 95% 40%,
+				var(--color-bloom-soft),
+				transparent
+			);
+	}
+
+	.validators {
+		display: grid;
+		grid-template-columns: 53% 40%;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.selector,
+	.reference {
+		border: 1px solid var(--color-harmony-center-line);
+		border-radius: 1.375rem;
+		background: var(--color-surface);
+		box-shadow: var(--shadow-md);
+	}
+
+	.selector {
+		grid-area: 1 / 1;
+		display: grid;
+		grid-template-columns: repeat(5, auto);
+		padding: 0.625rem 0.625rem 0.25rem;
+	}
+
+	label {
+		display: grid;
+		place-items: center;
+		padding-inline: 0.25rem;
+		min-height: 2.75rem;
+		font-size: clamp(0.75rem, 2.9vw, 1rem);
+		font-weight: 700;
+		color: var(--color-ink-soft);
+		border-radius: 999px;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	label:has(:checked) {
+		background: var(--color-primary-soft);
+		color: var(--color-primary-ink);
+		box-shadow: inset 0 0 0 1px var(--color-primary-line);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		label:hover {
+			color: var(--color-primary-deep);
+		}
+	}
+
+	@media (forced-colors: active) {
+		label:has(:checked) {
+			border: 2px solid Highlight;
+		}
+	}
+
+	.sample {
+		grid-area: 2 / 1 / 3 / -1;
+		visibility: hidden;
+		display: grid;
+		grid-template-rows: 1fr auto;
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
+		margin-top: 0.625rem;
+	}
+
+	.schema-code {
+		border-radius: 1rem;
+		border: 1px solid var(--color-border);
+		padding: clamp(0.75rem, 2vw, 1.5rem);
+		background: var(--surface-wash-iris);
+	}
+
+	label:has(:checked) + .sample {
+		visibility: visible;
+	}
+
+	.copybar {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--color-harmony-center-deep);
+		font-size: clamp(0.75rem, 1.1vw, 0.875rem);
+	}
+
+	.copybar button:not([hidden]) {
+		position: relative;
+		inset: auto;
+		margin-left: auto;
+		width: 2.5rem;
+		height: 2.5rem;
+		flex: none;
+		opacity: 1;
+	}
+
+	.copybar button[hidden],
+	[role='status']:not(:empty) + span {
+		display: none;
+	}
+
+	.inferred {
+		padding-left: 0.5rem;
+	}
+
+	@media (width < 425px) {
+		.inferred :global(svg) {
+			display: none;
+		}
+	}
+
+	.schema-spread :global(pre) {
+		margin: 0;
+		font-size: clamp(0.75rem, 1.1vw, 0.9375rem);
+		line-height: 1.6;
+		tab-size: 2;
+	}
+
+	.schema-spread :global(code) {
+		font-family: var(--font-mono);
+	}
+
+	.schema-spread :global(.line span) {
+		color: var(--shiki-light);
+	}
+
+	:global(html[data-theme='dark']) .schema-spread :global(.line span) {
+		color: var(--shiki-dark);
+	}
+
+	.generation {
+		display: grid;
+		grid-template-columns: 48% 10% 42%;
+		align-items: center;
+		margin-top: 2rem;
+		padding: clamp(1.25rem, 3.5vw, 3.5rem);
+		border-radius: 2rem;
+		background: var(--surface-wash);
+		border: 1px solid var(--color-harmony-center-line);
+	}
+
+	.connection::before,
+	.connection::after {
+		content: '';
+		flex: 1;
+		border-top: 1px dashed var(--color-harmony-right);
+	}
+
+	.reference {
+		padding: clamp(1rem, 2vw, 2rem);
+		background: var(--color-glass);
+	}
+
+	table {
+		font-size: clamp(0.75rem, 1.1vw, 0.875rem);
+	}
+
+	th,
+	td {
+		padding-block: 0.65rem;
+		border-top: 1px solid var(--color-border);
+	}
+
+	thead {
+		color: var(--color-ink-soft);
+	}
+
+	@media (width < 900px) {
+		.validators,
+		.generation {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.validators {
+			gap: 1.5rem;
+		}
+
+		.selector {
+			grid-area: auto;
+		}
+
+		.generation {
+			padding: 0.75rem;
+			margin-top: 1rem;
+		}
+
+		.generation > figure:first-child {
+			padding: 0.5rem;
+		}
+
+		.connection {
+			height: 4rem;
+			flex-direction: column;
+		}
+
+		.connection::before,
+		.connection::after {
+			border-top: none;
+			border-left: 1px dashed var(--color-harmony-right);
+		}
+	}
+</style>
