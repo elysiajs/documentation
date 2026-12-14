@@ -1,47 +1,22 @@
 ---
 import { IconBrandGithub, IconBrandNpm, IconSparkle } from '@tabler/icons-react'
+import { getProjectStats } from '../../lib/project-stats'
 
-const sources = [
+const { stars, downloads } = await getProjectStats()
+const stats = [
 	{
-		url: 'https://api.github.com/repos/elysiajs/elysia',
-		key: 'stargazers_count',
+		count: stars?.toLocaleString('en-US'),
 		href: 'https://github.com/elysiajs/elysia',
 		label: 'GitHub stars',
 		Icon: IconBrandGithub
 	},
 	{
-		url: 'https://api.npmjs.org/downloads/point/last-month/elysia',
-		key: 'downloads',
+		count: downloads?.toLocaleString('en-US'),
 		href: 'https://www.npmjs.com/package/elysia',
 		label: 'Monthly npm downloads',
 		Icon: IconBrandNpm
-	},
-]
-
-const results = await Promise.all(
-	sources.map(async ({ url, key, ...stat }) => {
-		try {
-			const response = await fetch(url, {
-				signal: AbortSignal.timeout(4000)
-			})
-			if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-			const data = (await response.json()) as Record<string, unknown>
-			const count = data[key]
-			if (
-				typeof count !== 'number' ||
-				!Number.isSafeInteger(count) ||
-				count < 0
-			)
-				throw new Error(`Invalid ${key}`)
-
-			return { ...stat, count: count.toLocaleString('en-US') }
-		} catch (error) {
-			console.warn(`Could not load ${stat.label}`, error)
-		}
-	})
-)
-const stats = results.filter((stat) => stat !== undefined)
+	}
+].filter(({ count }) => count !== undefined)
 ---
 
 {

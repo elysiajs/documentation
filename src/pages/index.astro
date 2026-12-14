@@ -30,11 +30,19 @@ const description =
 
 const ogImage = new URL('/assets/cover.webp', Astro.site)
 
-type Layer = [scene: 'day' | 'night', name: string, classes: string, motion?: string]
+type Layer = [
+	scene: 'day' | 'night',
+	name: string,
+	classes: string,
+	motion?: string
+]
+
+const layerClass =
+	'greenfield pointer-events-none absolute scale-110 will-change-transform select-none'
 
 function layer([scene, name, classes, motion]: Layer) {
 	return {
-		class: `greenfield ${classes}`,
+		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
 		'data-layer': motion ?? `${scene}_${name}`,
 		src: `/field-graded/${scene}/${scene}_${name}.webp`
@@ -52,7 +60,7 @@ const background: Layer[] = [
 	['day', 'mt_back', 'z-6 [clip-path:inset(30%_58%_38%_0)]'],
 	['night', 'sky', 'z-1'],
 	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
-	['night', 'reflection', 'z-5 additive'],
+	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
 	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
 ]
 
@@ -64,11 +72,15 @@ const landscape: Layer[] = [
 	['day', 'fg', 'z-10 [clip-path:inset(60%_0_0)]'],
 	['night', 'observatory', 'z-7 [clip-path:inset(22%_0_12%_59%)]'],
 	['night', 'tulips', 'z-7 [clip-path:inset(40%_22%_0_0)]'],
-	['night', 'field_lights', 'z-7 additive [clip-path:inset(32%_39%_5%_0)]'],
+	[
+		'night',
+		'field_lights',
+		'z-7 mix-blend-plus-lighter [clip-path:inset(32%_39%_5%_0)]'
+	],
 	['night', 'trees', 'z-8 [clip-path:inset(42%_0_26%_56%)]'],
 	['night', 'slope', 'z-9 [clip-path:inset(48%_46%_0_0)]'],
 	['night', 'grass', 'z-10 [clip-path:inset(60%_0_0)]'],
-	['night', 'haze', 'z-10 additive [clip-path:inset(36%_0_0)]']
+	['night', 'haze', 'z-10 mix-blend-plus-lighter [clip-path:inset(36%_0_0)]']
 ]
 
 const foreground: Layer[] = [
@@ -76,7 +88,11 @@ const foreground: Layer[] = [
 	['day', 'flower', 'z-12 flower-right', 'flower-right'],
 	['night', 'flowers', 'z-12 flower-left', 'flower-left'],
 	['night', 'flowers', 'z-12 flower-right', 'flower-right'],
-	['night', 'fireflies', 'z-12 additive fireflies [clip-path:inset(52%_0_0)]']
+	[
+		'night',
+		'fireflies',
+		'z-12 mix-blend-plus-lighter fireflies [clip-path:inset(52%_0_0)]'
+	]
 ]
 ---
 
@@ -137,20 +153,33 @@ const foreground: Layer[] = [
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
 	</head>
-	<body>
-		<a href="#main" class="landing-skip focus-ring">Skip to content</a>
-		<header class="landing-header">
-			<div class="landing-header-content">
-				<a href="/" class="landing-brand focus-ring">
+	<body class="m-0 bg-base text-ink">
+		<a
+			href="#main"
+			class="focus-ring fixed top-3 left-3 z-41 -translate-y-[200%] rounded-xl bg-[#fff8fc] px-3 py-2 text-[#303044] focus:translate-y-0"
+			>Skip to content</a
+		>
+		<header
+			class="landing-header absolute inset-x-0 top-0 z-40 font-sans text-white dark:text-[#e3e5ff]"
+		>
+			<div
+				class="mx-auto flex min-h-13 w-full items-center justify-between gap-2 pr-1 pl-2"
+			>
+				<a
+					href="/"
+					class="focus-ring gap-1.5 text-lg/[normal] font-bold px-2"
+				>
 					<img
 						src="/assets/elysia.svg"
 						alt=""
-						width="26"
-						height="26"
+						class="size-6.5"
 					/>
 					<span class="max-[360px]:sr-only">ElysiaJS</span>
 				</a>
-				<nav aria-label="Main navigation" class="site-nav">
+				<nav
+					aria-label="Main navigation"
+					class="site-nav flex items-center"
+				>
 					<a href="/at-glance/" class="focus-ring">Docs</a>
 					<a href="/blog/" class="focus-ring">Blog</a>
 					<a href="/illust/" class="focus-ring">Illust</a>
@@ -166,8 +195,13 @@ const foreground: Layer[] = [
 					}
 				</style>
 			</noscript>
-			<div class="landing-loader" role="status" aria-label="Loading">
+			<div
+				class="landing-loader fixed inset-0 z-50 grid place-items-center bg-base"
+				role="status"
+				aria-label="Loading"
+			>
 				<img
+					class="h-auto w-[min(60vw,420px)]"
 					src="/assets/elysia_v.svg"
 					alt=""
 					width="959"
@@ -175,7 +209,7 @@ const foreground: Layer[] = [
 				/>
 			</div>
 			<div
-				class="landing-stage relative w-full h-[calc(100vh+7rem)] overflow-hidden"
+				class="landing-stage relative isolate w-full h-[calc(100vh+7rem)] overflow-hidden"
 			>
 				{
 					background.map((item) => (
@@ -184,17 +218,31 @@ const foreground: Layer[] = [
 				}
 
 				<!-- <div class="landing-aurora z-6" aria-hidden="true"></div> -->
-				<div class="landing-copy">
-					<div class="landing-wordmark">
-						<h1 class="font-display"><span>Elysia</span></h1>
+				<div
+					class="absolute top-18 right-4 bottom-[calc(7rem+4vh)] left-4 z-13 flex flex-col justify-center gap-2 max-[640px]:mx-auto max-[640px]:max-w-xl max-[640px]:text-center min-[640px]:right-6 min-[640px]:left-[48%] min-[1024px]:inset-x-0 min-[1024px]:top-0 min-[1024px]:bottom-28 min-[1024px]:z-auto min-[1024px]:gap-[clamp(0.5rem,1.5vh,1rem)]"
+				>
+					<div
+						class="landing-wordmark z-6 text-white/80 min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
+					>
+						<h1
+							class="m-0 font-display text-[clamp(4rem,30vw,8rem)] leading-none font-light min-[640px]:text-[5rem] min-[868px]:text-[clamp(4rem,10vw,6rem)] min-[1024px]:text-[min(28.5vw,50vh)] min-[1024px]:leading-[0.7]"
+						>
+							<span>Elysia</span>
+						</h1>
 					</div>
 
-					<section class="landing-intro">
-						<p class="font-sans font-medium">
+					<section
+						class="landing-intro z-13 text-white min-[640px]:max-[1024px]:text-left min-[1024px]:relative min-[1024px]:mr-6 min-[1024px]:ml-[50%] min-[1024px]:max-w-xl dark:text-[#e3e5ff]"
+					>
+						<p
+							class="m-0 mb-4 font-sans text-[clamp(1.25rem,2.7vw,1.5rem)] leading-tight font-medium max-[640px]:mx-auto max-[1024px]:portrait:max-w-[25rem] min-[640px]:max-[868px]:text-[1.5rem] min-[1024px]:text-[clamp(1.5rem,2.1vw,1.875rem)]"
+						>
 							Ergonomic Framework for humans
 						</p>
 
-						<div class="landing-actions">
+						<div
+							class="landing-actions mt-6 flex flex-wrap items-start gap-4 max-[640px]:justify-center sm:mt-4 min-[640px]:max-[1024px]:justify-start 2xl:mt-0"
+						>
 							<a
 								href="/at-glance/"
 								class="landing-start flex items-center relative bg-white/5 border border-white/65 outline-white/65 outline outline-offset-4 text-white backdrop-blur-xs font-sans font-semibold text-xl px-10 py-2.5 rounded-full no-underline hover:scale-105 focus:scale-105 active:scale-98 focus-ring focus-visible:outline-transparent transition-all easing-out duration-250 oveflow-hidden"
@@ -225,11 +273,11 @@ const foreground: Layer[] = [
 				}
 
 				<div
-					class="greenfield z-10 elysia-chan-layer"
+					class={`${layerClass} elysia-chan-layer z-10 max-[640px]:hidden`}
 					data-layer="elysia-chan-landing"
 				>
 					<img
-						class="elysia-chan-landing"
+						class="block size-full"
 						src="/field/elysia-landing-1416.png"
 						alt="Elysia chan landing"
 					/>
@@ -240,7 +288,10 @@ const foreground: Layer[] = [
 					))
 				}
 
-				<div class="landing-edge-blur" aria-hidden="true">
+				<div
+					class="landing-edge-blur pointer-events-none absolute inset-x-0 top-[100vh] z-14 h-28"
+					aria-hidden="true"
+				>
 					<span></span>
 					<span></span>
 					<span></span>
@@ -510,7 +561,8 @@ const foreground: Layer[] = [
 			function frame(now: number) {
 				const dt = Math.max(0, now - last) / 1000
 				last = now
-				const revealing = document.documentElement.dataset.themeTransition
+				const revealing =
+					document.documentElement.dataset.themeTransition
 				const k = revealing ? 0 : 1 - Math.exp(-dt / 0.16)
 
 				pos.x += (target.x - pos.x) * k

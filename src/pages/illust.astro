@@ -15,6 +15,7 @@ import NavActions from '../components/nav-actions.astro'
 import Footer from '../components/footer.astro'
 import { ogImagePath } from '../lib/og'
 import { illustMeta } from '../lib/page-meta'
+import { HangingStars } from '../components/hanging-stars'
 
 const { title, description } = illustMeta
 const image = new URL('/assets/cover_s.webp', Astro.site)
@@ -46,38 +47,65 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
 	</head>
-	<body data-illust>
-		<a href="#main" class="illust-skip">Skip to content</a>
-		<header class="illust-header">
-			<div class="illust-header-content illust-container">
-				<a href="/" class="illust-brand"
-					><img
+	<body
+		data-illust
+		class="m-0 min-h-dvh font-sans text-[1rem] leading-[1.6] text-ink antialiased [background:var(--surface-wash)]"
+	>
+		<a
+			href="#main"
+			class="focus-ring fixed top-3 start-3 z-10 -translate-y-[200%] rounded-xl bg-surface px-3 py-2 focus:translate-y-0"
+			>Skip to content</a
+		>
+		<header class="illust-header pointer-events-none top-0 z-5 md:sticky">
+			<div
+				class="flex min-h-13 flex-wrap items-center justify-between gap-2 pl-2 pr-1 md:flex-nowrap md:gap-4"
+			>
+				<a
+					href="/"
+					class="focus-ring pointer-events-auto flex items-center gap-2 rounded-lg px-2 py-1 text-lg/[1.6] font-bold whitespace-nowrap"
+				>
+					<img
 						src="/assets/elysia.svg"
-						alt=""
-						width="26"
-						height="26"
+						alt="Elysia Logo"
+						class="size-6.5"
 					/>
 					<span class="max-[360px]:sr-only">ElysiaJS</span>
 				</a>
-				<nav aria-label="Main navigation" class="site-nav">
-					<a href="/at-glance/">Docs</a>
-					<a href="/blog/">Blog</a>
-					<a href="/illust/" aria-current="page">Illust</a>
+				<nav
+					aria-label="Main navigation"
+					class="site-nav pointer-events-auto flex flex-wrap items-center rounded-xl py-1 text-ink-soft"
+				>
+					<a href="/at-glance/" class="focus-ring rounded-lg">Docs</a>
+					<a href="/blog/" class="focus-ring rounded-lg">Blog</a>
+					<a
+						href="/illust/"
+						class="focus-ring rounded-lg"
+						aria-current="page">Illust</a
+					>
 					<NavActions />
 				</nav>
 			</div>
 		</header>
-		<main id="main" class="illust-container">
-			<header class="illust-hero">
+
+		<HangingStars composition="page" />
+
+		<main
+			id="main"
+			class="mx-auto w-[calc(100%-2rem)] max-w-6xl md:w-[calc(100%-3rem)]"
+		>
+			<header
+				class="grid grid-cols-1 items-center gap-8 pt-8 pb-14 md:grid-cols-[1.35fr_1fr] md:gap-[clamp(1.5rem,4vw,3rem)] md:pt-14 md:pb-18"
+			>
 				<button
 					type="button"
-					class="illust-hero-cover"
+					class="illust-hero-cover focus-ring relative rounded-3xl border border-border-strong bg-surface p-0 [box-shadow:var(--shadow-md)]"
 					data-open-dialog="mascot-card"
 					aria-haspopup="dialog"
 					aria-controls="mascot-card"
 					aria-label="Interact to show Elysia chan card"
 				>
 					<img
+						class="aspect-video h-auto w-full rounded-[inherit] object-cover"
 						src="/assets/cover_s.webp"
 						alt="Elysia chan cover"
 						width="2560"
@@ -85,6 +113,7 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 						fetchpriority="high"
 					/>
 					<span
+						class="absolute end-3 bottom-3 flex items-center gap-2 rounded-full border border-glass-border bg-glass px-3 py-1.5 text-xs/[1.6] font-bold text-primary-ink [backdrop-filter:var(--glass-blur)]"
 						>Meet Elysia chan <svg
 							width="14"
 							height="14"
@@ -100,46 +129,55 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 						></span
 					>
 				</button>
-				<section class="illust-intro">
-					<h1>Illustration</h1>
-					<p>
-						<strong>Elysia chan</strong> is the mascot of ElysiaJS.
+				<section class="max-md:row-start-1 max-md:max-w-lg">
+					<h1
+						class="mb-5 text-[3rem] md:text-[clamp(2.75rem,5.5vw,4.5rem)]"
+					>
+						Illustration
+					</h1>
+					<p class="text-[1.0625rem] text-ink-soft">
+						<strong class="font-bold text-primary-ink"
+							>Elysia chan</strong
+						> is the mascot of ElysiaJS.
 					</p>
-					<p>
+					<p class="mt-3 text-[1.0625rem] text-ink-soft">
 						An arctic fox girl. Elegant and charming, yet playful
 						and a bit cheeky at times.
 					</p>
-					<p>
+					<p class="mt-6 text-[1.0625rem] text-ink-soft">
 						We want to make Elysia chan come to life as a lovely
 						character that everyone can relate to.
 					</p>
 				</section>
 			</header>
 
-			<!-- <section class="illust-section" aria-labelledby="daily-life-title">
-				<header class="illust-section-heading">
-					<p lang="ja">エリシアちゃんの日常</p>
-					<h2 id="daily-life-title">Elysia chan daily life</h2>
-					<p>Monthly 4koma (yonkoma), exploring the daily life of Elysia chan by SaltyAom.</p>
+			<!-- <section class="mb-12 md:mb-16" aria-labelledby="daily-life-title">
+				<header class="mb-6 max-w-[30rem]">
+					<p lang="ja" class="text-[0.8125rem] text-ink-muted">エリシアちゃんの日常</p>
+					<h2 id="daily-life-title" class="mt-1.5 mb-3 text-[2rem]">Elysia chan daily life</h2>
+					<p class="text-ink-soft">Monthly 4koma (yonkoma), exploring the daily life of Elysia chan by SaltyAom.</p>
 				</header>
-				<div class="illust-grid">
+				<div class="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 md:gap-x-6 md:gap-y-8 lg:grid-cols-4">
 					{yonkoma.map((item, index) => <GalleryItem {...item} id={`comic-${index}`} comic />)}
 				</div>
 			</section> -->
 
-			<section
-				class="illust-section"
-				aria-labelledby="illustration-title"
-			>
-				<header class="illust-section-heading">
-					<p lang="ja">イラスト</p>
-					<h2 id="illustration-title">Illustration</h2>
-					<p>
+			<section aria-labelledby="illustration-title">
+				<header class="mb-6 max-w-[30rem]">
+					<p lang="ja" class="text-[0.8125rem] text-ink-muted">
+						イラスト
+					</p>
+					<h2 id="illustration-title" class="mt-1.5 mb-3 text-[2rem]">
+						Illustration
+					</h2>
+					<p class="text-ink-soft">
 						Illustrations of Elysia chan by our talented community
 						members.
 					</p>
 				</header>
-				<div class="illust-grid">
+				<div
+					class="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 md:gap-x-6 md:gap-y-8 lg:grid-cols-4"
+				>
 					{
 						preview.map((item, index) => (
 							<GalleryItem
@@ -151,7 +189,7 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 				</div>
 			</section>
 
-			<p class="illust-vision">
+			<p class="mt-12 mb-16 max-w-[38rem] text-[0.9375rem] text-ink-soft">
 				We believe that technology should be cute and fun instead of
 				serious.<br />We love to create something that brings joy to
 				people's lives.<br />Elysia design system and Elysia chan will
@@ -163,15 +201,19 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 
 		<dialog
 			id="mascot-card"
-			class="illust-dialog mascot-dialog"
+			class="illust-dialog mascot-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overscroll-contain border-0 bg-transparent p-4 text-ink open:grid md:p-8 place-items-center overflow-clip"
 			aria-labelledby="mascot-card-title"
 			closedby="closerequest"
 		>
-			<section class="mascot-content">
-				<header>
-					<h2 id="mascot-card-title">Elysia chan</h2><button
+			<section class="mascot-content w-full max-w-md">
+				<header
+					class="mb-4 flex items-center justify-between gap-2 text-night-ink"
+				>
+					<h2 id="mascot-card-title" class="text-[1.5rem]">
+						Elysia chan
+					</h2><button
 						type="button"
-						class="dialog-close"
+						class="dialog-close focus-ring inline-grid size-11 flex-none place-items-center rounded-[0.875rem] border border-border-strong bg-surface p-0 text-ink"
 						data-close-dialog
 						aria-label="Close Elysia chan card"
 						autofocus
@@ -188,11 +230,17 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 						></button
 					>
 				</header>
-				<div class="mascot-perspective" data-glare-card>
+				<div
+					class="mascot-perspective mx-auto perspective-[600px]"
+					data-glare-card
+				>
 					<div class="mascot-arrival">
-						<div class="mascot-card">
+						<div
+							class="mascot-card relative isolate aspect-[1/1.586] overflow-hidden rounded-[0.875rem] bg-night [box-shadow:var(--shadow-lg)]"
+						>
 							<template data-dialog-image>
 								<img
+									class="size-full object-cover"
 									data-src="/illust/ely/rev3/elysia 2 card.webp"
 									alt="Card illustration of Elysia chan, an arctic fox girl"
 									loading="eager"
@@ -204,7 +252,9 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 						</div>
 					</div>
 				</div>
-				<p>Illustration by SaltyAom</p>
+				<p class="mt-4 text-center text-xs/[1.6] text-night-ink">
+					Illustration by SaltyAom
+				</p>
 			</section>
 		</dialog>
 	</body>
@@ -366,6 +416,13 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 				const { gallerySrc, galleryTitle } = choice.dataset
 				if (!image || !title || !gallerySrc || !galleryTitle) return
 
+				const outline = dialog.querySelector<HTMLElement>(
+					'[data-gallery-outline]'
+				)
+				const from = reducedMotion.matches
+					? undefined
+					: outline?.getBoundingClientRect()
+
 				image.src = gallerySrc
 				image.alt = galleryTitle
 				title.textContent = galleryTitle
@@ -379,6 +436,29 @@ const image = new URL('/assets/cover_s.webp', Astro.site)
 					)
 					variant.tabIndex = variant === choice ? 0 : -1
 				}
+
+				if (!outline || outline.parentElement === choice) return
+				for (const animation of outline.getAnimations())
+					animation.cancel()
+				choice.append(outline)
+				if (!from) return
+
+				const to = outline.getBoundingClientRect()
+				outline.animate(
+					{
+						translate: [
+							`${from.x - to.x}px ${from.y - to.y}px`,
+							'0px 0px'
+						],
+						width: [`${from.width}px`, `${to.width}px`],
+						height: [`${from.height}px`, `${to.height}px`]
+					},
+					{
+						duration: 400,
+						// Sampled from the benchmark tabs' 420 stiffness, 38 damping spring.
+						easing: 'linear(0, 0.154, 0.4129, 0.6354, 0.791, 0.888, 0.9439, 0.974, 0.989, 0.9961, 0.9991, 1.0001, 1)'
+					}
+				)
 			})
 		}
 

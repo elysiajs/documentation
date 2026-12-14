@@ -1,45 +1,6 @@
-html, body {
-	margin: 0;
-}
-
-body {
-	background: var(--color-base);
-	color: var(--color-ink);
-}
-
 html[data-landing-intro-active='true'],
 html[data-landing-intro-active='true'] body {
 	overflow: hidden;
-}
-
-.landing-header {
-	position: absolute;
-	inset: 0 0 auto;
-	z-index: 40;
-	color: #fff;
-	font-family: 'Nunito', sans-serif;
-}
-
-.landing-header-content {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-	width: min(calc(100% - 3rem), 72rem);
-	min-height: 3.25rem;
-	margin-inline: auto;
-}
-
-.landing-brand,
-.landing-header nav {
-	display: flex;
-	align-items: center;
-}
-
-.landing-brand {
-	gap: 0.5rem;
-	font-size: 1.125rem;
-	font-weight: 700;
 }
 
 .landing-header a {
@@ -56,75 +17,11 @@ html[data-landing-intro-active='true'] body {
 	color: var(--color-primary-soft);
 }
 
-.landing-skip {
-	position: fixed;
-	top: 0.75rem;
-	left: 0.75rem;
-	z-index: 41;
-	padding: 0.5rem 0.75rem;
-	border-radius: 0.75rem;
-	background: #fff8fc;
-	color: #303044;
-	transform: translateY(-200%);
-}
-
-.landing-skip:focus {
-	transform: none;
-}
-
-.landing-copy {
-	display: contents;
-}
-
-.landing-wordmark {
-	position: absolute;
-	z-index: 6;
-	display: grid;
-	place-items: center;
-	width: 100%;
-	height: 100vh;
-	color: rgb(255 255 255 / 0.8);
-}
-
-.landing-wordmark h1 {
-	margin: 0;
-	font-size: 28.5vw;
-	font-weight: 300;
-	transform: translateY(-6vw);
-}
-
-.landing-intro {
-	position: absolute;
-	z-index: 13;
-	top: 50vh;
-	left: 50%;
-	right: 1.5rem;
-	max-width: 36rem;
-	padding-top: 2.875vw;
-	color: #fff;
-}
-
 .landing-intro > p {
-	margin: 0 0 1rem;
-	font-size: clamp(1.5rem, 2.1vw, 1.875rem);
-	font-weight: 500;
-	line-height: 1.25;
 	text-shadow: 0 1px 3px rgb(38 24 35 / 0.55), 0 3px 12px rgb(38 24 35 / 0.3);
 }
 
-.landing-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 1rem;
-}
-
 html[data-theme='dark'] {
-	.landing-header,
-	.landing-intro {
-		color: #e3e5ff;
-	}
-
 	.landing-header a,
 	.landing-intro > p {
 		text-shadow: 0 1px 3px #10113699, 0 2px 10px #0c123999;
@@ -132,12 +29,6 @@ html[data-theme='dark'] {
 
 	:is(.landing-header, .not-found-header) a:hover {
 		color: var(--color-primary-ink);
-	}
-
-	.landing-command-control {
-		background-color: rgb(14 20 53 / 0.68);
-		border-color: rgb(170 194 255 / 0.45);
-		color: #d4dfff;
 	}
 
 	@media (forced-colors: none) {
@@ -149,6 +40,7 @@ html[data-theme='dark'] {
 		}
 	}
 
+	.landing-command-control,
 	.landing-start {
 		background-color: rgb(14 20 53 / 0.68);
 		border-color: rgb(170 194 255 / 0.45);
@@ -167,119 +59,24 @@ html[data-theme='dark'] {
 	white-space: nowrap;
 }
 
-.landing-command {
-	position: relative;
-	display: flex;
-	max-width: 100%;
-}
-
-.landing-command-control {
-	display: flex;
-	align-items: center;
-	min-height: 48px;
-	padding-left: 1.25rem;
-	border-radius: 999px;
-	background-color: rgb(255, 255, 255, .05);
-	backdrop-filter: blur(4px);
-	border: 1px solid rgba(255, 255, 255, .375);
-	transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.landing-command code {
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 1rem;
-	white-space: nowrap;
-	user-select: text;
-	transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-.landing-command button {
-	display: grid;
-	place-items: center;
-	width: 44px;
-	height: 44px;
-	margin: 2px;
-	border: 0;
-	border-radius: 50%;
-	background-color: transparent;
-	color: inherit;
-	cursor: pointer;
-	transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.landing-command button[hidden],
-.landing-copy-check,
-.landing-command[data-copied='true'] .landing-copy-icon {
-	display: none;
-}
-
-.landing-command[data-copied='true'] .landing-copy-check {
-	display: block;
-}
-
-.landing-command button:hover,
-.landing-command button:focus-visible,
-.landing-command[data-copied='true'] button {
-	background-color: rgb(255 255 255 / 0.18);
-}
-
 @media (hover: none) {
-	.landing-command code { opacity: 1; }
 	.landing-command-control { background-color: rgb(31 25 38 / 0.4); }
 }
 
-.landing-command button:disabled {
-	cursor: progress;
-}
-
-.landing-copy-status {
-	position: absolute;
-	top: calc(100% + 0.375rem);
-	right: 0;
-	width: 100%;
-	text-align: center;
-	font-family: 'Nunito', sans-serif;
-	font-size: 0.8125rem;
-	line-height: 1.25;
-	text-shadow: 0 1px 3px #303044;
-}
-
-.landing-command[data-copied='true'] .landing-copy-status {
-	width: 48px;
-}
-
-@media (width < 1024px) and (orientation: portrait) {
-	.landing-intro > p {
-		max-width: 25rem;
-	}
-}
-
 @media (max-width: 600px) {
-	.landing-header-content {
-		width: calc(100% - 2rem);
-	}
-
-	.landing-brand {
-		gap: 0.375rem;
-		font-size: 1rem;
-	}
-
-	.landing-brand img {
-		width: 24px;
-		height: 24px;
-	}
-
 	.landing-actions {
 		flex-direction: column;
 		align-items: center;
 	}
+}
 
+@media (max-width: 600px), (width < 1024px) and (orientation: landscape) {
 	.landing-command code {
 		font-size: 0.875rem;
 	}
 }
 
-@media (width < 1024px) and (max-height: 650px) and (orientation: portrait) {
+@media (width < 1024px) and (max-height: 650px), (width < 1024px) and (orientation: landscape) {
 	.landing-intro > p {
 		margin-bottom: 0.75rem;
 	}
@@ -291,44 +88,13 @@ html[data-theme='dark'] {
 	.landing-start {
 		padding-block: 0.375rem;
 		font-size: 1rem;
-	}
-}
-
-@media (width < 1024px) and (orientation: landscape) {
-	.landing-intro > p {
-		margin-bottom: 0.75rem;
-	}
-
-	.landing-actions {
-		gap: 0.75rem;
-	}
-
-	.landing-start {
-		padding-block: 0.375rem;
-		font-size: 1rem;
-	}
-
-	.landing-command code {
-		font-size: 0.875rem;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.landing-start,
-	.landing-command-control,
-	.landing-command code,
-	.landing-command button {
+	.landing-start {
 		transition: none;
 	}
-}
-
-.landing-edge-blur {
-	position: absolute;
-	top: 100vh;
-	inset-inline: 0;
-	height: 7rem;
-	z-index: 14;
-	pointer-events: none;
 }
 
 .landing-edge-blur > span {
@@ -382,30 +148,9 @@ html[data-theme='dark'] {
 	);
 }
 
-.landing-stage {
-	isolation: isolate;
-}
-
 html[data-theme='dark'] .greenfield[data-theme-asset='light'],
 html:not([data-theme='dark']) .greenfield[data-theme-asset='dark'] {
 	display: none;
-}
-
-.greenfield.additive {
-	mix-blend-mode: plus-lighter;
-}
-
-.greenfield {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100vh;
-	scale: 110%;
-	transform-origin: center;
-	will-change: transform;
-	pointer-events: none;
-	user-select: none;
 }
 
 /* Size each 1920x1200 layer <img> to its centered viewport cover box. */
@@ -501,13 +246,6 @@ img.greenfield {
 	transform-origin: 27.5vw 22.2vh;
 }
 
-.elysia-chan-landing {
-	position: static;
-	display: block;
-	width: 100%;
-	height: 100%;
-}
-
 html[data-theme='dark'] .elysia-chan-layer::after {
 	content: '';
 	position: absolute;
@@ -520,95 +258,6 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 	);
 	mix-blend-mode: multiply;
 	mask: url('/field/elysia-landing-1416.png') center / 100% 100% no-repeat;
-}
-
-@media (width >= 1024px) {
-	.landing-copy {
-		position: absolute;
-		inset: 0rem 0 7rem;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: clamp(0.5rem, 1.5vh, 1rem);
-	}
-
-	.landing-wordmark {
-		position: relative;
-		inset: auto;
-		height: auto;
-	}
-
-	.landing-wordmark h1 {
-		font-size: min(28.5vw, 50vh);
-		line-height: 0.7;
-		transform: none;
-	}
-
-	.landing-intro {
-		position: relative;
-		inset: auto;
-		margin-inline: 50% 1.5rem;
-		padding-top: 0;
-	}
-}
-
-@media (width < 1024px) {
-	.landing-copy {
-		position: absolute;
-		top: 4.5rem;
-		bottom: calc(7rem + 4vh);
-		left: 48%;
-		right: 1.5rem;
-		z-index: 13;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.5rem;
-	}
-
-	.landing-wordmark {
-		position: static;
-		display: block;
-		place-items: normal;
-		width: auto;
-		height: auto;
-	}
-
-	.landing-wordmark h1 {
-		font-size: clamp(4rem, 10vw, 6rem);
-		line-height: 1;
-		transform: none;
-	}
-
-	.landing-intro {
-		position: static;
-		top: auto;
-		bottom: auto;
-		left: auto;
-		right: auto;
-		max-width: none;
-		padding-top: 0;
-		text-align: left;
-	}
-
-	.landing-intro > p {
-		margin-inline: 0;
-		font-size: clamp(1.25rem, 2.7vw, 1.5rem);
-	}
-
-	.landing-actions {
-		justify-content: flex-start;
-	}
-}
-
-@media (640px <= width < 868px) {
-	.landing-wordmark h1 {
-		font-size: 5rem;
-	}
-
-	.landing-intro > p {
-		font-size: 1.5rem;
-	}
 }
 
 @media (width < 640px) and (orientation: portrait) {
@@ -625,36 +274,6 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 		width: 120vw;
 		height: 75vw;
 		transform-origin: right bottom;
-	}
-}
-
-@media (width < 640px) {
-	.greenfield.elysia-chan-layer {
-		display: none;
-	}
-
-	.landing-copy {
-		left: 1rem;
-		right: 1rem;
-		max-width: 36rem;
-		margin-inline: auto;
-		text-align: center;
-	}
-
-	.landing-wordmark h1 {
-		font-size: clamp(4rem, 22vw, 8rem);
-	}
-
-	.landing-intro {
-		text-align: center;
-	}
-
-	.landing-intro > p {
-		margin-inline: auto;
-	}
-
-	.landing-actions {
-		justify-content: center;
 	}
 }
 
@@ -724,15 +343,6 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 }
 
 /* The loading sheet slides up with the rising scene to suggest falling from the sky. */
-.landing-loader {
-	position: fixed;
-	inset: 0;
-	z-index: 50;
-	display: grid;
-	place-items: center;
-	background: var(--color-base);
-}
-
 html[data-skip-landing-intro='true'] .landing-loader {
 	display: none;
 }
@@ -781,8 +391,6 @@ html[data-skip-landing-intro='true'] .landing-aurora {
 }
 
 .landing-loader img {
-	width: min(60vw, 420px);
-	height: auto;
 	transition: transform 1.8s cubic-bezier(0.32, 0.72, 0, 1);
 	animation:
 		loader-logo-in 0.6s cubic-bezier(0.23, 1, 0.32, 1) both,
