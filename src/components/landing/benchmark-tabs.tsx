@@ -34,7 +34,7 @@ export default function BenchmarkTabs({ tabs }: Props) {
 				<Tabs.List
 					activateOnFocus
 					aria-label="Benchmark metrics"
-					className="mt-7 mb-10 flex flex-wrap justify-center gap-1 md:gap-2"
+					className="mt-0 mb-10 flex flex-wrap justify-center gap-1 md:gap-2"
 				>
 					{tabs.map(({ label, metric }, index) => {
 						const Icon = icons[metric]
