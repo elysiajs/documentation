@@ -488,6 +488,7 @@ export function LifecyclePlayground() {
 	}, [playing, following, cursor, rail])
 
 	function renderEvent(entry: TraceStep) {
+		const eventId = `${railClipId}-event-${entry.index}`
 		const revealed = isRevealed(entry, cursor)
 		const skipped = revealed && entry.skippedBy !== null
 		const status = entry.inactive
@@ -533,6 +534,7 @@ export function LifecyclePlayground() {
 				<div className="flex min-h-10 items-center gap-0.5">
 					<Tooltip label={description}>
 						<button
+							id={eventId}
 							type="button"
 							className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer touch-manipulation items-center rounded-xl border-0 bg-transparent py-1.5 pr-1 pl-6 text-left [color:inherit] [font:inherit] aria-disabled:cursor-default focus-ring"
 							aria-disabled={!revealed}
@@ -679,16 +681,17 @@ export function LifecyclePlayground() {
 					) : null}
 				</div>
 				{revealed ? (
-					<p
+					<label
+						htmlFor={eventId}
 						className={cn(
-							'mt-0 mb-2 mr-1.5 ml-6 font-mono text-xs leading-[1.65] text-ink-soft [overflow-wrap:anywhere]',
+							'mt-0 mb-2 mr-1.5 ml-6 block cursor-pointer font-mono text-xs leading-[1.65] text-ink-soft [overflow-wrap:anywhere]',
 							entry.kind === 'stage' && 'ml-[2.625rem]',
 							selectedEvent && 'text-ink'
 						)}
 					>
 						<span aria-hidden>↳ </span>
 						{log}
-					</p>
+					</label>
 				) : null}
 			</div>
 		)

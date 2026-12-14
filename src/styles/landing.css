@@ -52,8 +52,8 @@ html[data-landing-intro-active='true'] body {
 	text-shadow: 0 1px 3px rgb(38 24 35 / 0.5), 0 2px 8px rgb(38 24 35 / 0.25);
 }
 
-.landing-header a:hover {
-	color: #ffd6e6;
+:is(.landing-header, .not-found-header) a:hover {
+	color: var(--color-primary-soft);
 }
 
 .landing-skip {
@@ -130,7 +130,7 @@ html[data-theme='dark'] {
 		text-shadow: 0 1px 3px #10113699, 0 2px 10px #0c123999;
 	}
 
-	.landing-header a:hover {
+	:is(.landing-header, .not-found-header) a:hover {
 		color: var(--color-primary-ink);
 	}
 

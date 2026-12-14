@@ -1,12 +1,10 @@
 ---
+import { IconSparkle } from '@tabler/icons-react'
+import NavActions from '../components/nav-actions.astro'
+import ThemeInit from '../components/theme-init.astro'
+import Ripple from '../components/ui/ripple.astro'
 import '../styles/global.css'
-import '../components/ui/ripple.css'
-import { ButtonLink } from '../components/ui/button'
-import Aurora from '../components/aurora.astro'
-
-const guideDashLengths = [
-	8, 7.5, 6.5, 5.5, 4.75, 4.25, 4, 4.25, 4.75, 5.5, 6.5, 7.5
-]
+import '../styles/landing.css'
 ---
 
 <!doctype html>
@@ -15,6 +13,7 @@ const guideDashLengths = [
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<ThemeInit />
 		<title>Page not found | Elysia</title>
 		<meta
 			name="description"
@@ -26,423 +25,309 @@ const guideDashLengths = [
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
-		{/* Keep the saved docs theme without waiting for first paint. */}
-		<script is:inline>
-			;(() => {
-				let stored
-				try {
-					stored = localStorage.getItem('starlight-theme')
-				} catch {
-					// The system theme works without storage.
-				}
-				const theme =
-					stored ||
-					(window.matchMedia('(prefers-color-scheme: light)').matches
-						? 'light'
-						: 'dark')
-				document.documentElement.dataset.theme =
-					theme === 'light' ? 'light' : 'dark'
-			})()
-		</script>
 	</head>
-	<body class="spica-surface m-0 min-h-dvh bg-base font-sans text-ink">
-		<main
-			class="spica-surface box-border flex min-h-dvh items-center px-4 py-12 sm:px-6 lg:px-8 [background:var(--surface-wash-dawn)]"
+	<body
+		class="relative isolate m-0 flex min-h-dvh flex-col font-sans"
+	>
+		<div
+			class="scenery pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+			aria-hidden="true"
 		>
-			<div
-				class="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-surface lg:grid-cols-[1.05fr_0.95fr]"
+			<img
+				src="/illust/ely/greenfield/greenfield_day.webp"
+				data-theme-asset="light"
+				alt=""
+			/>
+			<img
+				src="/illust/ely/greenfield/greenfield_night.webp"
+				data-theme-asset="dark"
+				alt=""
+			/>
+			{/*
+			<svg class="pendants left-0" viewBox="0 0 320 380">
+				<defs>
+					<path
+						id="six"
+						d="M0-9 2-4 8-5 5 0 8 5 2 4 0 9-2 4-8 5-5 0-8-5-2-4Z"
+					></path>
+				</defs>
+				<g id="strands" fill="currentColor">
+					<g fill="none" stroke="currentColor">
+						<path d="M53 0V78M184 0V155" stroke-width="2"></path>
+						<path
+							d="M88 0V242M145 0V126M226 0V325"
+							stroke-dasharray="9 6 18 6 210"></path>
+						<path
+							d="M22 0V105M53 91V165M115 0V220M184 169V275M267 0V143"
+							stroke-dasharray=".1 9"
+							stroke-linecap="round"
+							stroke-width="2.5"></path>
+						<use href="#burst" x="22" y="125"></use>
+						<use href="#burst" x="267" y="167"></use>
+					</g>
+					<use href="#six" x="53" y="182"></use>
+					<use href="#spark" x="88" y="257"></use>
+					<use href="#burst" transform="translate(115 233) scale(.65)"
+					></use>
+					<use href="#spark" transform="translate(145 138) scale(.65)"
+					></use>
+					<use href="#six" x="184" y="290"></use>
+					<use href="#spark" x="226" y="339"></use>
+				</g>
+			</svg>
+			<svg class="pendants right-0 -scale-x-100" viewBox="0 0 320 380">
+				<use href="#strands"></use>
+			</svg>
+			*/}
+		</div>
+		<header
+			class="not-found-header flex items-center justify-between px-5 py-3 sm:px-9 sm:py-5"
+		>
+			<a
+				href="/"
+				class="focus-ring inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-inherit no-underline"
 			>
-				<div class="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
-					<p class="mb-3 text-sm font-bold text-primary-deep">
-						Error 404
-					</p>
-					<h1
-						id="_top"
-						class="m-0 max-w-xl font-display text-4xl leading-tight font-normal text-balance text-ink sm:text-5xl"
-					>
-						This star wandered off course.
-					</h1>
-					<p
-						class="mt-5 max-w-lg text-base leading-7 text-pretty text-ink-soft"
-					>
-						The page you were looking for is not here. Let’s get you
-						back somewhere familiar.
-					</p>
-					<div class="mt-8 flex flex-wrap gap-3">
-						<ButtonLink href="/" className="text-lg px-6 py-2.5">
-							<span>Go home</span>
-						</ButtonLink>
-						<ButtonLink href="/at-glance/" variant="tertiary">
-							<span>Read the docs</span>
-						</ButtonLink>
-					</div>
-				</div>
-
-				<div
-					class="relative flex min-h-72 items-center justify-center overflow-hidden border-t border-border p-8 lg:min-h-[30rem] lg:border-t-0 lg:border-l [background:var(--surface-wash-iris)]"
-					aria-hidden="true"
-				>
-					<Aurora class="z-10!" variant="moving" />
-					{
-						/* Each ring is its own <svg> plane: inner SVG nodes can't 3D-rotate in Safari. */
-					}
-					<div
-						class="gyro relative aspect-[420/360] w-full max-w-sm text-primary"
-					>
-						<svg
-							class="gyro-guide"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<defs>
-								<linearGradient
-									id="spica-404-orbit"
-									x1="72"
-									y1="58"
-									x2="346"
-									y2="308"
-									gradientUnits="userSpaceOnUse"
-								>
-									<stop stop-color="var(--color-harmony-left)"
-									></stop>
-									<stop
-										offset="0.52"
-										stop-color="var(--color-primary)"
-									></stop>
-									<stop
-										offset="1"
-										stop-color="var(--color-harmony-right)"
-									></stop>
-								</linearGradient>
-							</defs>
-							<g
-								stroke="var(--color-primary-line)"
-								stroke-width="1.5"
-								stroke-linecap="round"
-							>
-								{
-									Array.from({ length: 96 }, (_, index) => {
-										const length =
-											guideDashLengths[
-												Math.floor(index / 2) %
-													guideDashLengths.length
-											]
-										return (
-											<line
-												x1="210"
-												y1={44 - length / 2}
-												x2="210"
-												y2={44 + length / 2}
-												transform={`rotate(${index * 3.75} 210 180)`}
-											/>
-										)
-									})
-								}
-							</g>
+				<img src="/assets/elysia.svg" alt="" width="28" height="28" />
+				ElysiaJS
+			</a>
+			<NavActions />
+		</header>
+		<main
+			class="flex flex-1 flex-col items-center justify-center px-4 pt-6 pb-[clamp(2rem,12svh,8rem)] text-center"
+		>
+			<svg
+				class="code font-display"
+				viewBox="0 0 560 280"
+				aria-hidden="true"
+			>
+				<defs>
+					<path
+						id="spark"
+						d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z"></path>
+					<path
+						id="burst"
+						d="M0-16 2-4 6-6 4-2 16 0 4 2 6 6 2 4 0 16-2 4-6 6-4 2-16 0-4-2-6-6-2-4Z"
+					></path>
+					<g id="scallop" fill="none" stroke="currentColor">
+						<path
+							d="M-30-93C-15-120 15-120 30-93"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-dasharray=".1 4.6"></path>
+						<path d="M-23-93Q0-119 23-93M-16-89Q0-94 16-89"></path>
+						<g transform="rotate(22.5) translate(0 -96)">
 							<path
-								d="M210 35V53M210 307V325M65 180H83M337 180H355"
-								stroke="var(--color-primary)"
-								stroke-width="2"
-								stroke-linecap="round"></path>
-						</svg>
-						<svg
-							class="gyro-plane gyro-outer gyro-depth gyro-depth-back"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
+								d="M0-9Q0 0 8 0Q0 0 0 9Q0 0-8 0Q0 0 0-9Z"
+								stroke-width="1.6"></path>
+							<path d="M0-2 2 0 0 2-2 0Z" fill="currentColor"
+							></path>
+						</g>
+						<use
+							href="#burst"
+							transform="translate(0 -97) scale(.32)"
+							fill="currentColor"></use>
+					</g>
+					<radialGradient id="dusk" cx=".5" cy=".34" r=".7">
+						<stop stop-color="#273262"></stop>
+						<stop offset=".6" stop-color="#5056a2"></stop>
+						<stop offset=".9" stop-color="#95abed"></stop>
+						<stop offset="1" stop-color="#ffe4cd"></stop>
+					</radialGradient>
+				</defs>
+				<g fill="currentColor" font-size="304" text-anchor="middle">
+					<text x="84" y="237">4</text>
+					<text x="476" y="237">4</text>
+				</g>
+				<g class="halo" transform="translate(280 140) scale(1 1.2)">
+					{
+						Array.from({ length: 8 }, (_, i) => (
+							<use
+								href="#scallop"
+								transform={`rotate(${i * 45})`}
+							/>
+						))
+					}
+					<circle
+						r="85"
+						fill="url(#dusk)"
+						stroke="currentColor"
+						stroke-width="2"></circle>
+				</g>
+				<g fill="#fff4cb">
+					<use href="#spark" x="208" y="153"></use>
+					<use href="#spark" x="343" y="91"></use>
+					<circle cx="203" cy="111" r="1.5"></circle>
+					<circle cx="226" cy="76" r="2"></circle>
+					<circle cx="217" cy="190" r="1.5"></circle>
+					<circle cx="356" cy="130" r="1.5"></circle>
+					<circle cx="345" cy="194" r="2"></circle>
+					<circle cx="322" cy="212" r="1"></circle>
+				</g>
+				<image
+					href="/elysia/sprite/sit.webp"
+					x="205"
+					y="16"
+					width="150"
+					height="226"
+				/>
+			</svg>
+			<h1
+				class="m-0 mt-6 flex items-center gap-3 font-display text-[clamp(2rem,6vw,3.5rem)] leading-tight font-normal sm:gap-5"
+			>
+				<svg
+					aria-hidden="true"
+					width="72"
+					height="20"
+					class="w-[min(12vw,4.5rem)]"
+					viewBox="0 0 72 20"
+				>
+					<g id="flourish" fill="var(--trim)">
+						<path d="M0 10 51 9V11Z"></path>
+						<use
+							href="#spark"
+							transform="translate(61 10) scale(.8)"></use>
+					</g>
+				</svg>
+				<span><span class="sr-only">404 </span>Page not found</span>
+				<svg
+					aria-hidden="true"
+					width="72"
+					height="20"
+					class="w-[min(12vw,4.5rem)] -scale-x-100"
+					viewBox="0 0 72 20"
+				>
+					<use href="#flourish"></use>
+				</svg>
+			</h1>
+			<p
+				class="m-0 mt-2 text-base leading-relaxed font-semibold text-balance sm:text-lg"
+			>
+				This page may have moved, or the link may be broken.
+			</p>
+			<div class="mt-8 flex flex-wrap justify-center gap-5 sm:gap-6">
+				{
+					[
+						{ href: '/', label: 'Go home' },
+						{ href: '/at-glance/', label: 'Read the docs' }
+					].map(({ href, label }) => (
+						<a
+							href={href}
+							class="landing-start flex items-center relative bg-white/5 border border-white/65 outline-white/65 outline outline-offset-4 text-white backdrop-blur-xs font-sans font-semibold text-xl px-10 py-2.5 rounded-full no-underline hover:scale-105 focus:scale-105 active:scale-98 focus-ring focus-visible:outline-transparent transition-all ease-out duration-250"
 						>
-							<circle
-								cx="210"
-								cy="180"
-								r="164"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-outer"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="164"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-outer gyro-depth gyro-depth-front"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="164"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-inner gyro-depth gyro-depth-back"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="121"
-								stroke="var(--color-border-strong)"
-								stroke-width="1.5"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-inner"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="121"
-								stroke="var(--color-border-strong)"
-								stroke-width="1.5"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-inner gyro-depth gyro-depth-front"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="121"
-								stroke="var(--color-border-strong)"
-								stroke-width="1.5"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-core"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<text
-								x="210"
-								y="199"
-								fill="var(--color-ink)"
-								font-size="58"
-								text-anchor="middle"
-								class="font-display">404</text
-							>
-						</svg>
-						<svg
-							class="gyro-plane gyro-ring gyro-depth gyro-depth-back"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="70"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-ring"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="70"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-						<svg
-							class="gyro-plane gyro-ring gyro-depth gyro-depth-front"
-							viewBox="0 0 420 360"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							focusable="false"
-						>
-							<circle
-								cx="210"
-								cy="180"
-								r="70"
-								stroke="url(#spica-404-orbit)"
-								stroke-width="2"></circle>
-						</svg>
-					</div>
-				</div>
+							{label}
+							<IconSparkle
+								size={14}
+								strokeWidth={1.5}
+								className="absolute left-3 opacity-90"
+								aria-hidden="true"
+							/>
+							<IconSparkle
+								size={14}
+								strokeWidth={1.5}
+								className="absolute right-3 opacity-90"
+								aria-hidden="true"
+							/>
+							<Ripple />
+						</a>
+					))
+				}
 			</div>
 		</main>
-		<style>
-			.gyro {
-				--gyro-ease: cubic-bezier(0.37, 0, 0.63, 1);
-				perspective: 1100px;
-				transform-style: preserve-3d;
-			}
-			.gyro-plane,
-			.gyro-guide {
-				position: absolute;
-				inset: 0;
-				width: 100%;
-				height: 100%;
-			}
-			.gyro-plane {
-				backface-visibility: visible;
-			}
-			.gyro-depth-back {
-				--gyro-z: -1px;
-			}
-			.gyro-depth-front {
-				--gyro-z: 1px;
-			}
-			/* Static poses provide reduced-motion fallbacks; animations override them. */
-			.gyro-outer {
-				transform: rotateZ(-18deg) rotateX(0deg)
-					translateZ(var(--gyro-z, 0px));
-				animation: gyro-outer 22s var(--gyro-ease) -3s infinite;
-			}
-			.gyro-inner {
-				animation: gyro-inner 16s var(--gyro-ease) -5s infinite;
-			}
-			.gyro-core {
-				animation: gyro-core 7s var(--gyro-ease) infinite;
-			}
-			.gyro-ring {
-				animation: gyro-ring 12s var(--gyro-ease) -7s infinite;
-			}
-			@keyframes gyro-ring {
-				0% {
-					transform: rotateZ(30deg) rotateY(0deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				40% {
-					transform: rotateZ(30deg) rotateY(186deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				47% {
-					transform: rotateZ(30deg) rotateY(179deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				50% {
-					transform: rotateZ(30deg) rotateY(180deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				90% {
-					transform: rotateZ(30deg) rotateY(366deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				97% {
-					transform: rotateZ(30deg) rotateY(359deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				100% {
-					transform: rotateZ(30deg) rotateY(360deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-			}
-			@keyframes gyro-outer {
-				0% {
-					transform: rotateZ(-18deg) rotateX(0deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				40% {
-					transform: rotateZ(-18deg) rotateX(186deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				47% {
-					transform: rotateZ(-18deg) rotateX(179deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				50% {
-					transform: rotateZ(-18deg) rotateX(180deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				90% {
-					transform: rotateZ(-18deg) rotateX(366deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				97% {
-					transform: rotateZ(-18deg) rotateX(359deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				100% {
-					transform: rotateZ(-18deg) rotateX(360deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-			}
-			@keyframes gyro-inner {
-				0% {
-					transform: rotateZ(0deg) rotateY(0deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				40% {
-					transform: rotateZ(-186deg) rotateY(186deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				47% {
-					transform: rotateZ(-179deg) rotateY(179deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				50% {
-					transform: rotateZ(-180deg) rotateY(180deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				90% {
-					transform: rotateZ(-366deg) rotateY(366deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				97% {
-					transform: rotateZ(-359deg) rotateY(359deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-				100% {
-					transform: rotateZ(-360deg) rotateY(360deg)
-						translateZ(var(--gyro-z, 0px));
-				}
-			}
-			@keyframes gyro-core {
-				0%,
-				100% {
-					transform: translateY(0) rotateX(-4deg) rotateY(-5deg);
-				}
-				42% {
-					transform: translateY(-4px) rotateX(4deg) rotateY(5deg);
-				}
-				72% {
-					transform: translateY(1px) rotateX(-2deg) rotateY(-2deg);
-				}
-			}
-			@media (prefers-reduced-motion: reduce) {
-				.gyro-plane {
-					animation: none;
-				}
-				.gyro-depth {
-					display: none;
-				}
-			}
-		</style>
-		<script>
-			import '../components/ui/ripple'
-		</script>
 	</body>
 </html>
+
+<style>
+	body {
+		--trim: #f4d99a;
+		background: #273262;
+		color: #fff;
+	}
+	header a {
+		text-shadow:
+			0 1px 3px rgb(38 24 35 / 0.5),
+			0 2px 8px rgb(38 24 35 / 0.25);
+	}
+	h1,
+	main p,
+	.code text {
+		color: inherit;
+	}
+	:global(html:not([data-theme='dark'])) main {
+		text-shadow:
+			0 1px 3px rgb(38 24 35 / 0.55),
+			0 3px 12px rgb(38 24 35 / 0.3);
+	}
+	:global(html[data-theme='dark']) body {
+		color: #e3e5ff;
+	}
+	:global(html[data-theme='dark']) :is(header a, h1, main p, .code text) {
+		text-shadow:
+			0 1px 3px #10113699,
+			0 2px 10px #0c123999;
+	}
+	.scenery img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	:global(html[data-theme='dark']) [data-theme-asset='light'],
+	:global(html:not([data-theme='dark'])) [data-theme-asset='dark'] {
+		display: none;
+	}
+	.pendants,
+	.halo {
+		color: var(--trim);
+		filter: drop-shadow(0 1px 1px #49315399);
+	}
+	.pendants {
+		position: absolute;
+		top: 4.25rem;
+		width: min(27vw, 42svh, 24rem);
+		mask-image: linear-gradient(transparent, #222 15%);
+	}
+	.code {
+		width: min(100%, 35rem, max(20rem, 70svh));
+	}
+	@media (max-width: 460px) {
+		.landing-start {
+			padding-inline: 1.875rem;
+			font-size: clamp(0.875rem, 4vw, 1rem);
+		}
+	}
+	@media (max-width: 370px) {
+		h1 > svg {
+			width: 6vw;
+		}
+		h1 {
+			gap: 8px;
+		}
+	}
+	@media (max-height: 530px) and (min-width: 540px) {
+		header {
+			padding-block: 4px;
+		}
+		main {
+			padding-block: 4px 20px;
+		}
+		.code {
+			width: min(55vh, 21rem);
+		}
+		h1 {
+			font-size: 2rem;
+			margin-top: 8px;
+		}
+		main p {
+			font-size: 1rem;
+		}
+		main > div {
+			margin-top: 15px;
+		}
+	}
+	@media (scripting: none) {
+		header :global(label:has(#nav-theme)) {
+			display: none;
+		}
+	}
+</style>
