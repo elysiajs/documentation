@@ -58,7 +58,7 @@
 	--color-night-ink: oklch(0.9444 0.0286 294.06);
 	--color-night-soft: oklch(0.7613 0.083 277.94);
 
-	--color-glass: rgba(255, 255, 255, 0.86);
+	--color-glass: rgba(255, 255, 255, 0.5);
 	--color-glass-border: color-mix(
 		in oklab,
 		var(--color-border-strong) 70%,
@@ -644,7 +644,7 @@
 :root[data-theme='dark'] {
 	--color-glass: color-mix(
 		in oklab,
-		var(--color-surface-raised) 99%,
+		var(--color-surface-raised) 35%,
 		transparent
 	);
 	--color-glass-border: var(--color-border-strong);
