@@ -1,0 +1,48 @@
+---
+title: Bearer plugin
+description: เอกสารอ้างอิงและตัวอย่างการใช้งาน Bearer plugin
+template: splash
+---
+
+import InteractiveDocLayout from '../../../../components/interactive-code/layout.astro';
+import '../../../../styles/routing.css';
+
+<div class="essential-page">
+<InteractiveDocLayout>
+<div class="content-layout">
+
+<h1 id="_top">Bearer plugin</h1>
+
+plugin ของ [elysia](https://github.com/elysiajs/elysia) สำหรับดึง Bearer token ออกมาจาก request
+
+ติดตั้งด้วยคำสั่ง:
+```bash
+bun add @elysia/bearer@rc
+```
+
+จากนั้นก็เรียกใช้ได้เลย:
+```ts
+import { Elysia } from 'elysia'
+import { bearer } from '@elysia/bearer'
+
+const app = new Elysia()
+    .use(bearer())
+    .get('/sign', {
+        beforeHandle({ bearer, set, status }) {
+            if (!bearer) {
+                set.headers[
+                    'WWW-Authenticate'
+                ] = `Bearer realm="sign"`
+
+                return status(401, 'Unauthorized')
+            }
+        }
+    }, ({ bearer }) => bearer)
+    .listen(3000)
+```
+
+plugin นี้ทำหน้าที่แค่ดึง Bearer token ออกมาตามที่กำหนดไว้ใน [RFC6750](https://www.rfc-editor.org/rfc/rfc6750#section-2) โดยไม่ได้ยืนยันตัวตนของ request หรือตรวจสอบว่า token ถูกต้องหรือไม่ เราเลยต้องเขียนส่วนนี้เพิ่มเองในแอป
+
+</div>
+</InteractiveDocLayout>
+</div>
