@@ -121,6 +121,32 @@ When the build compiles more than one app, the main app must be named too, and e
 
 Keep app names static, the same at build and at runtime. Don't derive a name from an environment variable.
 
+## Keep hooks the same at build and at runtime
+
+AOT compiles each route from the hooks and the handler it sees at build. The app must register the same functions when it runs.
+
+Don't pick between two functions with a value that differs between build and runtime, such as an environment variable.
+
+```ts
+// ❌ the build sees `noop`, production runs `auth`
+app.get('/admin', { beforeHandle: isProd ? auth : noop }, handler)
+```
+
+The build can't tell the two functions apart. The route keeps what it compiled for `noop`, so `auth` may not receive what it reads, such as `headers`, and its check can be skipped.
+
+Register one function and branch inside it instead.
+
+```ts
+// ✅ the same function at build and at runtime
+app.get(
+	'/admin',
+	{ beforeHandle: (context) => (isProd ? auth(context) : undefined) },
+	handler
+)
+```
+
+Elysia does detect a route whose number of hooks differs from the build, such as `isProd ? [auth] : []`. It compiles that route at runtime and logs a warning. If the build removed the runtime compiler, the route answers `500` and logs the reason instead, so prefer the form above.
+
 ## Benefits of AOT
 
 Moving compilation to the build step gives your app:

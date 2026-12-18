@@ -56,31 +56,48 @@ This Bun example explicitly enables `reusePort` so workers can share port `3000`
 
 :::
 
+If you build this with the [AOT plugin](#compile-to-binary), pass the file that exports the Elysia instance to `aot()` and keep the cluster file in `entrypoints`: `entrypoints: ['src/index.ts']` with `aot('src/server.ts', { target: 'bun' })`.
+
 ## Compile to binary
 We recommend running the build command before deploying to production as it could potentially reduce memory usage and file size significantly.
 
-We recommend compiling Elysia into a single binary using the command as follows:
+We recommend building with Elysia's [AOT plugin](/patterns/aot/) and compiling the result into a single binary with Bun.
+
+The AOT plugin compiles your routes and schemas during the build, and Bun packages the bundle with its runtime into one executable.
+
+The AOT plugin runs through `Bun.build`, so create a build script:
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server' },
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
+```
+
+Export your Elysia instance from `src/index.ts` so the plugin can find it, then run the script:
 ```bash
-bun build \
-	--compile \
-	--minify-whitespace \
-	--minify-syntax \
-	--target bun \
-	--outfile server \
-	src/index.ts
+bun run build.ts
 ```
 
 This generates an executable named `server` for the selected operating system and architecture.
 
 Compilation can reduce startup work and deployment size. Measure memory with your own production workload; the improvement is not a fixed multiplier.
 
-This command is a bit long, so let's break it down:
-1. **--compile** Compile TypeScript to binary
-2. **--minify-whitespace** Remove unnecessary whitespace
-3. **--minify-syntax** Minify JavaScript syntax to reduce file size
-4. **--target bun** Optimize the binary for the Bun runtime
-5. **--outfile server** Output the binary as `server`
-6. **src/index.ts** The entry file of our server (codebase)
+Let's break the build script down:
+1. **entrypoints** The entry file of our server (codebase)
+2. **compile** Compile the bundle to a binary named `server`
+3. **minify.whitespace** Remove unnecessary whitespace
+4. **minify.syntax** Minify JavaScript syntax to reduce file size
+5. **target: 'bun'** Optimize the binary for the Bun runtime
+6. **aot('src/index.ts')** Compile route handlers and schemas during the build
+
+The build runs your app once to capture its routes. [Keep hooks the same at build and at runtime](/patterns/aot/#keep-hooks-the-same-at-build-and-at-runtime), and use [`inAotBuild`](/patterns/aot/#detect-aot-build) to skip work that shouldn't run during the build, such as connecting to a database.
 
 To start our server, simply run the binary.
 ```bash
@@ -92,16 +109,20 @@ Once the binary is compiled, you don't need `Bun` installed on the machine to ru
 This is great as the deployment server doesn't need to install an extra runtime to run it, making the binary portable.
 
 ### Target
-Use a platform-specific `--target` value to build the binary for another platform.
+Set a platform-specific `compile.target` value to build the binary for another platform.
 
-```bash
-bun build \
-	--compile \
-	--minify-whitespace \
-	--minify-syntax \
-	--target bun-linux-x64 \
-	--outfile server \
-	src/index.ts
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { target: 'bun-linux-x64', outfile: 'server' },
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
 ```
 
 Choose a target matching the deployment OS, architecture, and Linux C library:
@@ -120,19 +141,45 @@ Choose a target matching the deployment OS, architecture, and Linux C library:
 See [Bun’s current target list](https://bun.com/docs/compiler/executables#supported-targets) when choosing a build for another machine.
 
 ### Why not --minify
-Bun has a `--minify` flag that will minify the binary.
+`Bun.build` has a `minify: true` option (`--minify` in the CLI) that will minify the binary.
 
 However, if we are using [OpenTelemetry](/plugins/opentelemetry/), it will reduce a function name to a single character.
 
 This makes tracing harder than it should be, as OpenTelemetry relies on function names.
 
-However, if you're not using OpenTelemetry, you may opt in for `--minify` instead
-```bash
-bun build \
-	--compile \
-	--minify \
-	--outfile server \
-	src/index.ts
+However, if you're not using OpenTelemetry, you may opt in for `minify: true` instead
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server' },
+	minify: true,
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
+```
+
+### Bytecode
+Bun can also precompile your JavaScript to [bytecode](https://bun.com/docs/compiler/bytecode), so the binary does less parsing at startup. This is optional, and makes the binary larger.
+
+Set `bytecode: true` together with `format: 'esm'`:
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server' },
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	format: 'esm',
+	bytecode: true,
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
 ```
 
 ### Permission
@@ -155,16 +202,22 @@ Match the target to the deployment machine and check [Bun’s CPU requirements](
 ## Compile to JavaScript
 Bundle to JavaScript when you want to keep Bun as a separately installed runtime. This works on supported Windows, Linux, and macOS hosts.
 
-```bash
-bun build \
-	--target bun \
-	--minify-whitespace \
-	--minify-syntax \
-	--outfile ./dist/index.js \
-	src/index.ts
+Use `outdir` instead of `compile` in the build script:
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	outdir: 'dist',
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
 ```
 
-This will generate a single portable JavaScript file that you can deploy on your server.
+This will generate a single portable JavaScript file at `dist/index.js` that you can deploy on your server.
 ```bash
 NODE_ENV=production bun ./dist/index.js
 ```
@@ -186,15 +239,11 @@ COPY bun.lock bun.lock
 RUN bun install --frozen-lockfile
 
 COPY ./src ./src
+COPY build.ts build.ts
 
 ENV NODE_ENV=production
 
-RUN bun build \
-	--compile \
-	--minify-whitespace \
-	--minify-syntax \
-	--outfile server \
-	src/index.ts
+RUN bun run build.ts
 
 FROM gcr.io/distroless/base
 
@@ -214,9 +263,19 @@ If you are using [OpenTelemetry](/patterns/opentelemetry) to deploy a production
 
 For example, if you are using `@opentelemetry/instrumentation-pg` to instrument the `pg` library, we need to exclude `pg` from being bundled and make sure that it is importing `node_modules/pg`.
 
-To make this work, we may specify `pg` as an external module with `--external pg`
-```bash
-bun build --compile --external pg --outfile server src/index.ts
+To make this work, we may specify `pg` as an external module with `external: ['pg']`
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server' },
+	target: 'bun',
+	external: ['pg'],
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
 ```
 
 This tells Bun not to bundle `pg` into the final output file. The library will be imported from the `node_modules` directory at runtime. So on a production server, you must also keep the `node_modules` directory.
@@ -239,7 +298,7 @@ Keep every package left external in `dependencies`:
 }
 ```
 
-Then, after running a build command, run this on a production server:
+Then, after running the build script, run this on a production server:
 ```bash
 bun install --production
 ```
@@ -255,6 +314,7 @@ Assuming that our monorepo uses Turborepo with a structure as follows:
 - apps
 	- server
 		- **Dockerfile (place a Dockerfile here)**
+		- build.ts
 - packages
 	- config
 
@@ -285,18 +345,15 @@ COPY packages/config ./packages/config
 
 ENV NODE_ENV=production
 
-RUN bun build \
-	--compile \
-	--minify-whitespace \
-	--minify-syntax \
-	--outfile server \
-	apps/server/src/index.ts
+WORKDIR /app/apps/server
+
+RUN bun run build.ts
 
 FROM gcr.io/distroless/base
 
 WORKDIR /app
 
-COPY --from=build /app/server server
+COPY --from=build /app/apps/server/server server
 
 ENV NODE_ENV=production
 
