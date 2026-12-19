@@ -8,7 +8,7 @@ export const examples = [
 		value: 'eden',
 		label: 'Eden Treaty',
 		description:
-			'Infer type from your server on client side like tRPC. Eden Treaty enforce your request/response to match the server type, so you can catch errors at compile time instead of runtime.',
+			'Infer type on client from your server like tRPC. Eden Treaty enforce your request/response to match the server type, so you can catch errors at compile time instead of runtime.',
 		panes: [
 			{
 				file: 'server.ts',
