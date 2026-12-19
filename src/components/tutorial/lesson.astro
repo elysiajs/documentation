@@ -7,6 +7,8 @@
 import '../../styles/global.css'
 import './tutorial.css'
 import '../ui/ripple.css'
+// Vite injects Monaco's lazy styles in dev, but Astro omits them from the production build.
+import monacoCss from '../../../node_modules/monaco-editor/min/vs/editor/editor.main.css?url'
 
 import Answer from './answer'
 import { dedupeCodeStyles } from '../../layouts/dedupeCodeStyles'
@@ -61,7 +63,7 @@ const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), an
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
 		<title>{fullTitle}</title>
 		<meta name="description" content={description} />
 		<meta property="og:title" content={fullTitle} />
@@ -75,6 +77,7 @@ const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), an
 		<meta name="twitter:image" content={ogImage} />
 		<meta name="twitter:image:alt" content={fullTitle} />
 		<link rel="icon" href="/favicon.svg" />
+		{import.meta.env.PROD && <link rel="stylesheet" href={monacoCss} />}
 		<link
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"

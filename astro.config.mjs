@@ -115,6 +115,13 @@ export default defineConfig({
 			head: [
 				{
 					tag: 'meta',
+					attrs: {
+						name: 'viewport',
+						content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content'
+					}
+				},
+				{
+					tag: 'meta',
 					attrs: { name: 'color-scheme', content: 'light dark' }
 				},
 				{
