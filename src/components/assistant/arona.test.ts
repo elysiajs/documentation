@@ -253,6 +253,34 @@ describe('renderMarkdown', () => {
 	// highlighting only wraps tokens in colored spans
 	const uncolored = (html: string) => html.replace(/<\/?span[^>]*>/g, '')
 
+	const realFetch = globalThis.fetch
+	beforeAll(() => {
+		globalThis.fetch = (async () =>
+			Response.json({
+				'/plugins/openapi/': ['OpenAPI plugin'],
+				'/plugins/openapi/#detail': ['Detail', 'OpenAPI plugin'],
+				'/patterns/escape/': ['<img src=x onerror=alert(1)>']
+			})) as unknown as typeof fetch
+	})
+	afterAll(() => {
+		globalThis.fetch = realFetch
+	})
+
+	// titles are fetched on the first docs link, the answer must not wait on them
+	test('a docs link stays a plain link until titles load, then asks for a render', async () => {
+		let rendered = false
+		const html = renderMarkdown(
+			'[details](https://next.elysiajs.com/plugins/openapi#detail)',
+			base,
+			() => (rendered = true)
+		)
+		await loadTitles()
+
+		expect(html).not.toContain('data-chip')
+		expect(hrefs(html)).toEqual(['/plugins/openapi/#detail'])
+		expect(rendered).toBe(true)
+	})
+
 	test.each([
 		'[a](&#106;avascript:alert(1))',
 		'[a](<javascript:alert(1)>)',
@@ -338,19 +366,6 @@ describe('renderMarkdown', () => {
 	})
 
 	describe('docs link chips', () => {
-		const realFetch = globalThis.fetch
-		beforeAll(() => {
-			globalThis.fetch = (async () =>
-				Response.json({
-					'/plugins/openapi/': ['OpenAPI plugin'],
-					'/plugins/openapi/#detail': ['Detail', 'OpenAPI plugin'],
-					'/patterns/escape/': ['<img src=x onerror=alert(1)>']
-				})) as unknown as typeof fetch
-		})
-		afterAll(() => {
-			globalThis.fetch = realFetch
-		})
-
 		const chips = (html: string) =>
 			[
 				...html.matchAll(
@@ -358,25 +373,10 @@ describe('renderMarkdown', () => {
 				)
 			].map(([, href, title, text]) => ({ href, title, text }))
 
-		// titles are fetched on the first bare docs link, the answer must not wait on them
-		test('a bare docs link stays a plain link until titles load, then asks for a render', async () => {
-			let rendered = false
-			const html = renderMarkdown(
-				'https://next.elysiajs.com/plugins/openapi#detail',
-				base,
-				() => (rendered = true)
-			)
-			await loadTitles()
-
-			expect(chips(html)).toEqual([])
-			expect(hrefs(html)).toEqual(['/plugins/openapi/#detail'])
-			expect(rendered).toBe(true)
-		})
-
-		// a pasted URL says nothing to the reader, the section title does
 		test.each([
 			'https://next.elysiajs.com/plugins/openapi#detail',
 			'<https://next.elysiajs.com/plugins/openapi#detail>',
+			'[details](https://next.elysiajs.com/plugins/openapi#detail)',
 			'[https://next.elysiajs.com/plugins/openapi#detail](https://next.elysiajs.com/plugins/openapi#detail)'
 		])(
 			'%p shows the heading title and navigates in place',
@@ -395,17 +395,20 @@ describe('renderMarkdown', () => {
 			}
 		)
 
-		test("a link in the model's own words keeps them", async () => {
+		test('a labeled page link shows the page title without a fragment', async () => {
 			await loadTitles()
 			const html = renderMarkdown(
 				'[the OpenAPI plugin](https://next.elysiajs.com/plugins/openapi)',
 				base
 			)
 
-			expect(chips(html)).toEqual([])
-			expect(html).toContain(
-				'<a href="/plugins/openapi/">the OpenAPI plugin</a>'
-			)
+			expect(chips(html)).toEqual([
+				{
+					href: '/plugins/openapi/',
+					title: 'OpenAPI plugin',
+					text: 'OpenAPI plugin'
+				}
+			])
 		})
 
 		// v1 answers and old links point at elysiajs.com, the same page lives here

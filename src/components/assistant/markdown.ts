@@ -111,7 +111,7 @@ const V1_ORIGIN = 'https://elysiajs.com'
 const fileText = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-none"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M9 9l1 0" /><path d="M9 13l6 0" /><path d="M9 17l6 0" /></svg>`
 
 /**
- * A bare docs link, its text is the URL, reads better as the page or section title.
+ * Use the indexed page or section title regardless of the Markdown label.
  * v1 links count when the same path exists here
  */
 function chip(href: string, base: string, onLoad?: () => void) {
@@ -268,8 +268,8 @@ export function renderMarkdown(
 			table(token: Tokens.Table) {
 				return `<div class="my-2.5 rounded-3xl has-[>:focus-visible]:focus-ring"><div class="spica-markdown-table spica-surface outline-none" tabindex="0" role="group" aria-label="Scrollable table">${Renderer.prototype.table.call(this, token)}</div></div>`
 			},
-			link({ href, text: raw, tokens }: Tokens.Link) {
-				const html = raw === href && chip(href, base, onLoad)
+			link({ href, tokens }: Tokens.Link) {
+				const html = chip(href, base, onLoad)
 				if (html) return html
 
 				const text = this.parser.parseInline(tokens)
