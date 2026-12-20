@@ -1,42 +1,164 @@
 ---
-import { IconHeart } from '@tabler/icons-react'
-import { getSponsors } from '../lib/sponsors'
+import { IconArrowUpRight, IconHeart, IconSparkle } from '@tabler/icons-react'
+import { getSponsorGroups } from '../lib/sponsors'
 
-const sponsors = await getSponsors()
+interface Props {
+	homepage?: boolean
+}
+
+const { homepage = false } = Astro.props
+const { gold, silver, individual, smol } = await getSponsorGroups()
 const sponsorLinks = new Map([
 	['sfcompute', 'https://sfcompute.com?from=elysia'],
 	['oven-sh', 'https://bun.sh?from=elysia'],
 	['coderabbitai', 'https://coderabbit.ai?from=elysia'],
 	['scalar', 'https://scalar.com?from=elysia']
 ])
+
+const groups = [
+	{
+		title: 'Gold Sponsors',
+		members: gold,
+		accent: 'text-gold',
+		columns: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6',
+		shape: 'rounded-xl'
+	},
+	{
+		title: 'Silver Sponsors',
+		members: silver,
+		accent: 'text-ink-muted',
+		columns: 'grid-cols-4 sm:grid-cols-6 lg:grid-cols-8',
+		shape: 'rounded-xl'
+	},
+	{
+		title: 'Individual Sponsors',
+		members: individual,
+		accent: 'text-primary',
+		columns: 'grid-cols-5 sm:grid-cols-8 lg:grid-cols-10',
+		shape: 'rounded-full'
+	},
+	{
+		title: 'Smol Sponsors',
+		members: smol,
+		accent: 'text-harmony-center-deep',
+		columns: 'grid-cols-6 sm:grid-cols-10 lg:grid-cols-12',
+		shape: 'rounded-full'
+	}
+].filter(({ members }) => members.length > 0)
+
+function sponsorUrl(login: string) {
+	return sponsorLinks.get(login) ?? `https://github.com/${login}`
+}
 ---
 
 {
-	sponsors.length > 0 && (
-		<section class="mt-4 w-full">
+	homepage && (
+		<section class="flex flex-col items-start gap-2 max-w-7xl w-full mx-auto">
+			<h2
+				class="text-4xl xl:text-6xl bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent mt-0 mb-2"
+			>
+				Because of You
+			</h2>
+			<p class="text-lg my-0 max-w-xl text-ink-soft">
+				Elysia is possible by community. You are the reason that making Elysia
+				possible, and keep actively maintained to give back to everyone.
+			</p>
+
+			<a
+				href="https://github.com/sponsors/SaltyAom"
+				class="focus-ring inline-flex min-h-11 items-center justify-center gap-2 mt-3 rounded-full bg-base border border-border-strong px-5 font-semibold text-ink no-underline hover:border-primary-line hover:text-primary-ink focus-visible:text-primary-ink"
+			>
+				<IconHeart
+					size={20}
+					stroke={1.75}
+					className="text-primary"
+					aria-hidden="true"
+				/>
+				Sponsor Elysia
+				<IconArrowUpRight size={17} stroke={1.75} aria-hidden="true" />
+			</a>
+		</section>
+	)
+}
+
+{
+	homepage && groups.length > 0 && (
+		<div class="my-8 grid w-full max-w-7xl gap-14 lg:gap-20">
+			{groups.map(({ title, members, accent, columns, shape }) => (
+				<section class="grid items-start gap-y-5 md:grid-cols-[1fr_3fr]">
+					<header class="md:pr-4 lg:pr-8">
+						<div class="flex items-center gap-2 font-mono text-sm text-ink-soft">
+							<IconSparkle
+								className={accent}
+								size={18}
+								stroke={1.5}
+								aria-hidden="true"
+							/>
+							{members.length}
+							<span class="h-px flex-1 bg-linear-to-r from-border-strong to-transparent" />
+						</div>
+						<h2 class="mt-2 mb-0 text-balance font-display text-3xl font-normal text-ink lg:text-4xl">
+							{title}
+						</h2>
+					</header>
+					<ul
+						role="list"
+						class:list={['m-0 grid list-none gap-px p-px', columns]}
+					>
+						{members.map(({ login, name, avatarUrl }) => (
+							<li class="aspect-square min-w-0 outline outline-border-strong">
+								<a
+									href={sponsorUrl(login)}
+									title={name || login}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="focus-ring flex size-full items-center justify-center hover:bg-primary-tint focus-visible:bg-primary-tint"
+								>
+									<img
+										src={avatarUrl}
+										alt={name || login}
+										width="160"
+										height="160"
+										loading="lazy"
+										class:list={[
+											'aspect-square h-auto w-[52%] object-contain',
+											shape
+										]}
+									/>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
+		</div>
+	)
+}
+
+{
+	!homepage && gold.length > 0 && (
+		<section class="mt-4 w-full px-1">
 			<h2 class="m-0 flex items-center gap-1.5 font-sans! text-sm font-semibold! text-ink-soft">
 				<IconHeart size={16} stroke={1.5} aria-hidden="true" />
 				Our sponsors
 			</h2>
 			<ul
 				role="list"
+				aria-label="Gold sponsors"
 				class="m-0 grid w-full list-none grid-cols-3 gap-x-1 p-0"
 			>
-				{sponsors.map((sponsor) => (
+				{gold.map((sponsor) => (
 					<li class="m-0 min-w-0 p-px mt-2">
 						<a
-							href={
-								sponsorLinks.get(sponsor.login) ??
-								`https://github.com/${sponsor.login}`
-							}
-							title={sponsor.name}
+							href={sponsorUrl(sponsor.login)}
+							title={sponsor.name || sponsor.login}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="group block rounded-lg focus-ring p-0.75 bg-surface-2 outline outline-border-strong"
 						>
 							<img
 								src={sponsor.avatarUrl}
-								alt={sponsor.name}
+								alt={sponsor.name || sponsor.login}
 								width="160"
 								height="160"
 								loading="lazy"

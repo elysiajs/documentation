@@ -9,6 +9,7 @@ shadow: true
 ---
 
 import Chart from '../../components/blog/chart.astro';
+import { memoryBeforeAfterLoadtest } from '../../lib/benchmarks';
 import StartupMemoryChart from '../../components/blog/startup-memory-chart.astro';
 import StartupMemoryPerRouteChart from '../../components/blog/startup-memory-per-route-chart.astro';
 
@@ -19,23 +20,6 @@ export const startupMemory = [
     { label: 'H3', noValidator: [19, 25], typebox: [31, 49], zod: [28, 45] },
     { label: 'Express', noValidator: [38, 42], typebox: [44, 61], zod: [42, 58] },
     { label: 'Fastify', noValidator: [41, 51], typebox: [65, 100], zod: [45, 67] }
-]
-
-export const memoryBeforeAfterLoadtest = [
-    { label: 'Elysia', detail: 'Bun', value: 42.2, secondaryValue: 53.5 },
-    { label: 'h3', detail: 'Bun', value: 38.6, secondaryValue: 55.0 },
-    { label: 'Hono', detail: 'Bun', value: 38.6, secondaryValue: 55.0 },
-    { label: 'Effect', detail: 'Bun', value: 52.9, secondaryValue: 81.4 },
-    { label: 'Elysia', detail: 'Node', value: 109.4, secondaryValue: 178.1 },
-    { label: 'Express', detail: 'Bun', value: 69.0, secondaryValue: 183.9 },
-    { label: 'Effect', detail: 'Node', value: 109.9, secondaryValue: 190.5 },
-    { label: 'h3', detail: 'Node', value: 101.5, secondaryValue: 202.7 },
-    { label: 'Adonis', detail: 'Node', value: 122.6, secondaryValue: 216.8 },
-    { label: 'Koa', detail: 'Node', value: 111.6, secondaryValue: 217.4 },
-    { label: 'Nest', detail: 'Node', value: 135.4, secondaryValue: 221.7 },
-    { label: 'Hono', detail: 'Node', value: 114.5, secondaryValue: 226.0 },
-    { label: 'Fastify', detail: 'Node', value: 110.6, secondaryValue: 226.5 },
-    { label: 'Express', detail: 'Node', value: 104.3, secondaryValue: 238.4 }
 ]
 
 > Welcome back~

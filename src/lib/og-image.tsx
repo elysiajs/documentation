@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import satori from 'satori'
 import sharp from 'sharp'
+import { generatedOgSize } from './og'
 
 const fonts = Promise.all([
 	readFile(resolve(process.cwd(), 'src', 'assets', 'fonts', 'Alice-Regular.ttf')),
@@ -17,9 +18,14 @@ const templatePath = resolve(
 	'gen',
 	'cover-template.jpg'
 )
-const background = readFile(templatePath).then((input) =>
-	sharp(input).resize(1200, 750, { fit: 'fill' }).png().toBuffer()
-)
+const background = sharp(templatePath)
+	.extract({ left: 0, top: 0, ...generatedOgSize })
+	.raw()
+	.toBuffer({ resolveWithObject: true })
+
+// Keep line breaks and margins in layout coordinates, rasterizing at full resolution.
+const layout = { width: 1200, height: 630 }
+const density = (72 * generatedOgSize.width) / layout.width
 const titleSizeTiers = [
 	[24, 82],
 	[38, 68],
@@ -83,11 +89,11 @@ export async function renderOgImage(title: string, description: string) {
 				)}
 			</div>
 		</div>,
-		{ width: 1200, height: 630, fonts: loadedFonts }
+		{ ...layout, fonts: loadedFonts }
 	)
-	return sharp(await background)
-		.extract({ left: 0, top: 0, width: 1200, height: 630 })
-		.composite([{ input: Buffer.from(svg), left: 0, top: 0 }])
+	const { data, info } = await background
+	return sharp(data, { raw: info })
+		.composite([{ input: Buffer.from(svg), density, left: 0, top: 0 }])
 		.jpeg({
 			quality: 88,
 			progressive: true,

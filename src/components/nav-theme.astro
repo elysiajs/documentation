@@ -1,0 +1,89 @@
+---
+import { IconSun, IconMoon, IconDeviceDesktop } from '@tabler/icons-react'
+---
+
+<label
+	class="relative grid size-9 shrink-0 place-items-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+>
+	<IconSun
+		size={19}
+		stroke={1.5}
+		aria-hidden="true"
+		className="hidden [html[data-theme-choice=light]_&]:block"
+	/>
+	<IconMoon
+		size={19}
+		stroke={1.5}
+		aria-hidden="true"
+		className="hidden [html[data-theme-choice=dark]_&]:block"
+	/>
+	<IconDeviceDesktop
+		size={19}
+		stroke={1.5}
+		aria-hidden="true"
+		className="hidden [html[data-theme-choice=auto]_&]:block"
+	/>
+	<select
+		id="nav-theme"
+		aria-label="Color theme"
+		class="absolute inset-0 size-full cursor-pointer opacity-0"
+	>
+		<option value="light">Light</option>
+		<option value="dark">Dark</option>
+		<option value="auto" selected>System</option>
+	</select>
+</label>
+
+<script>
+	import { animateThemeChange } from '../lib/theme-transition'
+
+	const select = document.querySelector<HTMLSelectElement>('#nav-theme')!
+	const root = document.documentElement
+	const system = matchMedia('(prefers-color-scheme: light)')
+	const systemTheme = () => (system.matches ? 'light' : 'dark')
+
+	let request = 0
+	async function updateTheme(manual: boolean) {
+		const id = ++request
+		const choice = select.value
+		const theme =
+			choice === 'light' || choice === 'dark' ? choice : systemTheme()
+
+		if (manual) {
+			root.dataset.themeChoice = choice
+			try {
+				localStorage.setItem(
+					'starlight-theme',
+					choice === 'auto' ? '' : choice
+				)
+			} catch {}
+		}
+
+		if (root.dataset.theme !== theme) {
+			const assets = document.querySelectorAll<HTMLImageElement>(
+				`img[data-theme-asset="${theme}"]`
+			)
+			if (assets.length) {
+				await Promise.allSettled(
+					Array.from(assets, (image) => {
+						image.loading = 'eager'
+						return image.decode()
+					})
+				)
+				if (id !== request) return
+			}
+		}
+
+		const apply = () => {
+			if (id === request) root.dataset.theme = theme
+		}
+		if (manual) animateThemeChange(theme, apply)
+		else apply()
+	}
+
+	select.value = root.dataset.themeChoice ?? 'auto'
+	select.addEventListener('change', () => updateTheme(true))
+	system.addEventListener('change', () => {
+		if (select.value === 'auto') updateTheme(false)
+	})
+</script>

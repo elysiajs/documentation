@@ -1,0 +1,39 @@
+<svg
+	aria-hidden="true"
+	class="pointer-events-none absolute inset-0 size-full overflow-visible"
+	viewBox="0 0 136 136"
+	fill="currentColor"
+>
+	<g fill="none" stroke="currentColor">
+		<path d="M1 68 A67 67 0 0 1 135 68"></path>
+		<path
+			d="M1 68 A67 67 0 0 0 135 68"
+			pathLength="42"
+			stroke-dasharray="0 1"
+			stroke-linecap="round"
+			stroke-width="2"></path>
+	</g>
+	{
+		[1, 135].map((y) => (
+			<path
+				transform={`translate(68 ${y})`}
+				d="M0 -8 Q1 -1 6 0 Q1 1 0 8 Q-1 1 -6 0 Q-1 -1 0 -8Z"
+			/>
+		))
+	}
+	<circle cx="68" cy="-12" r="1.25"></circle>
+	<path
+		transform="translate(68 -25)"
+		d="M0 -10 1.4 -3 5 -5 3 -1.4 9 0 3 1.4 5 5 1.4 3 0 10 -1.4 3 -5 5 -3 1.4 -9 0 -3 -1.4 -5 -5 -1.4 -3Z"
+	></path>
+</svg>
+
+<style>
+	svg {
+		color: color-mix(
+			in oklab,
+			var(--color-border-strong),
+			var(--color-ink-muted) 30%
+		);
+	}
+</style>

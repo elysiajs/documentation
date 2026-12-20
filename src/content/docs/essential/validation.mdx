@@ -609,6 +609,8 @@ new Elysia()
 
 `/response` returns the `200` shape. `/response?fail=true` returns the `400` shape. Use `status()` to preserve the relationship between the status code and its body type.
 
+Elysia only checks a status that has its own schema. A `default` key is accepted for documentation, such as OpenAPI, but no response is validated or filtered with it. Add a schema for every status whose body must be checked.
+
 ## Validation errors
 
 Customize a schema's [validation message](/patterns/error-handling/#schema-messages), handle failures with an [error hook](/patterns/error-handling/#error-hook), or inspect the [error list](/patterns/error-handling/#error-list).

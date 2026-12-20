@@ -1,0 +1,41 @@
+---
+import { IconSparkle } from '@tabler/icons-react'
+
+interface Props {
+	title: string
+	description: string
+	class: string
+}
+
+const { title, description } = Astro.props
+---
+
+<article
+	class="relative p-3 rounded-3xl rounded-tr-[3.75rem] rounded-bl-none border border-border"
+>
+	<div
+		class="z-10 absolute flex justify-center items-center -top-2 -left-2 size-9 bg-base border border-border-strong rounded-xl rounded-bl-none outline-8 outline-base"
+	>
+		<slot />
+	</div>
+
+	<div class="absolute z-20 top-6.25 -left-2.5 size-1 bg-base border border-border-strong outline-base outline-4 rounded-full" />
+
+	<IconSparkle
+		size={28}
+		className="absolute p-1 -bottom-3.5 -left-3.5 stroke-border-strong bg-base rounded-tr-2xl"
+		strokeWidth={1}
+	/>
+
+	<div
+		class={`relative flex flex-col gap-3 border border-border-strong p-6 rounded-2xl rounded-tr-[3rem] rounded-bl-lg overflow-hidden h-full ${Astro.props.class}`}
+	>
+		<div class="absolute -top-10 -left-10 size-20 bg-radial from-base from-25% to-75% to-transparent rounded-full pointer-events-none" />
+		<h3 class="text-[1.6rem] z-10 font-display font-medium my-0 text-ink-soft">
+			{title}
+		</h3>
+		<p class="text-lg text-ink-muted my-0">
+			{description}
+		</p>
+	</div>
+</article>

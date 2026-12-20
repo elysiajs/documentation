@@ -1,0 +1,75 @@
+---
+import { IconSparkle } from '@tabler/icons-react'
+import SyntaxTabs from './syntax-tabs'
+import TypePane from './type-pane.astro'
+import { examples } from './type-examples'
+---
+
+<section
+	aria-labelledby="type-safety"
+	class="mx-auto my-20 max-w-7xl px-4 font-sans text-ink"
+>
+	<h2
+		id="type-safety"
+		class="mb-0 flex items-center justify-center gap-4 text-center text-balance font-display text-4xl lg:text-6xl font-normal leading-tight"
+	>
+		<IconSparkle
+			aria-hidden="true"
+			size={20}
+			strokeWidth={1.5}
+			className="hidden stroke-border-strong sm:block"
+		/>
+		<span>
+			End-to-end <span
+				class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent"
+			>
+				type safety
+			</span>
+		</span>
+		<IconSparkle
+			aria-hidden="true"
+			size={20}
+			strokeWidth={1.5}
+			className="hidden stroke-border-strong sm:block"
+		/>
+	</h2>
+	<h4
+		class="font-sans text-lg text-center text-ink-soft font-normal mt-2 mb-4"
+	>
+		An actual one, not just a happy path. Everything, everywhere, all at
+		once.
+	</h4>
+	<div class="mt-6">
+		<SyntaxTabs
+			client:visible
+			horizontal
+			tabs={examples.map(({ value, label }) => [value, label])}
+			prefix="types"
+			label="Type safety examples"
+		/>
+		{
+			examples.map(({ value, description, panes }, index) => (
+				<div
+					role="tabpanel"
+					id={`types-panel-${value}`}
+					aria-labelledby={`types-tab-${value}`}
+					hidden={index !== 0}
+				>
+					<div
+						class:list={[
+							'grid gap-3 my-4 p-1.5 sm:p-3 lg:grid-cols-2 bg-surface border border-border-strong rounded-3xl',
+							{ 'auto-rows-fr': value === 'openapi' }
+						]}
+					>
+						{panes.map((pane) => (
+							<TypePane {...pane} value={value} />
+						))}
+					</div>
+					<p class="text-center text-balance text-lg text-ink-soft max-w-4xl mx-auto">
+						{description}
+					</p>
+				</div>
+			))
+		}
+	</div>
+</section>

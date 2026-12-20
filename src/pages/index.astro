@@ -1,9 +1,26 @@
 ---
-import { IconSparkle } from '@tabler/icons-react'
+import {
+	IconSparkle,
+	IconBrandTypescript,
+	IconMoodSmileBeam,
+	IconBatterySpark,
+	IconBolt
+} from '@tabler/icons-react'
 
 import Ripple from '../components/ui/ripple.astro'
 import InstallCommand from '../components/landing/install-command.astro'
+import ProjectStats from '../components/landing/project-stats.astro'
+import FeatureCard from '../components/landing/feature-card.astro'
+import Syntax from '../components/landing/syntax.astro'
+import Benchmark from '../components/landing/benchmark.astro'
+import Stack from '../components/landing/stack.astro'
+import TypeSafety from '../components/landing/type-safety.astro'
+import Runtimes from '../components/landing/runtimes.astro'
+import Community from '../components/landing/community.astro'
+import ThemeInit from '../components/theme-init.astro'
+import NavActions from '../components/nav-actions.astro'
 import Footer from '../components/footer.astro'
+import SearchDialog from '../components/search-dialog.astro'
 
 import '../styles/global.css'
 import '../styles/landing.css'
@@ -13,6 +30,75 @@ const description =
 	'Elysia is an ergonomic framework for Humans. End-to-end type safety, error type soundness with formidable speed and exceptional DX across JavaScript runtime.'
 
 const ogImage = new URL('/assets/cover.webp', Astro.site)
+
+type Layer = [
+	scene: 'day' | 'night',
+	name: string,
+	classes: string,
+	motion?: string
+]
+
+const layerClass =
+	'greenfield pointer-events-none absolute scale-110 will-change-transform select-none'
+
+function layer([scene, name, classes, motion]: Layer) {
+	return {
+		class: `${layerClass} ${classes}`,
+		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
+		'data-layer': motion ?? `${scene}_${name}`,
+		src: `/field-graded/${scene}/${scene}_${name}.webp`
+	}
+}
+
+// Clip empty margins to keep compositor tiles small.
+const background: Layer[] = [
+	['day', 'sky', 'z-1'],
+	['day', 'cloud_overview', 'z-2 [clip-path:inset(0_0_43%)]'],
+	['day', 'cloud_back', 'z-3 [clip-path:inset(0_0_55%)]'],
+	['day', 'cloud_left', 'z-4 [clip-path:inset(18%_49%_48%_0)]'],
+	['day', 'cloud_right', 'z-4 [clip-path:inset(22%_0_43%_48%)]'],
+	['day', 'sea', 'z-5 [clip-path:inset(34%_0_0)]'],
+	['day', 'mt_back', 'z-6 [clip-path:inset(30%_58%_38%_0)]'],
+	['night', 'sky', 'z-1'],
+	// PSD layers: back 159, color 157, front 158 + 158 Copy.
+	['night', 'stars_back', 'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'],
+	['night', 'stars_color', 'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'],
+	['night', 'stars_front', 'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'],
+	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
+	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
+	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
+]
+
+const landscape: Layer[] = [
+	['day', 'tulip', 'z-7 [clip-path:inset(40%_22%_0_0)]'],
+	['day', 'mt_front', 'z-8 [clip-path:inset(48%_46%_0_0)]'],
+	['day', 'observatory', 'z-8 [clip-path:inset(22%_0_12%_59%)]'],
+	['day', 'observatory_tree', 'z-9 [clip-path:inset(42%_0_26%_56%)]'],
+	['day', 'fg', 'z-10 [clip-path:inset(60%_0_0)]'],
+	['night', 'observatory', 'z-7 [clip-path:inset(22%_0_12%_59%)]'],
+	['night', 'tulips', 'z-7 [clip-path:inset(40%_22%_0_0)]'],
+	[
+		'night',
+		'field_lights',
+		'z-7 mix-blend-plus-lighter [clip-path:inset(32%_39%_5%_0)]'
+	],
+	['night', 'trees', 'z-8 [clip-path:inset(42%_0_26%_56%)]'],
+	['night', 'slope', 'z-9 [clip-path:inset(48%_46%_0_0)]'],
+	['night', 'grass', 'z-10 [clip-path:inset(60%_0_0)]'],
+	['night', 'haze', 'z-10 mix-blend-plus-lighter [clip-path:inset(36%_0_0)]']
+]
+
+const foreground: Layer[] = [
+	['day', 'flower', 'z-12 flower-left', 'flower-left'],
+	['day', 'flower', 'z-12 flower-right', 'flower-right'],
+	['night', 'flowers', 'z-12 flower-left', 'flower-left'],
+	['night', 'flowers', 'z-12 flower-right', 'flower-right'],
+	[
+		'night',
+		'fireflies',
+		'z-12 mix-blend-plus-lighter fireflies [clip-path:inset(52%_0_0)]'
+	]
+]
 ---
 
 <!doctype html>
@@ -20,9 +106,14 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<ThemeInit />
 		<script is:inline>
 			;(() => {
+				if (new URLSearchParams(location.search).get('intro') === '0') {
+					document.documentElement.dataset.skipLandingIntro = 'true'
+					return
+				}
 				document.documentElement.dataset.landingIntroActive = 'true'
 				// Restore all 15-minute cooldown blocks together.
 				/*
@@ -54,9 +145,9 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
-		<meta property="og:image:type" content="image/jpeg" />
+		<meta property="og:image:width" content="2240" />
+		<meta property="og:image:height" content="1400" />
+		<meta property="og:image:type" content="image/webp" />
 		<meta property="og:image:alt" content={title} />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />
@@ -67,23 +158,37 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
 	</head>
-	<body>
-		<a href="#main" class="landing-skip focus-ring">Skip to content</a>
-		<header class="landing-header">
-			<div class="landing-header-content">
-				<a href="/" class="landing-brand focus-ring">
+	<body class="m-0 bg-base text-ink">
+		<a
+			href="#main"
+			class="focus-ring fixed top-3 left-3 z-41 -translate-y-[200%] rounded-xl bg-[#fff8fc] px-3 py-2 text-[#303044] focus:translate-y-0"
+			>Skip to content</a
+		>
+		<header
+			class="landing-header absolute inset-x-0 top-0 z-40 font-sans text-white dark:text-[#e3e5ff]"
+		>
+			<div
+				class="mx-auto flex min-h-13 w-full items-center justify-between gap-2 pr-1 pl-2"
+			>
+				<a
+					href="/"
+					class="focus-ring gap-1.5 text-lg/[normal] font-bold px-2"
+				>
 					<img
 						src="/assets/elysia.svg"
 						alt=""
-						width="26"
-						height="26"
+						class="size-6.5"
 					/>
-					<span>ElysiaJS</span>
+					<span class="max-[360px]:sr-only">ElysiaJS</span>
 				</a>
-				<nav aria-label="Main navigation" class="site-nav">
+				<nav
+					aria-label="Main navigation"
+					class="site-nav flex items-center"
+				>
 					<a href="/at-glance/" class="focus-ring">Docs</a>
 					<a href="/blog/" class="focus-ring">Blog</a>
 					<a href="/illust/" class="focus-ring">Illust</a>
+					<NavActions />
 				</nav>
 			</div>
 		</header>
@@ -95,8 +200,13 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 					}
 				</style>
 			</noscript>
-			<div class="landing-loader" role="status" aria-label="Loading">
+			<div
+				class="landing-loader fixed inset-0 z-50 grid place-items-center bg-base"
+				role="status"
+				aria-label="Loading"
+			>
 				<img
+					class="h-auto w-[min(60vw,420px)]"
 					src="/assets/elysia_v.svg"
 					alt=""
 					width="959"
@@ -104,70 +214,54 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 				/>
 			</div>
 			<div
-				class="landing-stage relative w-full h-[calc(100vh+7rem)] overflow-hidden"
+				class="landing-stage relative isolate w-full h-[calc(100vh+7rem)] overflow-hidden"
 			>
-				<img
-					class="greenfield z-1"
-					src="/field-graded/day/day_sky.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-2"
-					src="/field-graded/day/day_cloud_overview.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-3"
-					src="/field-graded/day/day_cloud_back.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-4"
-					src="/field-graded/day/day_cloud_left.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-4"
-					src="/field-graded/day/day_cloud_right.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-5"
-					src="/field-graded/day/day_sea.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-6"
-					src="/field-graded/day/day_mt_back.webp"
-					alt=""
-				/>
+				{
+					background.map((item) => (
+						<img {...layer(item)} loading="lazy" alt="" />
+					))
+				}
 
 				<!-- <div class="landing-aurora z-6" aria-hidden="true"></div> -->
-				<div class="landing-copy">
-					<div class="landing-wordmark">
-						<h1>Elysia</h1>
+				<div
+					class="absolute top-18 right-4 bottom-[calc(7rem+4vh)] left-4 z-13 flex flex-col justify-center gap-2 max-[640px]:mx-auto max-[640px]:max-w-xl max-[640px]:text-center min-[640px]:right-6 min-[640px]:left-[48%] min-[1024px]:inset-x-0 min-[1024px]:top-0 min-[1024px]:bottom-28 min-[1024px]:z-auto min-[1024px]:gap-[clamp(0.5rem,1.5vh,1rem)]"
+				>
+					<div
+						class="landing-wordmark z-6 text-white/80 min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
+					>
+						<h1
+							class="m-0 font-display text-[clamp(4rem,30vw,8rem)] leading-none font-light min-[640px]:text-[5rem] min-[868px]:text-[clamp(4rem,10vw,6rem)] min-[1024px]:text-[min(28.5vw,50vh)] min-[1024px]:leading-[0.7]"
+						>
+							<span>Elysia</span>
+						</h1>
 					</div>
 
-					<section class="landing-intro">
-						<p class="font-display">
+					<section
+						class="landing-intro z-13 text-white min-[640px]:max-[1024px]:text-left min-[1024px]:relative min-[1024px]:mr-6 min-[1024px]:ml-[50%] min-[1024px]:max-w-xl dark:text-[#e3e5ff]"
+					>
+						<p
+							class="m-0 mb-4 font-sans text-[clamp(1.25rem,2.7vw,1.5rem)] leading-tight font-medium max-[640px]:mx-auto max-[1024px]:portrait:max-w-[25rem] min-[640px]:max-[868px]:text-[1.5rem] min-[1024px]:text-[clamp(1.5rem,2.1vw,1.875rem)]"
+						>
 							Ergonomic Framework for humans
 						</p>
 
-						<div class="landing-actions">
+						<div
+							class="landing-actions mt-6 flex flex-wrap items-start gap-4 max-[640px]:justify-center sm:mt-4 min-[640px]:max-[1024px]:justify-start 2xl:mt-0"
+						>
 							<a
 								href="/at-glance/"
-								class="landing-start flex items-center relative bg-black/25 border border-white/75 outline-white/75 outline outline-offset-4 text-white backdrop-blur-xs font-sans font-semibold text-xl px-8 py-2.5 rounded-full no-underline hover:scale-105 focus:scale-105 active:scale-98 focus-ring focus-visible:outline-transparent transition-all easing-out duration-250"
+								class="landing-start flex items-center relative bg-white/5 border border-white/65 outline-white/65 outline outline-offset-4 text-white backdrop-blur-xs font-sans font-semibold text-xl px-10 py-2.5 rounded-full no-underline hover:scale-105 focus:scale-105 active:scale-98 focus-ring focus-visible:outline-transparent transition-all easing-out duration-250 oveflow-hidden"
 							>
 								Get Started
 								<IconSparkle
 									size={14}
 									strokeWidth={1.5}
-									className="absolute left-1.5 opacity-90"
+									className="absolute left-3 opacity-90"
 								/>
 								<IconSparkle
 									size={14}
 									strokeWidth={1.5}
-									className="absolute right-1.5 opacity-90"
+									className="absolute right-3 opacity-90"
 								/>
 								<Ripple />
 							</a>
@@ -177,57 +271,32 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 					</section>
 				</div>
 
-				<img
-					class="greenfield z-7"
-					src="/field-graded/day/day_tulip.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-8"
-					src="/field-graded/day/day_mt_front.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-8"
-					src="/field-graded/day/day_observatory.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-9"
-					src="/field-graded/day/day_observatory_tree.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-10"
-					data-layer="day_fg"
-					src="/field-graded/day/day_fg.webp"
-					alt=""
-				/>
+				{
+					landscape.map((item) => (
+						<img {...layer(item)} loading="lazy" alt="" />
+					))
+				}
 
 				<div
-					class="greenfield z-10 elysia-chan-layer"
+					class={`${layerClass} elysia-chan-layer z-10 max-[640px]:hidden`}
 					data-layer="elysia-chan-landing"
 				>
 					<img
-						class="elysia-chan-landing"
+						class="block size-full"
 						src="/field/elysia-landing-1416.png"
 						alt="Elysia chan landing"
 					/>
 				</div>
-				<img
-					class="greenfield z-12 flower-left"
-					data-layer="flower-left"
-					src="/field-graded/day/day_flower.webp"
-					alt=""
-				/>
-				<img
-					class="greenfield z-12 flower-right"
-					data-layer="flower-right"
-					src="/field-graded/day/day_flower.webp"
-					alt=""
-				/>
+				{
+					foreground.map((item) => (
+						<img {...layer(item)} loading="lazy" alt="" />
+					))
+				}
 
-				<div class="landing-edge-blur" aria-hidden="true">
+				<div
+					class="landing-edge-blur pointer-events-none absolute inset-x-0 top-[100vh] z-14 h-28"
+					aria-hidden="true"
+				>
 					<span></span>
 					<span></span>
 					<span></span>
@@ -235,15 +304,138 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 				</div>
 			</div>
 
-			<Footer />
+			<ProjectStats />
+
+			<section
+				class="grid grid-cols-1 md:grid-cols-3 md:gap-12 w-full max-w-7xl mt-24 px-4 2xl:px-0 font-sans mx-auto"
+			>
+				<h2
+					class="text-4xl lg:text-5xl font-display col-span-2 font-normal text-ink leading-tight mt-2.5 mb-0"
+				>
+					Elysia is a backend framework for{' '}
+					<span
+						class="bg-linear-to-r from-harmony-left to-harmony-right font-bold inline-block text-transparent bg-clip-text"
+					>
+						safe and sound
+					</span> typed server while being{' '}
+					<span
+						class="bg-linear-to-r from-harmony-left to-harmony-right font-bold inline-block text-transparent bg-clip-text"
+					>
+						enjoyable
+					</span> at the same time.
+				</h2>
+				<div class="flex flex-col xl:mt-auto">
+					<p class="text-lg font-normal text-ink-muted mb-0">
+						Designed to bring full features of type inference.
+						Elysia can infer and guarantee type safety like a <b
+							>strong type language</b
+						>. Making sure your server have a full type integrity.
+					</p>
+					<div class="flex items-center gap-2 mt-2">
+						<IconSparkle
+							strokeWidth={1.5}
+							className="stroke-border-strong"
+						/>
+						<div class="w-full max-w-[160px] h-px bg-border-strong">
+						</div>
+						<div class="w-4 h-px bg-border-strong"></div>
+						<div class="w-4 h-px bg-border-strong"></div>
+						<div class="w-2 h-px bg-border-strong"></div>
+					</div>
+				</div>
+			</section>
+
+			<section
+				class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-8 w-full max-w-7xl px-4 2xl:px-0 mt-12 font-sans mx-auto"
+			>
+				<FeatureCard
+					title="Performance"
+					description="Top performing with low footprint and fast startup time. Elysia speed up your server with JIT, Suitable for both long running and serverless."
+					class="[background:var(--surface-wash-dawn)]"
+				>
+					<IconBolt
+						size={21}
+						strokeWidth={1.25}
+						className="stroke-ink-muted"
+					/>
+				</FeatureCard>
+
+				<FeatureCard
+					title="Ergonomic DX"
+					description="Declarative, ergonomic and sensible code that even beginner can read and understand easily. A framework that feels just like JavaScript."
+					class="[background:var(--surface-wash-cool)]"
+				>
+					<IconMoodSmileBeam
+						size={21}
+						strokeWidth={1.25}
+						className="stroke-ink-muted"
+					/>
+				</FeatureCard>
+
+				<FeatureCard
+					title="E2E Type Safety"
+					description="Designed with type safety from day 1. Elysia can infer, suggest, and prevent future error not just happy path but all possible errors as well."
+					class="[background:var(--surface-wash-iris)]"
+				>
+					<IconBrandTypescript
+						size={21}
+						strokeWidth={1.25}
+						className="stroke-ink-muted"
+					/>
+				</FeatureCard>
+
+				<FeatureCard
+					title="Batteries Included"
+					description="Production ready from the start then add features you need later. From OpenAPI, Obseravility, tracing, type safe client. Complete toolkit."
+					class="[background:var(--surface-wash-rose)]"
+				>
+					<IconBatterySpark
+						size={21}
+						strokeWidth={1.25}
+						className="stroke-ink-muted"
+					/>
+				</FeatureCard>
+			</section>
+
+			<div class="flex items-center gap-2 mt-8 w-full max-w-3xl mx-auto">
+				<div class="w-1 h-px bg-border-strong"></div>
+				<div class="w-2 h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="flex-1 h-px bg-border-strong"></div>
+				<IconSparkle
+					className="stroke-border-strong"
+					size={24}
+					strokeWidth={1}
+				/>
+				<div class="flex-1 h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="w-2 h-px bg-border-strong"></div>
+				<div class="w-1 h-px bg-border-strong"></div>
+			</div>
+
+			<Syntax />
+			<Stack />
+			<TypeSafety />
+			<Benchmark />
+			<Runtimes />
+
+			<Community />
 		</main>
+		<Footer />
+		<SearchDialog />
 
 		<script>
-			// const skipLandingIntro = document.documentElement.dataset.skipLandingIntro === 'true'
+			import { initSearchDialog } from '../search/dialog'
+
+			initSearchDialog(document.body)
+
+			const skipLandingIntro =
+				document.documentElement.dataset.skipLandingIntro === 'true'
 			const reduce = matchMedia(
 				'(prefers-reduced-motion: reduce)'
 			).matches
-			const mobileLayout = matchMedia('(max-width: 1023px)')
 
 			const layers = [
 				...document.querySelectorAll<HTMLElement>('.greenfield')
@@ -252,28 +444,34 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 			const ambient: Record<
 				string,
 				{
-					drift?: [number, number]
-					sway?: [number, number]
+					period: number
+					phase?: number
+					drift?: number
+					sway?: number
 					depth?: number
 					edgePinned?: boolean
 				}
 			> = {
-				day_cloud_back: { drift: [10, 80] },
-				day_cloud_left: { drift: [14, 60] },
-				day_cloud_right: { drift: [12, 66] },
-				day_cloud_front: { drift: [8, 50] },
-				day_tulip: { sway: [0.25, 7] },
-				day_observatory_tree: { sway: [0.35, 6] },
+				day_cloud_back: { drift: 10, period: 80 },
+				day_cloud_left: { drift: 14, period: 60 },
+				day_cloud_right: { drift: 12, period: 66 },
+				day_cloud_front: { drift: 8, period: 50 },
+				day_tulip: { sway: 0.25, period: 7 },
+				night_stars_back: { drift: 5, period: 96, phase: 0 },
+				night_stars_color: { drift: 7, period: 84, phase: Math.PI / 2 },
+				night_stars_front: { drift: 8, period: 72, phase: Math.PI, depth: 0.22 },
 				// flowers: wind reads as a sideways push with a slight lean, same period so they move together
 				'flower-left': {
-					drift: [4, 5.4],
-					sway: [0.2, 5.4],
+					drift: 4,
+					sway: 0.2,
+					period: 5.4,
 					depth: 1,
 					edgePinned: true
 				},
 				'flower-right': {
-					drift: [5, 4.6],
-					sway: [0.25, 4.6],
+					drift: 5,
+					sway: 0.25,
+					period: 4.6,
 					depth: 1,
 					edgePinned: true
 				}
@@ -283,36 +481,90 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 				+(el.className.match(/\bz-(\d+)/)?.[1] ?? 1)
 
 			const maxZ = Math.max(...layers.map(zOf))
-			const items = layers.map((el, i) => {
-				const name =
-					el.dataset.layer ??
-					(el as HTMLImageElement).src.match(
-						/\/([\w-]+)\.webp/
-					)?.[1] ??
-					''
+			// Keep the wind phase independent of the other scene's layers.
+			const phaseIndex = { day: 0, night: 0 }
+			const items = layers.map((el) => {
+				const scene = el.dataset.themeAsset === 'dark' ? 'night' : 'day'
+				const motion = ambient[el.dataset.layer!]
+				const depth = motion?.depth ?? (zOf(el) - 1) / (maxZ - 1)
 				return {
 					el,
-					depth: (zOf(el) - 1) / (maxZ - 1),
-					phase: i * 1.7,
-					...ambient[name]
+					depth,
+					scale: 1 + Math.min(depth, 1) * 0.09,
+					phase: motion?.phase ?? phaseIndex[scene]++ * 1.7,
+					motion
 				}
 			})
 
 			if (!reduce)
-				for (const { el, depth } of items) {
-					const s = 1 + Math.min(depth, 1) * 0.09
-					el.style.scale = String(1.1 * s)
-				}
+				for (const { el, scale } of items)
+					el.style.scale = String(1.1 * scale)
 
 			const introEase = 'cubic-bezier(0.32, 0.72, 0, 1)'
 			const introFinished: Promise<unknown>[] = []
+			const timeline =
+				!reduce &&
+				matchMedia('(pointer: coarse)').matches &&
+				'ScrollTimeline' in window &&
+				'rangeEnd' in Animation.prototype
+					? new ScrollTimeline({ source: document.documentElement })
+					: null
+
+			// Overlapping the intro's translate can keep scroll off the compositor.
+			function startScrollParallax() {
+				if (!timeline) return
+				for (const { el, depth } of items) {
+					if (depth >= 1) continue
+					// Match the JS travel over 200vh at half speed with the outer 1.1 scale.
+					el.animate(
+						[
+							{ translate: '0 0' },
+							{ translate: `0 ${110 * (1 - depth)}vh` }
+						],
+						{ timeline, rangeEnd: '200vh', fill: 'both' }
+					)
+				}
+			}
 
 			function playIntro() {
-				start = last = performance.now()
-				requestAnimationFrame(frame)
 				if (reduce) return
-				// if (skipLandingIntro) return
-				for (const { el, depth } of items) {
+				if (!timeline) {
+					addEventListener('mousemove', (e: MouseEvent) => {
+						target.x = e.clientX / innerWidth - 0.5
+						target.y = e.clientY / innerHeight - 0.5
+						wake()
+					})
+					document.addEventListener('mouseleave', () => {
+						target.x = target.y = 0
+						wake()
+					})
+					addEventListener('scroll', wake)
+					addEventListener('resize', wake)
+					wake()
+				}
+
+				for (const { el, depth, scale, phase, motion } of items) {
+					if (motion) {
+						const { drift = 0, sway = 0, period } = motion
+						const dx = drift / scale
+						const duration = period * 1000
+						// Add wind to parallax so it can run without JS frames.
+						el.animate(
+							Array.from({ length: 33 }, (_, i) => {
+								const wave = Math.sin((i / 32) * Math.PI * 2)
+								return {
+									transform: `translateX(calc(${wave * dx}px / var(--field-cover, 1))) rotate(${wave * sway}deg)`
+								}
+							}),
+							{
+								composite: 'add',
+								duration,
+								delay: (-duration * phase) / (Math.PI * 2),
+								iterations: Infinity
+							}
+						)
+					}
+					if (skipLandingIntro) continue
 					// The scene rises with the sheet, without a pause before the reveal.
 					const z = zOf(el)
 					if (z < 5) continue
@@ -331,98 +583,86 @@ const ogImage = new URL('/assets/cover.webp', Astro.site)
 
 			const target = { x: 0, y: 0 }
 			const pos = { x: 0, y: 0 }
-			let start = performance.now()
-			let last = start
+			let pending = false
+			let last = 0
 
-			if (!reduce) {
-				addEventListener('mousemove', (e) => {
-					target.x = e.clientX / innerWidth - 0.5
-					target.y = e.clientY / innerHeight - 0.5
-				})
-
-				document.addEventListener(
-					'mouseleave',
-					() => (target.x = target.y = 0)
-				)
+			function wake() {
+				if (pending) return
+				pending = true
+				last = performance.now()
+				requestAnimationFrame(frame)
 			}
 
 			function frame(now: number) {
-				const dt = (now - last) / 1000
+				const dt = Math.max(0, now - last) / 1000
 				last = now
-
-				const t = (now - start) / 1000
-				const k = 1 - Math.exp(-dt / 0.16)
+				const revealing =
+					document.documentElement.dataset.themeTransition
+				const k = revealing ? 0 : 1 - Math.exp(-dt / 0.16)
 
 				pos.x += (target.x - pos.x) * k
 				pos.y += (target.y - pos.y) * k
-
-				const mobile = mobileLayout.matches
-				for (const {
-					el,
-					depth,
-					phase,
-					drift,
-					sway,
-					edgePinned
-				} of items) {
-					if (reduce) continue
-
-					const pointerDepth = edgePinned && mobile ? 0 : depth
-					let x = -pos.x * 56 * pointerDepth
-					let y =
-						-pos.y * 32 * pointerDepth + scrollY * (1 - depth) * 0.5
-					let r = 0
-					if (drift)
-						x +=
-							Math.sin((t / drift[1]) * Math.PI * 2 + phase) *
-							drift[0]
-					if (sway)
-						r =
-							Math.sin((t / sway[1]) * Math.PI * 2 + phase) *
-							sway[0]
-					const s = 1 + Math.min(depth, 1) * 0.09
-					el.style.transform = `translate3d(${x / s}px, ${y / s}px, 0) rotate(${r}deg)`
+				pending =
+					Math.hypot(target.x - pos.x, target.y - pos.y) > 0.0001
+				if (!pending && !revealing) {
+					pos.x = target.x
+					pos.y = target.y
 				}
 
-				requestAnimationFrame(frame)
+				const edgeMotion = Math.min(
+					1,
+					Math.max(0, (innerWidth - 1024) / 128)
+				)
+				const scroll = scrollY
+				for (const { el, depth, scale, motion } of items) {
+					const pointerDepth = motion?.edgePinned
+						? depth * edgeMotion
+						: depth
+					const x = -pos.x * 56 * pointerDepth
+					const y =
+						-pos.y * 32 * pointerDepth + scroll * (1 - depth) * 0.5
+					el.style.transform = `translate3d(${x / scale}px, ${y / scale}px, 0) scale(var(--field-cover, 1))`
+				}
+
+				if (pending) requestAnimationFrame(frame)
 			}
 
 			const loader =
 				document.querySelector<HTMLElement>('.landing-loader')!
-			// Wait for decoded layers and a minimum hold so the loading screen never flickers.
-			const decoded = [
-				...document.querySelectorAll<HTMLImageElement>(
-					'.landing-stage img'
-				)
-			].map((img) => img.decode().catch(() => {}))
-			await Promise.all([
-				...decoded,
-				new Promise((r) => setTimeout(r, 800))
-			])
-			/*
 			if (skipLandingIntro) {
 				loader.remove()
-				delete document.documentElement.dataset.landingIntroActive
-				playIntro()
+				startScrollParallax()
 			} else {
-			*/
-			loader.addEventListener('animationend', async (e) => {
-				if (e.target !== loader) return
-				/*
-				try {
-					localStorage.setItem(
-						'elysia:landing:lastIntroAt',
-						String(Date.now())
+				// Wait for decoded layers and a minimum hold so the loading screen never flickers.
+				const decoded = [
+					...document.querySelectorAll<HTMLImageElement>(
+						'.landing-stage img'
 					)
-				} catch {}
-				*/
-				loader.remove()
-				await Promise.all(introFinished)
-				delete document.documentElement.dataset.landingIntroActive
-			})
-			loader.classList.add('is-done')
+				]
+					.filter((img) => img.getClientRects().length > 0)
+					.map((img) => img.decode().catch(() => {}))
+				await Promise.all([
+					...decoded,
+					new Promise((r) => setTimeout(r, 800))
+				])
+				loader.addEventListener('animationend', async (e) => {
+					if (e.target !== loader) return
+					/*
+					try {
+						localStorage.setItem(
+							'elysia:landing:lastIntroAt',
+							String(Date.now())
+						)
+					} catch {}
+					*/
+					loader.remove()
+					await Promise.all(introFinished)
+					delete document.documentElement.dataset.landingIntroActive
+					startScrollParallax()
+				})
+				loader.classList.add('is-done')
+			}
 			playIntro()
-			// }
 		</script>
 	</body>
 </html>

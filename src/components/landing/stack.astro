@@ -1,0 +1,368 @@
+---
+import { IconArrowDown, IconSparkle } from '@tabler/icons-react'
+import LogoOutline from './logo-outline.astro'
+import TabOutline from './tab-outline'
+
+const models = [
+	['Drizzle', 'drizzle-orm_light.svg', '/integrations/drizzle/'],
+	['Prisma', 'prisma.svg', '/integrations/prisma/']
+]
+const schemas = [
+	['TypeBox', 'typebox.svg'],
+	['Zod', 'zod@320.webp'],
+	['Valibot', 'valibot.svg'],
+	['ArkType', 'arktype.svg'],
+	['Standard Schema', 'standard-schema.svg']
+]
+const integrations = [
+	['OpenAPI', 'openapi.svg', 'API reference', '/plugins/openapi/'],
+	['Eden', 'eden.svg', 'Typed clients', '/eden/']
+]
+---
+
+<section
+	aria-labelledby="stack"
+	class="mx-auto my-20 max-w-7xl px-4 text-center font-sans text-ink"
+>
+	<header class="grid grid-cols-1 gap-4 text-left lg:grid-cols-3 lg:gap-12">
+		<h2
+			id="stack"
+			class="mt-2.5 mb-0 text-balance font-display text-4xl lg:text-6xl font-normal leading-tight text-ink lg:col-span-2"
+		>
+			<span
+				class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent"
+			>
+				Single Source of truth
+			</span> for your entire stack
+		</h2>
+		<div class="flex flex-col xl:mt-auto">
+			<div class="mb-2 flex items-center gap-2" aria-hidden="true">
+				<IconSparkle
+					strokeWidth={1.5}
+					className="stroke-border-strong rotate-45"
+				/>
+				<div class="w-full max-w-[160px] h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="w-4 h-px bg-border-strong"></div>
+				<div class="w-2 h-px bg-border-strong"></div>
+			</div>
+
+			<p class="m-0 text-pretty text-lg font-normal text-ink-muted">
+				Elysia infer types from your schema from database to server to client like tRPC. Change one thing, everything's wrong get highlighted.
+			</p>
+		</div>
+	</header>
+
+	<div
+		class="flow relative isolate my-6 grid items-center px-2 py-10 md:px-4 lg:px-8 [background:var(--surface-wash-rose)] overflow-hidden"
+	>
+		<div
+			class="absolute -top-16 -left-16 size-32 bg-radial from-base to-75% to-transparent rounded-full pointer-events-none"
+		>
+		</div>
+		<div
+			class="absolute -top-16 -right-16 size-32 bg-radial from-base to-75% to-transparent rounded-full pointer-events-none"
+		>
+		</div>
+		<div
+			class="absolute -bottom-16 -right-16 size-32 bg-radial from-base to-75% to-transparent rounded-full pointer-events-none"
+		>
+		</div>
+
+		<TabOutline />
+		<div class="nodes models" aria-label="Database models" role="group">
+			{
+				models.map(([name, logo, href]) => (
+					<a {href} class="node focus-ring">
+						<span class="tile size-14 shrink-0 bg-base">
+							<img
+								src={`/landing/stack/${logo}`}
+								alt=""
+								width="56"
+								height="56"
+							/>
+						</span>
+						{name}
+					</a>
+				))
+			}
+		</div>
+		<div class="connector" aria-hidden="true">
+			<svg viewBox="0 0 120 500" height="500" preserveAspectRatio="none">
+				<defs>
+					<marker
+						id="stack-arrow"
+						markerWidth="8"
+						markerHeight="10"
+						refX="6"
+						refY="5"
+						orient="auto"
+						markerUnits="userSpaceOnUse"
+					>
+						<path d="M1 1 6 5 1 9"></path>
+					</marker>
+				</defs>
+				<path d="M2 200 C60 200 60 50 114 50"></path>
+				<path d="M2 200 C60 200 60 150 114 150"></path>
+				<path d="M2 200 C60 200 60 250 114 250"></path>
+				<path d="M2 300 C60 300 60 250 114 250"></path>
+				<path d="M2 300 C60 300 60 350 114 350"></path>
+				<path d="M2 300 C60 300 60 450 114 450"></path>
+			</svg>
+			<IconArrowDown size={22} strokeWidth={1.4} />
+		</div>
+		<div class="nodes schemas" role="group" aria-label="Route schemas">
+			{
+				schemas.map(([name, logo]) => (
+					<div class="node">
+						<span class="tile size-14 shrink-0 bg-base">
+							<img
+								src={`/landing/stack/${logo}`}
+								alt=""
+								width="56"
+								height="56"
+							/>
+						</span>
+						<span>
+							{name}
+							{name === 'Standard Schema' && (
+								<span class="sr-only"> interface</span>
+							)}
+						</span>
+					</div>
+				))
+			}
+		</div>
+		<div class="connector" aria-hidden="true">
+			<svg viewBox="0 0 120 500" height="500" preserveAspectRatio="none">
+				<path
+					d="M2 50 C76 50 44 250 114 250 M2 150 C76 150 44 250 114 250 M2 350 C76 350 44 250 114 250 M2 450 C76 450 44 250 114 250 M2 250 H114"
+				></path>
+			</svg>
+			<IconArrowDown size={22} strokeWidth={1.4} />
+		</div>
+		<a
+			href="/essential/validation/"
+			class="hub focus-ring relative mx-auto mt-9 flex flex-col items-center rounded-full font-semibold md:mt-0"
+		>
+			<span
+				class="relative grid size-34 place-items-center rounded-full bg-base"
+			>
+				<LogoOutline />
+				<img
+					src="/assets/elysia.svg"
+					alt="Elysia"
+					width="100"
+					height="100"
+				/>
+			</span>
+			<span class="mt-4 md:absolute md:top-full">Validation</span>
+		</a>
+		<div class="connector" aria-hidden="true">
+			<svg viewBox="0 0 120 200" height="200" preserveAspectRatio="none">
+				<path d="M2 100 C76 100 44 50 114 50"></path>
+				<path d="M2 100 C76 100 44 150 114 150"></path>
+			</svg>
+			<IconArrowDown size={22} strokeWidth={1.4} />
+		</div>
+		<div class="nodes outputs">
+			{
+				integrations.map(([name, logo, description, href]) => (
+					<a {href} class="node focus-ring">
+						<span class="tile size-14 shrink-0 bg-base">
+							<img
+								src={`/landing/stack/${logo}`}
+								alt=""
+								width="56"
+								height="56"
+							/>
+						</span>
+						<span>
+							{name}
+							<span class="block text-sm font-medium text-ink-soft">
+								{description}
+							</span>
+							{name === 'Eden' && (
+								<span class="mt-1 flex gap-2">
+									<img
+										src="/landing/stack/react_light.svg"
+										width="18"
+										height="18"
+										alt="React"
+									/>
+									<img
+										src="/landing/stack/vue.svg"
+										width="18"
+										height="18"
+										alt="Vue"
+									/>
+									<img
+										src="/landing/runtime/svelte.svg"
+										width="18"
+										height="18"
+										alt="Svelte"
+									/>
+								</span>
+							)}
+						</span>
+					</a>
+				))
+			}
+		</div>
+	</div>
+	<p class="mx-auto my-0 max-w-5xl text-balance text-ink-muted">
+		Case: Mark <code class="font-mono text-primary-ink">email</code> as required
+		in your route schema. Elysia rejects requests without it, the OpenAPI plugin
+		marks it as required, and Eden catches missing fields as you type. Change
+		it and then everything warn before you ship it to production, the entire
+		stack.
+	</p>
+</section>
+
+<style>
+	.flow {
+		grid-template-columns:
+			repeat(2, min(10vw, 7rem) minmax(0, 1fr))
+			11rem minmax(0, 1fr) 13rem;
+	}
+
+	.flow::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: radial-gradient(
+				var(--color-border-strong) 1px,
+				transparent 1.2px
+			)
+			center / 18px 18px;
+		mask-image: radial-gradient(
+			ellipse closest-side,
+			black 65%,
+			transparent
+		);
+	}
+
+	.nodes {
+		display: grid;
+		grid-auto-rows: 100px;
+		place-items: center;
+	}
+
+	.node {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.375rem;
+		font-size: 0.9375rem;
+		font-weight: 700;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	a:hover {
+		color: var(--color-primary-ink);
+	}
+
+	.tile {
+		border: 1px solid var(--color-border-strong);
+		border-radius: 1.125rem 0.25rem;
+		outline: 1px solid var(--color-border);
+		outline-offset: -4px;
+	}
+
+	.tile img {
+		width: 100%;
+		height: 100%;
+		padding: 0.75rem;
+		object-fit: contain;
+	}
+
+	a:is(:hover, :focus-visible) > .tile {
+		border-color: var(--color-primary-line);
+	}
+
+	.models img[src*='drizzle'] {
+		padding: 0;
+	}
+	.outputs {
+		justify-items: start;
+	}
+	.outputs .node {
+		flex-direction: row;
+		text-align: left;
+		gap: 0.875rem;
+	}
+
+	.hub:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 6px;
+	}
+
+	.connector {
+		color: var(--border-strong, var(--color-border-strong));
+	}
+
+	.connector svg {
+		display: block;
+		width: 100%;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+	}
+
+	.connector svg > path {
+		marker-end: url(#stack-arrow);
+		vector-effect: non-scaling-stroke;
+	}
+
+	.connector :global(.tabler-icon) {
+		display: none;
+	}
+
+	:global([data-theme='dark']) .models img,
+	:global([data-theme='dark'])
+		.tile
+		img:is([src$='/typebox.svg'], [src$='/eden.svg']) {
+		filter: invert(1);
+	}
+
+	@media (width < 48rem) {
+		.flow {
+			grid-template-columns: 1fr;
+			gap: 1.25rem;
+		}
+
+		.models {
+			grid-auto-flow: column;
+			justify-content: center;
+			gap: 1.5rem;
+		}
+		.schemas {
+			display: flex;
+			justify-content: center;
+			align-items: start;
+			flex-wrap: wrap;
+			gap: 1rem;
+			max-width: 19rem;
+			justify-self: center;
+		}
+		.schemas .node {
+			flex: 0 0 5rem;
+		}
+		.outputs {
+			justify-self: center;
+			grid-auto-rows: 5rem;
+		}
+		.connector svg {
+			display: none;
+		}
+		.connector :global(.tabler-icon) {
+			display: inline-block;
+		}
+	}
+</style>

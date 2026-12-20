@@ -2,6 +2,11 @@
 import '../styles/global.css'
 import '../styles/blog.css'
 import BlogPageTransition from '../components/blog/page-transition.astro'
+import { HangingStars } from '../components/hanging-stars'
+import ThemeInit from '../components/theme-init.astro'
+import NavActions from '../components/nav-actions.astro'
+import Footer from '../components/footer.astro'
+import { generatedOgSize } from '../lib/og'
 import { blogPageTitle } from '../lib/page-meta'
 
 interface Props {
@@ -30,7 +35,8 @@ const fullTitle = blogPageTitle(title)
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<ThemeInit />
 		{
 			transitionCoverId && (
 				<link
@@ -51,9 +57,18 @@ const fullTitle = blogPageTitle(title)
 					<meta property="og:image" content={image} />
 					{generatedImage && (
 						<>
-							<meta property="og:image:width" content="1200" />
-							<meta property="og:image:height" content="630" />
-							<meta property="og:image:type" content="image/jpeg" />
+							<meta
+								property="og:image:width"
+								content={String(generatedOgSize.width)}
+							/>
+							<meta
+								property="og:image:height"
+								content={String(generatedOgSize.height)}
+							/>
+							<meta
+								property="og:image:type"
+								content="image/jpeg"
+							/>
 						</>
 					)}
 					{imageAlt && (
@@ -72,50 +87,39 @@ const fullTitle = blogPageTitle(title)
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Alice&family=Nunito:ital,wght@0,400..800;1,400..700&family=JetBrains+Mono:ital,wght@0,400..600;1,400&display=swap"
 		/>
-		{/* Inlined to avoid a flash: the theme is read before first paint */}
-		<script is:inline>
-			;(() => {
-				let stored
-				try {
-					stored = localStorage.getItem('starlight-theme')
-				} catch {
-					// The system theme works without storage.
-				}
-				const theme =
-					stored ||
-					(window.matchMedia('(prefers-color-scheme: light)').matches
-						? 'light'
-						: 'dark')
-				document.documentElement.dataset.theme =
-					theme === 'light' ? 'light' : 'dark'
-			})()
-		</script>
 		<BlogPageTransition />
 	</head>
-	<body data-blog class="spica-surface min-h-dvh bg-base font-sans text-ink">
+	<body
+		data-blog
+		class="spica-surface isolate min-h-dvh bg-base font-sans text-ink"
+	>
 		<a
 			href="#main"
 			class="sr-only fixed left-3 top-3 z-50 rounded-xl bg-surface px-3 py-2 text-ink focus:not-sr-only focus:fixed focus-ring"
 			>Skip to content</a
 		>
+		<div class="relative mx-auto h-0 max-w-[70.5rem] print:hidden">
+			<HangingStars composition="page" />
+		</div>
 		<header class="pointer-events-none z-45 md:sticky md:top-0">
 			<div
-				class="mx-auto flex min-h-[3.25rem] w-[calc(100%-2rem)] max-w-[72rem] flex-wrap items-center justify-between gap-2 leading-[1.6] md:w-[calc(100%-3rem)] md:flex-nowrap md:gap-4"
+				class="mx-auto flex min-h-[3.25rem] w-full flex-wrap items-center justify-between gap-2 leading-[1.6] md:flex-nowrap md:gap-4 px-2 pr-1"
 			>
 				<a
 					href="/"
-					class="blog-link page-nav-surface pointer-events-auto flex items-center gap-2 rounded-xl bg-glass px-2 py-1 text-ink no-underline [backdrop-filter:var(--glass-blur-small)] focus-ring md:px-3"
+					class="blog-link page-nav-surface pointer-events-auto flex items-center gap-1.5 rounded-xl bg-glass px-2 text-ink no-underline [backdrop-filter:var(--glass-blur-small)] focus-ring"
 				>
 					<img
 						src="/assets/elysia.svg"
 						alt=""
-						width="26"
-						height="26"
 						loading="lazy"
-						class="block"
+						class="block size-6.5"
 					/>
-					<span class="text-lg font-bold leading-[1.6]">ElysiaJS</span
+					<span
+						class="text-lg font-bold max-[360px]:sr-only"
 					>
+						ElysiaJS
+					</span>
 				</a>
 				<nav
 					aria-label="Main navigation"
@@ -124,22 +128,29 @@ const fullTitle = blogPageTitle(title)
 					<a
 						href="/at-glance/"
 						class="blog-link rounded-lg text-ink-soft no-underline focus-ring"
-						>Docs</a
 					>
+						Docs
+					</a>
 					<a
 						href="/blog/"
 						aria-current="true"
 						class="blog-link rounded-lg text-primary-ink no-underline focus-ring"
-						>Blog</a
 					>
+						Blog
+					</a>
 					<a
 						href="/illust/"
 						class="blog-link rounded-lg text-ink-soft no-underline focus-ring"
-						>Illust</a
 					>
+						Illust
+					</a>
+					<NavActions />
 				</nav>
 			</div>
 		</header>
-		<main id="main"><slot /></main>
+		<main id="main">
+			<slot />
+		</main>
+		<Footer />
 	</body>
 </html>

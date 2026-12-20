@@ -1,0 +1,176 @@
+---
+import { Code } from '@astrojs/starlight/components'
+import CodePlayground from '../playground/code.astro'
+import SyntaxTabs from './syntax-tabs'
+import { IconSparkle } from '@tabler/icons-react'
+
+const routing = `import { Elysia } from 'elysia'
+
+new Elysia()
+    .get('/', 'Hello Elysia')
+    .get('/:id', ({ params: { id } }) => id)
+    .get('/stat', ({ status }) => status(418, 'Teapot'))
+    .get('/cookie', ({ cookie: { visit } }) => {
+        return visit.value = Date.now()
+    })`
+
+const validation = `import { Elysia, t } from 'elysia'
+
+new Elysia()
+    .post('/', {
+        body: t.Object({
+            id: t.Number(),
+            name: t.Optional(t.String())
+        })
+    }, ({ body: { name } }) => name)`
+
+const hooks = `import { Elysia } from 'elysia'
+
+new Elysia()
+    .get('/public', 'Public route')
+    .onBeforeHandle(({ cookie: { session }, status }) => {
+        if (!session.value) return status(401)
+    })
+    .get('/private/', 'Private route 1')
+    .patch('/private', 'Private route 2')`
+
+const plugins = `import { Elysia } from 'elysia'
+
+const greeting = new Elysia({ prefix: '/hello' })
+    .get('/', 'from plugin')
+    .get('/:name', ({ params: { name } }) => name)
+
+new Elysia()
+    .use(greeting)
+    .get('/', 'Hello Elysia')`
+
+const batteryIncludes = `new Elysia()
+    .macro({
+        auth: {
+            derive: ({ cookie: { session }, status }) => session.value
+                ? { session: session.value }
+                : status(401)
+        }
+    })
+    .get('/', { auth: true }, ({ session }) => session)`
+
+const panels = {
+	routing: {
+		code: routing,
+		examples: [
+			{ method: 'GET', displayPath: '/', response: 'Hello Elysia' },
+			{ method: 'GET', displayPath: '/42', response: '42' },
+			{ method: 'GET', displayPath: '/stat', response: 'Teapot' },
+			{
+				method: 'GET',
+				displayPath: '/cookie',
+				response: '1797189088862'
+			}
+		]
+	},
+	validation: {
+		code: validation,
+		examples: [
+			{
+				method: 'POST',
+				displayPath: '/ · {"id":1,"name":"Elysia"}',
+				response: 'Elysia'
+			},
+			{
+				method: 'POST',
+				displayPath: '/ · {"id":"oops"}',
+				response: `{
+  "type": "validation",
+  "code": "validation",
+  "title": "Validation Error",
+  "status": 422,
+  "detail": "must be number",
+  "on": "body",
+  "property": "/id",
+  "found": { "id": "oops" },
+  "expected": { "id": 0 },
+  "errors": [{
+    "keyword": "type",
+    "schemaPath": "#/properties/id",
+    "instancePath": "/id",
+    "params": { "type": "number" },
+    "message": "must be number"
+  }]
+}`
+			}
+		]
+	},
+	hooks: {
+		code: hooks,
+		examples: [
+			{ method: 'GET', displayPath: '/public', response: 'Public route' },
+			{ method: 'GET', displayPath: '/private/', response: 'Unauthorized' },
+			{
+				method: 'GET',
+				displayPath: '/private/ · Cookie: session=demo',
+				response: 'Private route 1'
+			},
+			{
+				method: 'PATCH',
+				displayPath: '/private · Cookie: session=demo',
+				response: 'Private route 2'
+			}
+		]
+	},
+	plugins: {
+		code: plugins,
+		examples: [
+			{ method: 'GET', displayPath: '/hello/', response: 'from plugin' },
+			{ method: 'GET', displayPath: '/hello/elysia', response: 'elysia' },
+			{ method: 'GET', displayPath: '/', response: 'Hello Elysia' }
+		]
+	},
+	makeItYours: {
+		code: batteryIncludes,
+		examples: [
+			{
+				method: 'GET',
+				displayPath: '/ · Cookie: session=demo',
+				response: 'demo'
+			},
+			{
+				method: 'GET',
+				displayPath: '/',
+				response: `Unauthorized`
+			}
+		]
+	}
+}
+---
+
+<section class="flex flex-col max-w-7xl w-full mx-auto px-4 2xl:px-0 font-sans">
+	<h2 class="text-center font-display text-4xl xl:text-6xl text-ink mt-6 mb-4">Syntax you already know</h2>
+	<p class="text-ink-muted text-xl text-center my-0">If you know JavaScript, you already know more than half of Elysia.</p>
+
+	<div class="relative mt-8 mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-10 pl-10">
+		<div class="absolute flex flex-col items-center gap-2">
+			<IconSparkle className="stroke-border-strong" strokeWidth={1.5} size={18} />
+			<div class="w-px h-48 bg-border-strong" />
+			<div class="w-px h-6 bg-border-strong" />
+			<div class="w-px h-3 bg-border-strong" />
+			<div class="w-px h-3 bg-border-strong" />
+			<div class="w-px h-3 bg-border-strong" />
+		</div>
+		<SyntaxTabs client:visible />
+		<div class="min-w-0 [--ec-codeFontSize:0.875rem] sm:[--ec-codeFontSize:1rem] -ml-8 lg:ml-0" data-theme="light">
+			{Object.entries(panels).map(([value, { code, examples }]) => (
+				<div
+					role="tabpanel"
+					id={`syntax-panel-${value}`}
+					aria-labelledby={`syntax-tab-${value}`}
+					hidden={value !== 'routing'}
+					tabindex="0"
+				>
+					<CodePlayground examples={examples}>
+						<Code code={code} lang="ts" />
+					</CodePlayground>
+				</div>
+			))}
+		</div>
+	</div>
+</section>

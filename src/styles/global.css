@@ -10,6 +10,10 @@
 @source not "../spica";
 @source not "../../.claude";
 
+* {
+	box-sizing: border-box;
+}
+
 html {
 	scroll-behavior: smooth;
 	scrollbar-width: thin;
@@ -45,7 +49,6 @@ body:has(.docs-assistant:modal) {
 
 .site-nav {
 	gap: 1.5rem;
-	padding-inline: 0.75rem;
 	font-family: var(--font-sans);
 	font-size: 0.9375rem;
 }
@@ -53,7 +56,6 @@ body:has(.docs-assistant:modal) {
 @media (width < 48rem) {
 	.site-nav {
 		gap: 0.5rem;
-		padding-inline: 0.5rem;
 		font-size: 0.875rem;
 	}
 }
@@ -65,6 +67,7 @@ h3 {
 }
 
 @custom-variant light (&:where(html[data-theme='light'], html[data-theme='light'] *));
+@custom-variant dark (&:where(html[data-theme='dark'], html[data-theme='dark'] *));
 
 /* A docked assistant would cover the code pane, which bleeds to the viewport edge */
 @custom-variant doc-enhanced {
@@ -413,7 +416,7 @@ a.spica-card[href]:active {
 	@apply max-w-2xl mx-auto w-full;
 }
 
-/* Hanging stars sway from their anchors and twinkle: on docs pages, and in the panel only while it's open */
+/* Hanging stars sway and twinkle on docs and blog pages and while the assistant panel is open */
 @keyframes hanging-sway {
 	from {
 		rotate: -1.5deg;
@@ -424,11 +427,11 @@ a.spica-card[href]:active {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	:is(.main-frame, .docs-assistant[open]) .hanging-string {
+	:is(.main-frame, [data-blog], .docs-assistant[open]) .hanging-string {
 		animation: hanging-sway 8s ease-in-out infinite alternate;
 	}
 
-	:is(.main-frame, .docs-assistant[open]) .hanging-twinkle {
+	:is(.main-frame, [data-blog], .docs-assistant[open]) .hanging-twinkle {
 		animation: var(--animate-spica-twinkle);
 	}
 }
@@ -509,6 +512,18 @@ starlight-theme-select select {
 
 .docs-floating[data-sidebar-expanded] {
 	border-radius: 1.5rem;
+}
+
+@media (scripting: enabled) and (width < 80rem) {
+	.docs-page > .docs-sidebar-pane {
+		display: none;
+	}
+}
+
+@media (scripting: enabled) and (width < 64rem) {
+	.docs-page .desktop-outline {
+		display: none;
+	}
 }
 
 @media (width < 80rem) {

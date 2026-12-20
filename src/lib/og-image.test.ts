@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import sharp from 'sharp'
 import { renderOgImage } from './og-image'
 
-test('renders page copy as a 1200x630 JPEG', async () => {
+test('renders page copy as a 2240x1176 JPEG', async () => {
 	const base = await renderOgImage(
 		'At a glance',
 		"Meet Elysia's routing, validation, OpenAPI, and end-to-end TypeScript support."
@@ -18,8 +18,8 @@ test('renders page copy as a 1200x630 JPEG', async () => {
 	const metadata = await sharp(base).metadata()
 
 	expect(metadata.format).toBe('jpeg')
-	expect(metadata.width).toBe(1200)
-	expect(metadata.height).toBe(630)
+	expect(metadata.width).toBe(2240)
+	expect(metadata.height).toBe(1176)
 	expect(base.equals(changedDescription)).toBe(false)
 	expect(base.equals(changedTitle)).toBe(false)
 })

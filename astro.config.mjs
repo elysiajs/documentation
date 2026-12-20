@@ -56,7 +56,7 @@ export default defineConfig({
 	markdown: { rehypePlugins: [spicaTables, lazyBlogImages] },
 	integrations: [
 		starlight({
-			title: 'Elysia Interactive',
+			title: 'Elysia',
 			locales,
 			lastUpdated: true,
 			editLink: {
@@ -113,6 +113,13 @@ export default defineConfig({
 			customCss: ['./src/styles/global.css'],
 			routeMiddleware: './src/route-middleware.ts',
 			head: [
+				{
+					tag: 'meta',
+					attrs: {
+						name: 'viewport',
+						content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content'
+					}
+				},
 				{
 					tag: 'meta',
 					attrs: { name: 'color-scheme', content: 'light dark' }

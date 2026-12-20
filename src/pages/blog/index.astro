@@ -5,7 +5,6 @@ import { IconArrowRight } from '@tabler/icons-react'
 
 import Blog from '../../layouts/blog.astro'
 import Ripple from '../../components/ui/ripple.astro'
-import Footer from '../../components/footer.astro'
 import { ogImagePath } from '../../lib/og'
 import { blogIndexMeta, blogPageTitle } from '../../lib/page-meta'
 
@@ -100,7 +99,7 @@ const ogImage = new URL(ogImagePath('blog'), Astro.site).href
 					layout="constrained"
 					width={32}
 					loading="lazy"
-					class="absolute top-0 left-0 w-full h-full object-cover blur-2xl scale-110 contrast-125 saturate-125 opacity-30"
+					class="absolute top-0 left-0 w-full h-full object-cover blur-2xl scale-110 contrast-125 saturate-125 dark:brightness-35"
 				/>
 				<Image
 					data-blog-cover
@@ -233,5 +232,3 @@ const ogImage = new URL(ogImagePath('blog'), Astro.site).href
 		</section>
 	</div>
 </Blog>
-
-<Footer />

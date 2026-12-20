@@ -1,5 +1,4 @@
 import * as monaco from 'monaco-editor';
-import { dependencies } from '../../../package.json';
 // Monaco 0.56 exports these paths to esm/vs/editor and esm/vs/language/typescript.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker?worker';
@@ -16,21 +15,15 @@ self.MonacoEnvironment = {
 };
 
 class Resolver extends UnpkgSourceResolver {
+	override async resolvePackageJson(packageName: string, version: string | undefined, subPath: string | undefined) {
+		if (packageName === 'elysia') return;
+		return super.resolvePackageJson(packageName, version, subPath);
+	}
+
 	override async resolveSourceFile(packageName: string, version: string | undefined, path: string): Promise<string | undefined> {
 		const cached = monaco.editor.getModel(monaco.Uri.parse(`file:///node_modules/${packageName}/${path}`))?.getValue();
 		if (cached) return cached;
 		if (packageName === 'bun') return super.resolveSourceFile('@types/bun', version, 'index.d.ts');
-		if (packageName === 'elysia') {
-			switch (path) {
-				case '..d.ts':
-				case 'dist.d.ts': path = 'dist/index.d.ts'; break;
-				case 'adapter.d.ts':
-				case 'dist/adapter.d.ts': path = 'dist/adapter/index.d.ts'; break;
-				case 'type.d.ts': path = 'dist/type/exports.d.ts'; break;
-				case 'package.json': break;
-				default: if (!path.startsWith('dist/')) path = `dist/${path}`;
-			}
-		}
 		if (packageName === 'fs') return super.resolveSourceFile('@types/node', '24.5.2', 'files/fs.d.ts');
 		if (packageName === 'zod' && ['..d.ts', 'dist.d.ts', 'index.d.cts.d.ts'].includes(path)) path = 'index.d.ts';
 		return super.resolveSourceFile(packageName, version, path);
@@ -66,6 +59,13 @@ export function prepare() {
 			}),
 		});
 		shikiToMonaco(highlighter, monaco);
+		// Resolve the starter import before Monaco's first diagnostics run.
+		const elysia = import.meta.glob<string>('/node_modules/elysia/{package.json,dist/**/*.d.ts}', {
+			query: '?raw', import: 'default', eager: true,
+		});
+		monaco.typescript.typescriptDefaults.setExtraLibs(
+			Object.entries(elysia).map(([path, content]) => ({ filePath: `file://${path}`, content }))
+		);
 		monaco.typescript.typescriptDefaults.setCompilerOptions({
 			strict: true,
 			target: monaco.typescript.ScriptTarget.ESNext,
@@ -139,7 +139,7 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 		sourceCache: new LocalStorageCache(),
 		sourceResolver: new Resolver(),
 		fileRootPath: 'file:///',
-		versions: { elysia: dependencies.elysia, typebox: '1.3.30', '@elysia/eden': '2.0.0-beta.6', '@elysia/openapi': '2.0.0-beta.4' },
+		versions: { typebox: '1.3.30', '@elysia/eden': '2.0.0-beta.6', '@elysia/openapi': '2.0.0-beta.4' },
 		preloadPackages: true,
 		onUpdate() {
 			if (disposed || resolvedPackage) return;

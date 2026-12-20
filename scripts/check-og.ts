@@ -4,6 +4,8 @@ import { fromHtml } from 'hast-util-from-html'
 import { selectAll } from 'hast-util-select'
 import sharp from 'sharp'
 import { siteUrl } from '../site.config.mjs'
+import { stripLocale } from '../src/lib/locales.mjs'
+import { generatedOgSize } from '../src/lib/og'
 
 const dist = new URL('../dist/', import.meta.url)
 const files = await readdir(dist, { recursive: true })
@@ -36,7 +38,6 @@ for (const page of pages) {
 	contentPages++
 	const id =
 		page === 'index.html' ? 'index' : page.replace(/\/index\.html$/, '')
-	const generated = `og/${id}.jpg`
 	for (const key of [
 		'og:title',
 		'og:description',
@@ -78,6 +79,10 @@ for (const page of pages) {
 			(cover.width || 0) > 0 && (cover.height || 0) > 0,
 			`${page}: authored cover must be a readable image.`
 		)
+		assert.equal(cover.format, 'webp', page)
+		assert.deepEqual(meta('og:image:width'), [String(cover.width)], page)
+		assert.deepEqual(meta('og:image:height'), [String(cover.height)], page)
+		assert.deepEqual(meta('og:image:type'), ['image/webp'], page)
 		continue
 	}
 	if (isBlogArticle) {
@@ -144,6 +149,10 @@ for (const page of pages) {
 		continue
 	}
 
+	const imageId = selectAll('[data-untranslated-notice]', tree).length
+		? stripLocale(id)
+		: id
+	const generated = `og/${imageId}.jpg`
 	assert.equal(
 		imageUrl.pathname,
 		`/${generated}`,
@@ -154,17 +163,17 @@ for (const page of pages) {
 		await readFile(new URL(generated, dist))
 	).metadata()
 	assert.equal(image.format, 'jpeg', generated)
-	assert.equal(image.width, 1200, generated)
-	assert.equal(image.height, 630, generated)
+	assert.equal(image.width, generatedOgSize.width, generated)
+	assert.equal(image.height, generatedOgSize.height, generated)
 	assert.equal(
 		imageUrl.href,
 		new URL(generated, site).href,
 		`${page}: use the configured production site.`
 	)
 	assert.equal(meta('twitter:image')[0], imageUrl.href, page)
-	assert.equal(meta('og:image:width')[0], '1200', page)
-	assert.equal(meta('og:image:height')[0], '630', page)
-	assert.equal(meta('og:image:type')[0], 'image/jpeg', page)
+	assert.deepEqual(meta('og:image:width'), [String(image.width)], page)
+	assert.deepEqual(meta('og:image:height'), [String(image.height)], page)
+	assert.deepEqual(meta('og:image:type'), ['image/jpeg'], page)
 	assert.equal(meta('og:image:alt')[0], meta('og:title')[0], page)
 	assert.equal(meta('twitter:image:alt')[0], meta('og:title')[0], page)
 }
@@ -177,5 +186,5 @@ assert.deepEqual(
 	'Generated image files must exactly match the pages that advertise generated cards.'
 )
 console.log(
-	`Verified OG images across ${contentPages} published pages, including ${expectedGeneratedImages.size} generated 1200×630 JPEG cards and ${authoredBlogImages} authored blog covers.`
+	`Verified OG images across ${contentPages} published pages, including ${expectedGeneratedImages.size} generated ${generatedOgSize.width}×${generatedOgSize.height} JPEG cards and ${authoredBlogImages} authored blog covers.`
 )

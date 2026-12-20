@@ -1,0 +1,315 @@
+---
+import { IconSparkle } from '@tabler/icons-react'
+import { HangingStars } from '../hanging-stars'
+import LogoOutline from './logo-outline.astro'
+
+const guides = [
+	['Bun', 'bun', '/quick-start/#bun'],
+	['Node.js', 'nodejs', '/integrations/node/'],
+	['Deno', 'deno-light', '/integrations/deno/'],
+	[
+		'Cloudflare',
+		'cloudflare-workers',
+		'/integrations/cloudflare-worker/',
+		'Workers'
+	],
+	[
+		'Fastly',
+		'fastly',
+		'https://www.fastly.com/documentation/guides/compute/developer-guides/javascript/',
+		'Compute'
+	],
+	[
+		'Supabase',
+		'supabase-icon',
+		'https://supabase.com/docs/guides/functions',
+		'Edge Functions'
+	],
+	[
+		'GCP',
+		'google-cloud-run',
+		'https://docs.cloud.google.com/run/docs/migrate/a-web-service',
+		'Cloud Run'
+	],
+	['Vercel', 'vercel-light', '/integrations/vercel/'],
+	['Netlify', 'netlify', '/integrations/netlify/'],
+	['Next.js', 'next-dark', '/integrations/nextjs/', 'API routes'],
+	['Nuxt', 'nuxt', '/integrations/nuxt/', 'API routes'],
+	['SvelteKit', 'svelte', '/integrations/sveltekit/', 'API routes'],
+	[
+		'TanStack Start',
+		'tanstack',
+		'/integrations/tanstack-start/',
+		'API routes'
+	],
+	['Expo', 'expo-light', '/integrations/expo/', 'API routes']
+]
+
+// Space the two sides evenly from top to bottom on narrow screens.
+const half = guides.length / 2
+function portraitAngle(index: number) {
+	const row = index < half ? index : guides.length - 1 - index
+	return Math.acos(1 - (2 * row + 1) / half) * (index < half ? 1 : -1)
+}
+---
+
+<section
+	aria-labelledby="runtimes"
+	class="mx-auto my-20 max-w-7xl px-4 text-center font-sans text-ink"
+>
+	<header class="relative isolate">
+		<HangingStars composition="runtimes" />
+		<h2
+			id="runtimes"
+			class="mt-2.5 mb-0 flex items-center justify-center gap-4 font-display text-4xl lg:text-6xl font-normal leading-tight text-ink"
+		>
+			<IconSparkle
+				aria-hidden="true"
+				size={20}
+				strokeWidth={1.5}
+				className="hidden stroke-border-strong sm:block"
+			/>
+			<span>
+				Run <span class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent">everywhere</span>
+			</span>
+			<IconSparkle
+				aria-hidden="true"
+				size={20}
+				strokeWidth={1.5}
+				className="hidden stroke-border-strong sm:block"
+			/>
+		</h2>
+		<p class="mx-auto mt-3 mb-0 max-w-2xl text-balance text-lg font-normal text-ink-muted">
+			Similar to Hono. Elysia uses the Web Standard Request/Response.
+			Your server works on any runtime without changes not just Bun.
+		</p>
+	</header>
+
+	<nav
+		class="orbit relative isolate my-6"
+		aria-label="Runtime and integration guides"
+		translate="no"
+	>
+		<div class="planet" aria-hidden="true">
+			<svg
+				class="planet-ring"
+				viewBox="-250 -150 500 300"
+				fill="none"
+				stroke="currentColor"
+			>
+				<path
+					d="M-222 0 A222 40 0 0 1 222 0"
+					transform="rotate(-20)"
+					vector-effect="non-scaling-stroke"
+				/>
+				<circle r="98" fill="var(--color-base)" stroke="none"></circle>
+				<image href="/assets/elysia.svg" x="-71" y="-71" width="142" height="142" />
+				<path
+					d="M-222 0 A222 40 0 0 0 222 0"
+					transform="rotate(-20)"
+					vector-effect="non-scaling-stroke"
+					stroke="color-mix(in oklab, currentColor, var(--color-harmony-center) 65%)"
+				/>
+				<path
+					id="orbit-spark"
+					d="M0 -12 Q1 -1 10 0 Q1 1 0 12 Q-1 1 -10 0 Q-1 -1 0 -12"
+					transform="translate(-184 44)"
+					fill="var(--color-base)"></path>
+				<use href="#orbit-spark" x="368" y="-88"></use>
+			</svg>
+			<LogoOutline />
+		</div>
+		<div class="track">
+			{
+				guides.map(([name, logo, href, detail], index) => (
+					<a
+						class="focus-ring"
+						href={href}
+						style={{
+							'--landscape': `${(index + 0.5) / guides.length}turn`,
+							'--portrait': `${portraitAngle(index)}rad`
+						}}
+					>
+						<span class="guide-logo">
+							<svg aria-hidden="true" viewBox="0 0 56 56" fill="currentColor">
+								<path
+									class="hex-fill"
+									d="M5 35.75 V20.25 Q5 14.75 9.76 12 L23.24 4.25 Q28 1.5 32.76 4.25 L46.24 12 Q51 14.75 51 20.25 V35.75 Q51 41.25 46.24 44 L32.76 51.75 Q28 54.5 23.24 51.75 L9.76 44 Q5 41.25 5 35.75 Z"
+								/>
+								<path
+									d="M5 41.25 V20.25 Q5 14.75 9.76 12 L23.24 4.25 Q28 1.5 32.76 4.25 L44 10.7 M51 14.75 V35.75 Q51 41.25 46.24 44 L32.76 51.75 Q28 54.5 23.24 51.75 L12 45.3"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1"
+									vector-effect="non-scaling-stroke"
+									stroke-linecap="round"
+								/>
+								<circle cx="51" cy="14.75" r="2.6" />
+								<circle cx="5" cy="41.25" r="2.6" />
+							</svg>
+							<img
+								src={`/landing/runtime/${logo}.svg`}
+								width="28"
+								height="28"
+								loading="lazy"
+								alt=""
+							/>
+						</span>
+						<span class="bg-base">
+							{name}
+							{detail && <small class="block">{detail}</small>}
+						</span>
+					</a>
+				))
+			}
+		</div>
+	</nav>
+</section>
+
+<style>
+	.orbit {
+		--size: clamp(3rem, 5vw, 3.5rem);
+		--tilt: -6deg;
+		height: 42rem;
+	}
+
+	.orbit::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: radial-gradient(
+				var(--color-border-strong) 1px,
+				transparent 1.2px
+			)
+			center / 18px 18px;
+		mask-image: radial-gradient(
+			ellipse closest-side,
+			black 65%,
+			transparent
+		);
+	}
+
+	.track {
+		position: absolute;
+		inset: 10% 7% 16%;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 50%;
+		transform: skewY(var(--tilt));
+	}
+
+	.planet {
+		position: absolute;
+		left: 50%;
+		top: 47%;
+		translate: -50% -50%;
+		width: clamp(8rem, 18vw, 13rem);
+		aspect-ratio: 1;
+		display: grid;
+		place-items: center;
+		color: var(--color-border-strong);
+	}
+
+	.planet-ring {
+		position: absolute;
+		width: 250%;
+	}
+
+	a {
+		--angle: var(--landscape);
+		position: absolute;
+		left: calc(50% + 50% * sin(var(--angle)));
+		top: calc(50% - 50% * cos(var(--angle)));
+		translate: -50% calc(var(--size) / -2);
+		transform: skewY(calc(-1 * var(--tilt)));
+		display: grid;
+		justify-items: center;
+		width: max-content;
+		border-radius: 0.75rem;
+		text-decoration: none;
+		color: var(--color-ink);
+		font-size: 0.9375rem;
+		line-height: 1.25;
+		font-weight: 700;
+	}
+
+	a small {
+		color: var(--color-ink-soft);
+		font-weight: 600;
+	}
+
+	.guide-logo {
+		display: grid;
+		grid-template: 100% / 100%;
+		place-items: center;
+		width: var(--size);
+		height: var(--size);
+		margin-bottom: 0.375rem;
+		color: color-mix(in oklab, var(--color-border-strong), var(--color-ink-muted) 30%);
+	}
+
+	.guide-logo svg,
+	.guide-logo img {
+		grid-area: 1 / 1;
+	}
+
+	.guide-logo svg {
+		width: 100%;
+		height: 100%;
+	}
+
+	.hex-fill {
+		fill: var(--color-base);
+	}
+
+	:global([data-theme='dark']) .guide-logo img[src$='-light.svg'] {
+		filter: invert(1);
+	}
+
+	.guide-logo img {
+		width: 46%;
+		height: 46%;
+		object-fit: contain;
+	}
+
+	a:is(:hover, :focus-visible) {
+		color: var(--color-primary-ink);
+	}
+
+	a:is(:hover, :focus-visible) .guide-logo {
+		color: var(--color-primary);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.guide-logo {
+			transition:
+				transform 220ms var(--ease-spring),
+				color 220ms var(--ease-out);
+		}
+
+		a:hover .guide-logo {
+			transform: translateY(-4px) scale(1.06);
+		}
+	}
+
+	@media (width < 48rem) {
+		.orbit {
+			--tilt: 0deg;
+			height: 49rem;
+		}
+
+		.track {
+			inset: 3% 15% 10%;
+		}
+
+		a {
+			--angle: var(--portrait);
+			font-size: 0.8125rem;
+		}
+
+		.planet {
+			top: 46.5%;
+			width: 24%;
+		}
+	}
+</style>

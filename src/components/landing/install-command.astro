@@ -2,19 +2,44 @@
 import { IconCheck, IconCopy } from '@tabler/icons-react'
 ---
 
-<div class="landing-command" data-install-command>
-	<div class="landing-command-control">
-		<code>bun create elysia app</code>
-		<button type="button" class="focus-ring" aria-label="Copy install command" hidden>
-			<IconCopy size={18} strokeWidth={1.5} className="landing-copy-icon" aria-hidden="true" />
-			<IconCheck size={18} strokeWidth={1.5} className="landing-copy-check" aria-hidden="true" />
+<div class="landing-command group relative flex max-w-full" data-install-command>
+	<div
+		class="landing-command-control flex min-h-[48px] items-center rounded-full border border-white/37.5 bg-white/5 pl-5 backdrop-blur-xs transition-[background-color] duration-(--dur-fast) ease-out motion-reduce:transition-none"
+	>
+		<code class="font-mono text-[1rem] whitespace-nowrap select-text"
+			>bun create elysia app</code
+		>
+		<button
+			type="button"
+			class="focus-ring m-[2px] grid size-[44px] cursor-pointer place-items-center rounded-full border-0 bg-transparent text-inherit transition-[background-color] duration-(--dur-fast) ease-out group-data-[copied=true]:bg-white/18 hover:bg-white/18 focus-visible:bg-white/18 disabled:cursor-progress motion-reduce:transition-none [&[hidden]]:hidden"
+			aria-label="Copy install command"
+			hidden
+		>
+			<IconCopy
+				size={18}
+				strokeWidth={1.5}
+				className="group-data-[copied=true]:hidden"
+				aria-hidden="true"
+			/>
+			<IconCheck
+				size={18}
+				strokeWidth={1.5}
+				className="hidden group-data-[copied=true]:block"
+				aria-hidden="true"
+			/>
 		</button>
 	</div>
-	<span class="landing-copy-status" role="status" aria-live="polite" aria-atomic="true"></span>
+	<span
+		class="absolute top-[calc(100%+0.375rem)] right-0 w-full text-center font-sans text-[0.8125rem] leading-tight text-shadow-[0_1px_3px_#303044] group-data-[copied=true]:w-[48px]"
+		role="status"
+		aria-live="polite"
+		aria-atomic="true"></span>
 </div>
 
 <script>
-	for (const command of document.querySelectorAll<HTMLElement>('[data-install-command]')) {
+	for (const command of document.querySelectorAll<HTMLElement>(
+		'[data-install-command]'
+	)) {
 		const code = command.querySelector('code')!
 		const button = command.querySelector('button')!
 		const status = command.querySelector<HTMLElement>('[role="status"]')!
@@ -33,7 +58,8 @@ import { IconCheck, IconCopy } from '@tabler/icons-react'
 				command.dataset.copied = 'true'
 				status.textContent = 'Copied!'
 			} catch {
-				status.textContent = 'Couldn’t copy. Select the command to copy it.'
+				status.textContent =
+					'Couldn’t copy. Select the command to copy it.'
 			} finally {
 				button.disabled = false
 				resetTimer = setTimeout(() => {

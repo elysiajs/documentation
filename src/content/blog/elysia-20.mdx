@@ -9,18 +9,7 @@ shadow: true
 ---
 
 import Chart from '../../components/blog/chart.astro';
-
-export const startupAt25Routes = [
-    { label: 'Hono', value: 21 },
-    { label: 'Elysia', value: 24 },
-    { label: 'Elysia + TypeBox', value: 28, highlight: true },
-    { label: 'Hono + Zod', value: 33 },
-    { label: 'Elysia + Zod', value: 38 },
-    { label: 'Express', value: 61 },
-    { label: 'Express + Zod', value: 72 },
-    { label: 'Fastify', value: 90 },
-    { label: 'Fastify + Zod', value: 93 }
-]
+import { throughput, startupAt25Routes, bundleFrameworks } from '../../lib/benchmarks';
 
 export const memoryAt25Routes = [
     { label: 'Hono', value: 35 },
@@ -46,32 +35,6 @@ export const bundleWithAot = [
     { label: 'TypeBox', value: 847, secondaryValue: 288 },
     { label: 'Valibot', value: 350, secondaryValue: 266 },
     { label: 'Zod', value: 868, secondaryValue: 784 }
-]
-
-export const bundleFrameworks = [
-    { label: 'Hono', detail: '4.12.28', value: 21 },
-    { label: 'h3', detail: '2.0.1-rc.26', value: 103 },
-    { label: 'Elysia', detail: '2.0.0-exp.60', value: 141, highlight: true },
-    { label: 'Effect HTTP Node', detail: '4.0.0-beta.102', value: 357 },
-    { label: 'Express', detail: '5.2.1', value: 603 },
-    { label: 'Koa', detail: '3.2.1', value: 554 },
-    { label: 'Fastify', detail: '5.10.0', value: 729 },
-    { label: 'Adonis', detail: '5.8.0', value: 1200, display: '1.2 MB' },
-    { label: 'Nest', detail: '10.2.8', value: 1300, display: '1.3 MB' }
-]
-
-export const throughput = [
-	    { label: 'Elysia', detail: 'Bun 2.0.0-exp.60', value: 210_411, highlight: true },
-	    { label: 'Hono', detail: 'Bun 4.12.28', value: 168_275 },
-	    { label: 'Fastify', detail: 'Node 5.10.0', value: 101_360 },
-	    { label: 'Elysia', detail: 'Node 2.0.0-exp.60', value: 93_845, highlight: true },
-	    { label: 'Hono', detail: 'Node 4.12.28', value: 86_129 },
-	    { label: 'Effect HTTP', detail: 'Bun 4.0.0-beta.102', value: 88_936 },
-	    { label: 'Effect HTTP', detail: 'Node 4.0.0-beta.102', value: 59_958 },
-	    { label: 'Koa', detail: 'Node 3.2.1', value: 43_294 },
-	    { label: 'Express', detail: 'Node 5.2.1', value: 42_974 },
-	    { label: 'Adonis', detail: 'Node 5.8.0', value: 36_557 },
-	    { label: 'Nest', detail: 'Node 10.2.8', value: 31_675 }
 ]
 
 {/*

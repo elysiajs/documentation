@@ -26,6 +26,14 @@ test('root and nested pages get absolute image URLs, with no duplicate metadata 
 	})
 	expect(head).toContainEqual({
 		tag: 'meta',
+		attrs: { property: 'og:image:width', content: '2240' }
+	})
+	expect(head).toContainEqual({
+		tag: 'meta',
+		attrs: { property: 'og:image:height', content: '1176' }
+	})
+	expect(head).toContainEqual({
+		tag: 'meta',
 		attrs: { property: 'og:image:type', content: 'image/jpeg' }
 	})
 	expect(ogImageHead('eden/treaty/response', 'Response', site, head)).toEqual(

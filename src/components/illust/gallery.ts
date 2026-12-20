@@ -21,6 +21,11 @@ export const preview = [
 				title: 'Greenfield',
 				lang: 'Day',
 				src: '/illust/ely/greenfield/greenfield_day.webp'
+			},
+			{
+				title: 'Greenfield',
+				lang: 'Night',
+				src: '/illust/ely/greenfield/greenfield_night.webp'
 			}
 		]
 	},
