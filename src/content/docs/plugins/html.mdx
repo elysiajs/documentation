@@ -18,7 +18,7 @@ Allows you to use [JSX](#jsx) and HTML with proper headers, streaming, and XSS c
 Install with:
 
 ```bash
-bun add @elysia/html@rc @kitajs/html@next
+bun add @elysia/html@rc @kitajs/html
 ```
 
 Then use it:
@@ -126,10 +126,10 @@ new Elysia()
 	.listen(3000)
 ```
 
-It is easy to forget `safe` in a large codebase, so let the type checker find every unescaped value with `kita-html check`. It requires TypeScript 7.1, published under the `next` tag until its stable release:
+It is easy to forget `safe` in a large codebase, so let the type checker find every unescaped value with `kita-html check`. It requires TypeScript 7.1 or later:
 
 ```bash
-bun add -d @kitajs/html-cli@next typescript@next
+bun add -d @kitajs/html-cli typescript
 ```
 
 Then run it with your tests, so CI fails on unsafe JSX:
