@@ -191,21 +191,7 @@ new Elysia()
 	.listen(3000)
 ```
 
-When an async component wraps the boundaries, pass the JSX to `html()` instead of returning it. Elysia awaits returned values, so a boundary that resolves before the async component would lose its content:
-
-```tsx
-app.get('/', ({ html, rid }) =>
-	html(
-		<AsyncLayout>
-			<Suspense rid={rid} fallback={<p>Loading...</p>}>
-				<Stats />
-			</Suspense>
-		</AsyncLayout>
-	)
-)
-```
-
-If the first boundary is only created after an `await`, pass a function instead. It always streams and `AutoSuspense` works inside it even without `autoSuspense`:
+The `html()` function from the context also accepts a function that returns JSX. It always streams, and `AutoSuspense` works inside it even without `autoSuspense`:
 
 ```tsx
 app.get('/', ({ html }) =>
