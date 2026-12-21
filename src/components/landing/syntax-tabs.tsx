@@ -4,7 +4,8 @@ import {
 	IconPuzzle,
 	IconAlertTriangle,
 	IconRouteAltLeft,
-	IconFileCode
+	IconFileCode,
+	IconTestPipe
 } from '@tabler/icons-react'
 import { useState } from 'react'
 import TabOutline, { SlidingTabOutline } from './tab-outline'
@@ -14,7 +15,8 @@ const icons: Record<string, typeof IconPuzzle> = {
 	macro: IconPuzzle,
 	errors: IconRouteAltLeft,
 	'on-error': IconAlertTriangle,
-	openapi: IconFileCode
+	openapi: IconFileCode,
+	test: IconTestPipe
 }
 
 const syntaxTabs = [

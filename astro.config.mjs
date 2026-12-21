@@ -311,6 +311,7 @@ export default defineConfig({
 						{ label: 'Deno', link: '/integrations/deno/' },
 						{ label: 'Drizzle', link: '/integrations/drizzle/' },
 						{ label: 'Expo', link: '/integrations/expo/' },
+						{ label: 'Fastly', link: '/integrations/fastly/' },
 						{ label: 'Netlify', link: '/integrations/netlify/' },
 						{ label: 'Next.js', link: '/integrations/nextjs/' },
 						{ label: 'Node.js', link: '/integrations/node/' },

@@ -221,5 +221,51 @@ export const app = new Elysia()
 }`
 			}
 		]
+	},
+	{
+		value: 'test',
+		label: 'Typed Test',
+		description:
+			'Test your routes with treaty(app) without starting a server. TypeScript checks that the missing password causes a type error, and Bun verifies that the route returns 422.',
+		panes: [
+			{
+				file: 'index.ts',
+				code: `import { Elysia, t } from 'elysia'
+
+export const app = new Elysia()
+    .put(
+        '/user',
+        {
+            body: t.Object({
+                username: t.String(),
+                password: t.String()
+            })
+        },
+        ({ body }) => body.username
+    )`
+			},
+			{
+				file: 'index.test.ts',
+				code: `import { expect, test } from 'bun:test'
+import { treaty } from '@elysia/eden'
+import { app } from './index'
+
+const api = treaty(app)
+
+test('rejects a missing password', async () => {
+    const input = { username: 'mika' }
+
+    const { status } = await api.user.put(
+        // @ts-expect-error password is required
+        input
+    )
+
+    expect(status).toBe(422)
+})`,
+				target: 'input',
+				diagnostic:
+					"Expected type error: Property 'password' is missing."
+			}
+		]
 	}
 ] as const

@@ -1,0 +1,114 @@
+---
+title: "Fastly Compute"
+description: "Run Elysia v2 on Fastly Compute by bundling with Bun and compiling to WebAssembly with js-compute-runtime."
+template: splash
+---
+
+import "../../../styles/routing.css";
+import InteractiveDocLayout from "../../../components/interactive-code/layout.astro";
+
+<div class="essential-page spica-surface">
+<InteractiveDocLayout>
+<div class="content-layout">
+
+<h1 id="_top">Fastly Compute</h1>
+
+[Fastly Compute](https://www.fastly.com/documentation/guides/compute/) runs JavaScript at the edge as WebAssembly. Elysia is built on Web Standard requests and responses, so it runs there without an adapter.
+
+The build has 2 steps:
+1. bundle your app with Bun into a single JavaScript file
+2. compile that file to WebAssembly with `js-compute-runtime`
+
+### Setup
+
+1. Install the [Fastly CLI](https://www.fastly.com/documentation/reference/tools/cli/), then add Elysia and Fastly's JavaScript runtime:
+
+```bash
+bun add elysia@rc @fastly/js-compute
+```
+
+2. Define your Elysia app, export it, and forward Fastly's `fetch` event to it:
+
+```ts title="src/index.ts"
+import { Elysia, t } from 'elysia'
+
+// export here for AOT
+export const app = new Elysia()
+    .get('/', () => 'Hello Fastly!')
+    .post(
+        '/schema',
+        { body: t.Object({ name: t.String() }) },
+        ({ body }) => body
+    )
+
+addEventListener('fetch', (event) => event.respondWith(app.fetch(event.request)))
+```
+
+3. Bundle the app with Bun. The `aot` plugin compiles Elysia's handlers at build time:
+
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+    entrypoints: ['src/index.ts'],
+    target: 'browser',
+    outdir: 'dist',
+    minify: true,
+    plugins: [aot('src/index.ts')]
+})
+```
+
+4. Add build scripts. `prebuild` bundles the app, then `build` compiles it to `bin/main.wasm`:
+
+```json title="package.json"
+{
+    "scripts": {
+        "prebuild": "bun build.ts",
+        "build": "js-compute-runtime dist/index.js bin/main.wasm"
+    }
+}
+```
+
+5. Point the Fastly CLI at the build script:
+
+```toml title="fastly.toml"
+manifest_version = 3
+name = "elysia-on-fastly"
+language = "javascript"
+
+[scripts]
+build = "bun run build"
+```
+
+6. Start the local development server:
+
+```bash
+fastly compute serve
+```
+
+This builds the app and serves it at `http://127.0.0.1:7676`. To deploy it, run `fastly compute publish`. The CLI creates a service on the first publish and writes its `service_id` to `fastly.toml`.
+
+### pnpm
+If your pnpm configuration does not install peer dependencies, add the peers required by Elysia v2 explicitly:
+
+```bash
+pnpm add typebox exact-mirror openapi-types
+```
+
+## AoT compilation
+The `aot` plugin moves handler generation into the build. The app also runs without it, with Elysia compiling handlers at runtime instead:
+
+```ts title="build.ts"
+await Bun.build({
+    entrypoints: ['src/index.ts'],
+    target: 'browser',
+    outdir: 'dist',
+    minify: true
+})
+```
+
+For additional information, please refer to the [Fastly JavaScript SDK documentation](https://js-compute-reference-docs.edgecompute.app/).
+
+</div>
+</InteractiveDocLayout>
+</div>

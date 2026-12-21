@@ -8,6 +8,7 @@ interface Props {
 	code: string
 	target?: string
 	type?: string
+	diagnostic?: string
 }
 
 async function highlight(code: string, lang: 'ts' | 'json' = 'ts') {
@@ -19,7 +20,7 @@ async function highlight(code: string, lang: 'ts' | 'json' = 'ts') {
 	return tokens
 }
 
-const { value, file, code, target = '', type = '' } = Astro.props
+const { value, file, code, target = '', type = '', diagnostic } = Astro.props
 const isJson = file.endsWith('.json')
 const tokens = await highlight(code, isJson ? 'json' : 'ts')
 const offset = target ? code.lastIndexOf(target) : -1
@@ -52,11 +53,13 @@ const column = offset - code.lastIndexOf('\n', offset) - 1
 		]}><code>{lines.map((line) => (
 		<span class="line">{line.map((token) => (
 			<span class:list={['token', { target: token.offset === offset }]} style={token.htmlStyle} aria-describedby={token.offset === offset ? `hint-${value}` : undefined}>{token.content}</span>
-		))}{line.some((token) => token.offset === offset) && (
+		))}{line.some((token) => token.offset === offset) && (diagnostic ? (
+			<span role="note" id={`hint-${value}`} class="diagnostic my-2 block whitespace-normal rounded-r-lg border-l-2 border-danger bg-danger-soft px-3 py-2 text-xs text-danger-deep select-none xl:text-sm">{diagnostic}</span>
+		) : (
 			<span role="tooltip" id={`hint-${value}`} class="hint rounded-xl border border-border bg-base px-3 py-1.5 shadow-sm select-none" style={`--anchor:${column + target.length / 2}ch;--width:${target.length + type.length + 2}ch`}><span class="text-harmony-right-deep">{target}</span>: {hint.map((token) => (
 				<span class="token" style={token.htmlStyle}>{token.content}</span>
 			))}</span>
-		)}</span>
+		))}</span>
 	))}</code></pre>
 </div>
 
@@ -91,6 +94,9 @@ const column = offset - code.lastIndexOf('\n', offset) - 1
 	.target {
 		text-decoration: underline dotted var(--color-primary) 2px;
 		text-underline-offset: 4px;
+	}
+	.line:has(.diagnostic) .target {
+		text-decoration: underline wavy var(--color-danger) 1px;
 	}
 	.hint {
 		--left: max(
