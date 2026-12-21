@@ -144,9 +144,37 @@ html[data-theme='dark'] {
 	);
 }
 
-html[data-theme='dark'] .greenfield[data-theme-asset='light'],
-html:not([data-theme='dark']) .greenfield[data-theme-asset='dark'] {
+html[data-theme='dark'] .landing-stage [data-theme-asset='light'],
+html:not([data-theme='dark']) .landing-stage [data-theme-asset='dark'] {
 	display: none;
+}
+
+/* A single scene avoids compositing a dozen full-screen layers on phones. */
+.landing-scene {
+	display: none;
+}
+
+@media (pointer: coarse) {
+	img.greenfield,
+	.landing-edge-blur > span {
+		display: none;
+	}
+
+	.landing-scene {
+		display: block;
+	}
+
+	.landing-stage::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+			rgb(14 20 53 / 0.2),
+			rgb(14 20 53 / 0.52) 25% 65%,
+			transparent 90%
+		);
+	}
 }
 
 /* Size each 1920x1200 layer <img> to its centered viewport cover box. */

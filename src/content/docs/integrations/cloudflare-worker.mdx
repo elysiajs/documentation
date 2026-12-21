@@ -6,6 +6,8 @@ template: splash
 
 import "../../../styles/routing.css";
 import InteractiveDocLayout from "../../../components/interactive-code/layout.astro";
+import FileCodeBlock from "../../../components/interactive-code/file-code-block.astro";
+import TabItem from "../../../components/interactive-code/tab-item.astro";
 import { FileTree } from "../../../components/ui/file-tree";
 
 <div class="essential-page spica-surface">
@@ -14,17 +16,13 @@ import { FileTree } from "../../../components/ui/file-tree";
 
 <h1 id="_top">Cloudflare Worker</h1>
 
-Elysia can run on Cloudflare Workers using Web Standard requests and responses.
+Elysia v2 runs on Cloudflare Workers without an adapter. The Worker's `fetch` handler passes a standard `Request` to Elysia and returns its `Response`.
 
-For Elysia v2, there's no need for Cloudflare adapter. You can either:
-1. compile route handlers at start time
-2. compile route handlers at build time
+For the simplest setup, compile your routes when the Worker starts. To reduce startup time, compile them during the build instead.
 
 ### Compile at start time
 
-The easiest way to get started is to compile them at start time.
-
-1. add `compile` before exporting the app:
+Call `.compile()` after defining your routes and before exporting the Worker's `fetch` handler.
 
 ```ts title="src/index.ts"
 import { Elysia } from 'elysia'
@@ -38,19 +36,18 @@ export default {
 }
 ```
 
-However, there's an overhead of compiling the handlers at start time, which can be avoided by compiling them at build time.
-
 ### Compile at build time
 
-1. Use [Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update) to set up your project:
+1. Create a project with [Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update) and install the dependencies.
 
 ```bash
 wrangler init elysia-on-cloudflare
+cd elysia-on-cloudflare
 bun add elysia@rc
 bun add -d esbuild
 ```
 
-2. Define your Elysia app and export Elysia instance and Worker fetch handler:
+2. Export the Elysia app so the build plugin can find it. Use the default export for the Worker's `fetch` handler.
 
 ```ts title="src/index.ts"
 import { Elysia } from 'elysia'
@@ -64,7 +61,7 @@ export default {
 }
 ```
 
-3. Compile Elysia's handlers for `workerd` during your build:
+3. Create `build.ts` to compile your handlers for `workerd`, the Cloudflare Workers runtime.
 
 ```ts title="build.ts"
 import * as esbuild from 'esbuild'
@@ -83,9 +80,12 @@ await esbuild.build({
 })
 ```
 
-4. Point Wrangler at the generated bundle. Choose either JSONC or TOML:
+4. Set `main` to the generated bundle and tell Wrangler to run `bun build.ts` before bundling. Choose the tab that matches your Wrangler config file.
 
-```jsonc title="wrangler.jsonc"
+<FileCodeBlock label="Wrangler build configuration">
+<TabItem label="wrangler.jsonc">
+
+```jsonc
 {
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "elysia-on-cloudflare",
@@ -96,7 +96,10 @@ await esbuild.build({
 }
 ```
 
-```toml title="wrangler.toml"
+</TabItem>
+<TabItem label="wrangler.toml">
+
+```toml
 name = "elysia-on-cloudflare"
 main = "dist/worker.js"
 compatibility_date = "2025-09-06"
@@ -106,30 +109,33 @@ compatibility_flags = ["nodejs_compat"]
 command = "bun build.ts"
 ```
 
-The compatibility date and `nodejs_compat` flag match Elysia's v2 Cloudflare fixture. Keep the flag for this setup; the v1 advice to omit it does not apply here.
+</TabItem>
+</FileCodeBlock>
 
-5. Start the development server:
+Keep `nodejs_compat` enabled, even if you omitted it in v1. The flag and compatibility date match Elysia's v2 Cloudflare fixture.
+
+5. Start the local development server.
 
 ```bash
 wrangler dev
 ```
 
-This starts the local Worker at `http://localhost:8787`. To deploy it, run `wrangler deploy`.
+Visit `http://localhost:8787` to try the Worker. Run `wrangler deploy` when you're ready to deploy.
 
 ### pnpm
-If your pnpm configuration does not install peer dependencies, add the peers required by Elysia v2 explicitly:
+
+If pnpm doesn't install peer dependencies automatically, install the ones Elysia v2 needs.
 
 ```bash
 pnpm add typebox exact-mirror openapi-types
 ```
 
 ## Limitations
-Here are some known limitations of using Elysia on Cloudflare Workers:
 
-1. `file()` and the [Static plugin](/plugins/static) must not assume access to your development machine's filesystem. Workers provide a [virtual filesystem](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/), including with the compatibility settings above; use [static assets](#static-files) for files you want to publish.
-2. Generate [OpenAPI types](/blog/openapi-type-gen/) during your build. A Worker cannot inspect TypeScript source files that are not included in its bundle.
-3. Avoid plugins that construct runtime-only objects during build or module initialization. Workers restrict some operations outside request handling.
-4. Use a function handler when returning a value, so response creation happens while handling a request:
+1. Workers use a [virtual filesystem](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/), even with `nodejs_compat`. Neither `file()` nor the [Static plugin](/plugins/static) can read files from your development machine after deployment. Use [static assets](#static-files) to publish them.
+2. Generate [OpenAPI types](/blog/openapi-type-gen/) during the build. A Worker can't inspect TypeScript files outside its bundle.
+3. Workers restrict some operations outside request handlers. Avoid plugins that create runtime-only objects during the build or when the module loads.
+4. Return values from a function so Elysia creates the response when a request arrives.
 
 ```typescript
 import { Elysia } from 'elysia'
@@ -139,12 +145,13 @@ new Elysia()
 ```
 
 ## Static files
-Use [Cloudflare's built-in static file serving](https://developers.cloudflare.com/workers/static-assets/) to publish your `public` directory without relying on a filesystem-based static plugin.
 
-Add the following to your wrangler config:
+Use [Cloudflare's static assets](https://developers.cloudflare.com/workers/static-assets/) to serve files without a filesystem plugin. Set `assets.directory` to `public` in your Wrangler config.
 
+<FileCodeBlock label="Wrangler static assets configuration">
+<TabItem label="wrangler.jsonc">
 
-```jsonc title="wrangler.jsonc"
+```jsonc
 {
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "elysia-on-cloudflare",
@@ -156,7 +163,10 @@ Add the following to your wrangler config:
 }
 ```
 
-```toml title="wrangler.toml"
+</TabItem>
+<TabItem label="wrangler.toml">
+
+```toml
 name = "elysia-on-cloudflare"
 main = "dist/worker.js"
 compatibility_date = "2025-09-06"
@@ -167,10 +177,10 @@ assets = { directory = "public" }
 command = "bun build.ts"
 ```
 
+</TabItem>
+</FileCodeBlock>
 
-Create a `public` folder and place your static files in it.
-
-For example, if you have a folder structure like this:
+Create a `public` folder in your project root. The example below puts a video in `public` and an image in `public/static`.
 
 <FileTree
     client:load
@@ -203,12 +213,16 @@ For example, if you have a folder structure like this:
     className="not-content my-6"
 />
 
-Then you should be able to access your static files from the following paths:
+Wrangler serves each file at its path relative to `public`. With `wrangler dev` running, you can open both files locally.
+
 - **http://localhost:8787/kyuukurarin.mp4**
 - **http://localhost:8787/static/mika.webp**
 
 ## Bindings
-You can use Cloudflare Workers bindings by importing `env` from `cloudflare:workers`. Import it inside the handler so the build process does not need to resolve a Worker-only module.
+
+Configure a `KV` binding in Wrangler and run `wrangler types` to generate its TypeScript types.
+
+Import `env` from `cloudflare:workers` inside the handler so the build doesn't have to load a Workers-only module. The `external` setting in `build.ts` leaves `cloudflare:*` imports for the Worker runtime.
 
 ```ts title="src/index.ts"
 import { Elysia } from 'elysia'
@@ -224,16 +238,15 @@ export default {
 }
 ```
 
-Configure a `KV` binding in Wrangler and generate its TypeScript types with `wrangler types`. The external `cloudflare:*` imports stay available to the Worker runtime.
-
-See [Cloudflare Workers: Bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/#importing-env-as-a-global) for more information about bindings.
+See [Cloudflare's guide to bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/#importing-env-as-a-global) for details.
 
 ## AoT compilation
-In v1, Workers originally required `aot: false`. Cloudflare later added [Function compilation during startup](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#enable-eval-during-startup), and Elysia 1.4.7's Cloudflare adapter used it with a compatibility date of at least `2025-06-01`.
 
-Elysia v2 uses a different compilation pipeline. The `aot` build plugin above moves handler generation into the build, using `target: 'workerd'` to generate code for Workers even when the build runs on Bun.
+Early versions of Elysia v1 required `aot: false` on Workers. Cloudflare later added [support for compiling functions during startup](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#enable-eval-during-startup). The Cloudflare adapter in Elysia 1.4.7 used this feature with a compatibility date of `2025-06-01` or later.
 
-Calling `.compile()` warms up Elysia's handlers in the current runtime. It does not replace the Worker build step, and v2 has no `aot: false` constructor option.
+Elysia v2 no longer accepts `aot: false`. For ahead-of-time compilation, the `aot` plugin in `build.ts` generates handlers for Workers with `target: 'workerd'`, even when you run the build on Bun.
+
+Calling `.compile()` compiles handlers in the current runtime. If you chose the build-time setup, you still need to run the build.
 
 ```ts
 import { Elysia } from 'elysia'
@@ -243,7 +256,7 @@ const app = new Elysia()
     .compile()
 ```
 
-The deployment and binding examples still need to be tested against your Cloudflare account and chosen dependency versions.
+Test deployment and bindings with your own Cloudflare account and dependency versions.
 
 </div>
 </InteractiveDocLayout>

@@ -66,6 +66,9 @@ import { IconSun, IconMoon, IconDeviceDesktop } from '@tabler/icons-react'
 			if (assets.length) {
 				await Promise.allSettled(
 					Array.from(assets, (image) => {
+						const media = image.dataset.media
+						if (media && !matchMedia(media).matches) return
+
 						image.loading = 'eager'
 						return image.decode()
 					})

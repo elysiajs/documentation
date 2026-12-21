@@ -45,6 +45,7 @@ function layer([scene, name, classes, motion]: Layer) {
 	return {
 		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
+		'data-media': 'not (pointer: coarse)',
 		'data-layer': motion ?? `${scene}_${name}`,
 		src: `/field-graded/${scene}/${scene}_${name}.webp`
 	}
@@ -216,6 +217,18 @@ const foreground: Layer[] = [
 			<div
 				class="landing-stage relative isolate w-full h-[calc(100vh+7rem)] overflow-hidden"
 			>
+				{
+					['day', 'night'].map((scene) => (
+						<img
+							class="landing-scene pointer-events-none absolute inset-0 size-full object-cover select-none"
+							data-theme-asset={scene === 'night' ? 'dark' : 'light'}
+							data-media="(pointer: coarse)"
+							src={`/illust/ely/greenfield/greenfield_${scene}.webp`}
+							loading="lazy"
+							alt=""
+						/>
+					))
+				}
 				{
 					background.map((item) => (
 						<img {...layer(item)} loading="lazy" alt="" />
@@ -434,7 +447,7 @@ const foreground: Layer[] = [
 			const skipLandingIntro =
 				document.documentElement.dataset.skipLandingIntro === 'true'
 			const reduce = matchMedia(
-				'(prefers-reduced-motion: reduce)'
+				'(prefers-reduced-motion: reduce), (pointer: coarse)'
 			).matches
 
 			const layers = [
@@ -502,46 +515,21 @@ const foreground: Layer[] = [
 
 			const introEase = 'cubic-bezier(0.32, 0.72, 0, 1)'
 			const introFinished: Promise<unknown>[] = []
-			const timeline =
-				!reduce &&
-				matchMedia('(pointer: coarse)').matches &&
-				'ScrollTimeline' in window &&
-				'rangeEnd' in Animation.prototype
-					? new ScrollTimeline({ source: document.documentElement })
-					: null
-
-			// Overlapping the intro's translate can keep scroll off the compositor.
-			function startScrollParallax() {
-				if (!timeline) return
-				for (const { el, depth } of items) {
-					if (depth >= 1) continue
-					// Match the JS travel over 200vh at half speed with the outer 1.1 scale.
-					el.animate(
-						[
-							{ translate: '0 0' },
-							{ translate: `0 ${110 * (1 - depth)}vh` }
-						],
-						{ timeline, rangeEnd: '200vh', fill: 'both' }
-					)
-				}
-			}
 
 			function playIntro() {
 				if (reduce) return
-				if (!timeline) {
-					addEventListener('mousemove', (e: MouseEvent) => {
-						target.x = e.clientX / innerWidth - 0.5
-						target.y = e.clientY / innerHeight - 0.5
-						wake()
-					})
-					document.addEventListener('mouseleave', () => {
-						target.x = target.y = 0
-						wake()
-					})
-					addEventListener('scroll', wake)
-					addEventListener('resize', wake)
+				addEventListener('mousemove', (e: MouseEvent) => {
+					target.x = e.clientX / innerWidth - 0.5
+					target.y = e.clientY / innerHeight - 0.5
 					wake()
-				}
+				})
+				document.addEventListener('mouseleave', () => {
+					target.x = target.y = 0
+					wake()
+				})
+				addEventListener('scroll', wake)
+				addEventListener('resize', wake)
+				wake()
 
 				for (const { el, depth, scale, phase, motion } of items) {
 					if (motion) {
@@ -631,7 +619,6 @@ const foreground: Layer[] = [
 				document.querySelector<HTMLElement>('.landing-loader')!
 			if (skipLandingIntro) {
 				loader.remove()
-				startScrollParallax()
 			} else {
 				// Wait for decoded layers and a minimum hold so the loading screen never flickers.
 				const decoded = [
@@ -658,7 +645,6 @@ const foreground: Layer[] = [
 					loader.remove()
 					await Promise.all(introFinished)
 					delete document.documentElement.dataset.landingIntroActive
-					startScrollParallax()
 				})
 				loader.classList.add('is-done')
 			}
