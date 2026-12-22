@@ -1,6 +1,7 @@
 import {
 	createElement,
 	useId,
+	useRef,
 	useState,
 	type ButtonHTMLAttributes,
 	type CSSProperties,
@@ -20,7 +21,8 @@ import {
 	glassMenuTint,
 	MenuGlassScene,
 	menuRippleRef,
-	useMenuGlass
+	useMenuGlass,
+	useTouchMenuWarmup
 } from './menu-glass'
 import { MenuIndicator } from './menu-indicator'
 
@@ -82,6 +84,9 @@ export function SelectMenu({
 	...rest
 }: SelectMenuProps) {
 	const generatedId = useId()
+	const container = useRef<HTMLDivElement>(null)
+	const warmMenu = useTouchMenuWarmup(container, !disabled)
+	const { keepSceneMounted, onPointerDownCapture } = warmMenu()
 	const { mounted, sceneMounted, onOpenChange, popupRef, rimId, triggerProps } = useMenuGlass()
 	const [localValue, setLocalValue] = useState(defaultValue)
 	const current = value === undefined ? localValue : value
@@ -105,7 +110,12 @@ export function SelectMenu({
 	)
 
 	return (
-		<div className="spica-surface relative font-sans" style={style}>
+		<div
+			ref={container}
+			onPointerDownCapture={disabled ? undefined : onPointerDownCapture}
+			className="spica-surface relative font-sans"
+			style={style}
+		>
 			{label ? (
 				<label
 					htmlFor={triggerId}
@@ -176,7 +186,7 @@ export function SelectMenu({
 						</SelectTrigger>
 					}
 				/>
-				{sceneMounted && (
+				{(sceneMounted || keepSceneMounted) && (
 					<MenuGlassScene mounted={mounted} rimId={rimId}>
 						<GlassSelectPopup
 							ref={popupRef}

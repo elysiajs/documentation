@@ -1,6 +1,7 @@
 import { IconArrowUp, IconMessage, IconSparkles } from '@tabler/icons-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/cn'
+import { acquirePageGlass, releasePageGlass } from '../../lib/page-glass'
 import { IconButton } from '../ui/icon-button'
 import { boxOf, docked, drop, morph, release } from './morph'
 import {
@@ -24,6 +25,56 @@ const scrollKeys = new Set([
 
 const kbd =
 	'font-mono text-xs font-light bg-surface-raised align-middle px-1.25 py-0.25 border border-b-2 border-border-strong rounded-lg shadow-xs'
+
+function barGlass(surface: HTMLDivElement | null) {
+	if (!surface) return
+	const opaque = matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)')
+	const toolbar = document.querySelector('.docs-floating')
+	const specularEnabled = () => !toolbar?.matches('[data-nav-glass]:not([data-nav-glass="compact"])')
+	let specular = specularEnabled()
+	let scene: ReturnType<typeof acquirePageGlass> | undefined
+
+	const release = () => {
+		if (!scene) return
+		scene.surfaceOf(surface)?.remove()
+		releasePageGlass(scene)
+		scene = undefined
+	}
+	const sync = () => {
+		const root = document.querySelector<HTMLElement>('.main-frame')
+		if (opaque.matches || !root) return release()
+		if (scene?.root === root) return
+		release()
+		scene = acquirePageGlass(root)
+		scene.addSurface(surface, {
+			radius: 'capsule',
+			material: 'clear',
+			specular,
+			floating: false,
+			tint: 'var(--ask-glass-tint)'
+		})
+	}
+	const observer = new MutationObserver(() => {
+		const appearance = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+		if (scene && scene.appearance !== appearance) scene.configure({ appearance })
+		const next = specularEnabled()
+		if (specular !== next) {
+			specular = next
+			scene?.surfaceOf(surface)?.update({ specular })
+		}
+	})
+	observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+	if (toolbar) observer.observe(toolbar, { attributeFilter: ['data-nav-glass'] })
+	document.addEventListener('astro:after-swap', sync)
+	opaque.addEventListener('change', sync)
+	sync()
+	return () => {
+		observer.disconnect()
+		document.removeEventListener('astro:after-swap', sync)
+		opaque.removeEventListener('change', sync)
+		release()
+	}
+}
 
 // the prose column, same width on every page, over the code pane of an interactive doc too
 function columns() {
@@ -243,6 +294,7 @@ export function Bar({ onIntent }: { onIntent(): void }) {
 				inert={!shown && !(open && focused)}
 				style={{ left: box.left, width: box.width }}
 				className={cn(
+					'docs-ask-bar',
 					'fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 [view-transition-name:docs-ask-bar] transition-[translate,opacity] print:hidden [:where(body[data-docs-menu-open])_&]:hidden before:pointer-events-none before:absolute before:-inset-x-6 before:-top-6 before:-bottom-[max(1rem,env(safe-area-inset-bottom))] before:-z-1 before:bg-linear-to-t before:from-(--sl-color-bg) before:from-35% before:to-transparent before:[mask-image:linear-gradient(to_right,transparent,#000_1.5rem,#000_calc(100%-1.5rem),transparent)]',
 					shown
 						? landing
@@ -253,7 +305,7 @@ export function Bar({ onIntent }: { onIntent(): void }) {
 			>
 				<form
 					ref={form}
-					className="relative spica-surface flex h-12 items-center gap-2.5 rounded-full border border-solid border-border-strong bg-glass light:bg-surface/85 pr-1.5 pl-4 shadow-lg supports-[-webkit-touch-callout:none]:pointer-coarse:shadow-none [backdrop-filter:var(--glass-blur-small)] field-ring transition-[border-color] duration-(--dur-fast) ease-out"
+					className="relative isolate spica-surface flex h-12 items-center gap-2.5 rounded-full border border-solid border-border-strong bg-glass light:bg-surface/85 pr-1.5 pl-4 shadow-lg supports-[-webkit-touch-callout:none]:pointer-coarse:shadow-none [backdrop-filter:var(--glass-blur-small)] field-ring transition-[border-color] duration-(--dur-fast) ease-out"
 					onSubmit={(event) => {
 						event.preventDefault()
 						submit()
@@ -268,7 +320,12 @@ export function Bar({ onIntent }: { onIntent(): void }) {
 							setFocused(false)
 					}}
 				>
-					{/*<div className="absolute -z-1 top-0 left-0 [background:var(--surface-wash-cool)] w-full h-full rounded-full select-none" />*/}
+					<div
+						ref={barGlass}
+						aria-hidden
+						data-hidden={!shown || landing || undefined}
+						className="docs-ask-glass pointer-events-none absolute -z-1 rounded-full"
+					/>
 					<IconSparkles
 						size={18}
 						stroke={1.75}

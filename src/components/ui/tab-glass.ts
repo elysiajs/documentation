@@ -57,6 +57,13 @@ function lift(
 			list.toggleAttribute('data-tab-lifted', alpha < 0.5)
 		}
 		surface.setShapes(lensShapes(state, radius).filter((shape) => shape.role === 'lens'))
+		// The renderer keeps the final shape and owns specular motion while held.
+		frame = ready && !state.moving ? 0 : requestAnimationFrame(draw)
+	}
+
+	function wake() {
+		if (frame) return
+		last = performance.now()
 		frame = requestAnimationFrame(draw)
 	}
 
@@ -68,7 +75,7 @@ function lift(
 		scene.destroy()
 		layer.remove()
 	}
-	return dispose
+	return { dispose, wake }
 }
 
 export function tabGlassRef(list: HTMLDivElement | null) {
@@ -134,16 +141,16 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 		lens.press(pressed, point(event))
 		event.preventDefault()
 		list.setPointerCapture(event.pointerId)
-		let stop: (() => void) | undefined
+		let lifted: ReturnType<typeof lift> | undefined
 		const start = () => {
-			if (stop || skipGlass.matches) return
+			if (lifted || skipGlass.matches) return
 			const scene = warmScene ?? createScene(list)
 			warmScene = undefined
-			stop = lift(list, scene, layout, lens, () => dispose?.())
+			lifted = lift(list, scene, layout, lens, () => dispose?.())
 		}
 		const hold = window.setTimeout(() => {
 			start()
-			touchHeld = event.pointerType === 'touch' && !!stop
+			touchHeld = event.pointerType === 'touch' && !!lifted
 		}, 150)
 
 		const gesture = new AbortController()
@@ -153,9 +160,10 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 			touchHeld = false
 			gesture.abort()
 			window.clearTimeout(hold)
-			if (!stop) reset()
+			if (!lifted) reset()
 			const commit = e.type === 'pointerup'
 			const next = tabs[lens.release(commit)]
+			lifted?.wake()
 			if (!commit) return
 			// activateOnFocus commits once. An already focused tab needs a click instead.
 			if (document.activeElement === next) next.click()
@@ -165,6 +173,7 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 			if (e.pointerId !== event.pointerId) return
 			lens.move(point(e))
 			if (lens.dragging) start()
+			lifted?.wake()
 		}, options)
 		list.addEventListener('pointerup', release, options)
 		list.addEventListener('pointercancel', release, options)
@@ -173,7 +182,7 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 			touchHeld = false
 			window.clearTimeout(hold)
 			gesture.abort()
-			stop?.()
+			lifted?.dispose()
 			dispose = undefined
 		}
 	}

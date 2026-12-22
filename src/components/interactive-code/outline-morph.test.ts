@@ -11,12 +11,12 @@ test('blog outline keeps scroll-selected headings and reading progress without r
 	}));
 	const window = { scrollY: 0, innerHeight: 600 };
 	const ring = { style: { strokeDashoffset: '' } }, toggleRing = { style: { strokeDashoffset: '' } };
-	const updatePageLink = new Function('pageLinks', 'pageTargets', 'window', 'document', 'ring', 'toggleRing', `
+	const updatePageLink = new Function('pageLinks', 'pageTargets', 'window', 'document', 'ring', 'toggleRing', 'getComputedStyle', `
 		let activePage = -1;
 		${new Bun.Transpiler({ loader: 'ts' }).transformSync(progress + update)}
 		return updatePageLink;
 	`)(pageLinks, pageLinks.map((_, index) => ({ getBoundingClientRect: () => ({ top: index * 200 - window.scrollY }) })), window,
-		{ documentElement: { scrollHeight: 1200 } }, ring, toggleRing);
+		{ documentElement: { scrollHeight: 1200 } }, ring, toggleRing, () => ({ scrollPaddingBlockStart: '0px' }));
 	for (const [scroll, index] of [[0, 0], [200, 1], [400, 2], [0, 0]]) {
 		window.scrollY = scroll;
 		updatePageLink();

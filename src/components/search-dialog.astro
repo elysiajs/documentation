@@ -6,10 +6,14 @@ import { productOf } from '../lib/product'
 ---
 
 <dialog
-	class="docs-search spica-surface open:flex flex-col overflow-hidden box-border h-[min(70dvh,40rem)] max-sm:fixed max-sm:inset-0 max-sm:m-0 max-sm:w-full max-sm:h-dvh max-sm:max-w-none max-sm:max-h-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1rem,env(safe-area-inset-left))] max-sm:pr-[max(1rem,env(safe-area-inset-right))] w-[min(44rem,calc(100%_-_2rem))] max-h-[min(70dvh,40rem)] mt-[15dvh] mx-auto mb-auto p-4 border border-solid border-border-strong rounded-3xl bg-glass [backdrop-filter:var(--glass-blur-small)] text-ink shadow-lg backdrop:bg-[color-mix(in_oklch,var(--color-night)_20%,transparent)]"
+	class="docs-search spica-surface open:flex flex-col overflow-hidden box-border h-[min(70dvh,40rem)] max-sm:fixed max-sm:inset-0 max-sm:m-0 max-sm:w-full max-sm:h-dvh max-sm:max-w-none max-sm:max-h-none max-sm:rounded-none max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1rem,env(safe-area-inset-left))] max-sm:pr-[max(1rem,env(safe-area-inset-right))] w-[min(44rem,calc(100%_-_2rem))] max-h-[min(70dvh,40rem)] mt-[15dvh] mx-auto mb-auto p-4 border-0 rounded-3xl bg-glass text-ink shadow-lg backdrop:bg-[color-mix(in_oklch,var(--color-night)_20%,transparent)]"
 	aria-label="Search documentation"
 	closedby="any"
 >
+	<div
+		class="docs-search-glass pointer-events-none absolute inset-0 -z-1 rounded-[inherit]"
+		aria-hidden="true"
+	></div>
 	<div
 		class="flex flex-none items-center min-w-0 [&>div]:min-w-0 [&>div]:flex-1 [&_.field-ring]:border-0 [&_.field-ring]:bg-transparent [&_.field-ring]:outline-none [&_.field-ring]:after:hidden"
 	>
@@ -89,6 +93,42 @@ import { productOf } from '../lib/product'
 </dialog>
 
 <style>
+	.docs-search :global([data-docs-search-input]::placeholder) {
+		color: var(--color-ink-soft);
+		opacity: 1;
+	}
+	/* Keep a backdrop inside the native dialog until Moerat draws its first frame. */
+	.docs-search {
+		--search-blur: saturate(1.05) blur(10px);
+		backdrop-filter: var(--search-blur);
+	}
+	.docs-search-glass[data-lg-fallback] {
+		background: transparent;
+	}
+	.docs-search-glass > :global([data-lg-canvas]) {
+		opacity: 0;
+	}
+	.docs-search-glass[data-lg-entered]:not([data-lg-fallback]) > :global([data-lg-canvas]) {
+		opacity: 1;
+		transition: opacity var(--dur-fast) var(--ease-out);
+	}
+	.docs-search:has(> .docs-search-glass[data-lg-entered]:not([data-lg-fallback])) {
+		background: transparent;
+		backdrop-filter: none;
+		animation: hold-search-backdrop 0s var(--dur-fast) backwards;
+	}
+	@keyframes hold-search-backdrop {
+		from {
+			background: var(--color-glass);
+			backdrop-filter: var(--search-blur);
+		}
+	}
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+		.docs-search {
+			background: var(--color-surface-raised);
+			backdrop-filter: none;
+		}
+	}
 	.docs-search-frame :global(.docs-search-group) {
 		margin-block-end: 0.5rem;
 	}

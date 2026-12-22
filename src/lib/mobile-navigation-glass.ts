@@ -1,5 +1,4 @@
 import {
-	createGlassScene,
 	createMorph,
 	morphFrame,
 	retarget,
@@ -7,6 +6,7 @@ import {
 	type GlassScene,
 	type Rect
 } from '@moerat/liquid-glass'
+import { acquirePageGlass, releasePageGlass } from './page-glass'
 
 function glassLayer() {
 	const element = document.createElement('div')
@@ -15,14 +15,12 @@ function glassLayer() {
 	return element
 }
 
-// Keep the rendered panel stationary and reveal it through the spring's clip.
-function size(element: HTMLElement, rect: Rect) {
+// Keep both capture regions stationary while the spring animates their contents.
+function position(element: HTMLElement, rect: Rect) {
+	element.style.left = `${rect.x}px`
+	element.style.top = `${rect.y}px`
 	element.style.width = `${rect.width}px`
 	element.style.height = `${rect.height}px`
-}
-
-function place(element: HTMLElement, base: Rect, box: Rect) {
-	element.style.transform = `translate3d(${box.x}px, ${box.y}px, 0) scale(${box.width / base.width}, ${box.height / base.height})`
 }
 
 function attach(toolbar: HTMLElement) {
@@ -45,22 +43,19 @@ function attach(toolbar: HTMLElement) {
 	let waitingUntil = 0
 
 	function glass() {
-		return scene ??= createGlassScene({
-			root: document.querySelector<HTMLElement>('.main-frame') ?? document.body,
-			material: 'regular',
-			appearance: appearance(),
-			adaptive: false
-		})
+		return scene ??= acquirePageGlass(document.querySelector<HTMLElement>('.main-frame') ?? document.body)
 	}
 
 	function showTrigger() {
-		size(seed, trigger)
-		place(seed, trigger, trigger)
+		position(seed, trigger)
+		seed.style.removeProperty('--nav-trigger-transform')
 		if (!seed.isConnected) {
 			if (layer.isConnected) layer.before(seed)
 			else toolbar.before(seed)
 			if (!opaque.matches)
-				glass().addSurface(seed, { material: 'clear', tint: 'var(--nav-glass-tint)', floating: false, specular: true, radius: 16 })
+				glass().addSurface(seed, { material: 'clear', tint: 'var(--nav-glass-tint)', floating: false, specular: !open, radius: 16 })
+		} else if (toolbar.dataset.navGlass !== 'compact') {
+			scene?.surfaceOf(seed)?.update({ specular: !open })
 		}
 	}
 
@@ -68,11 +63,13 @@ function attach(toolbar: HTMLElement) {
 		if (open || frame || toolbar.hidden || document.hidden || !enabled.matches) return
 		trigger = toolbar.getBoundingClientRect()
 		if (!trigger.width || opaque.matches) return
-		toolbar.dataset.navGlass = 'compact'
 		showTrigger()
+		toolbar.dataset.navGlass = 'compact'
 	}
 
 	function releasePanel() {
+		clearTimeout(warmTimer)
+		layer.removeAttribute('data-warming')
 		scene?.surfaceOf(layer)?.remove()
 		layer.remove()
 	}
@@ -90,7 +87,7 @@ function attach(toolbar: HTMLElement) {
 	}
 
 	function finish() {
-		clearTimeout(warmTimer)
+		releasePanel()
 		waitingUntil = 0
 		cancelAnimationFrame(frame)
 		cancelAnimationFrame(resizeFrame)
@@ -103,18 +100,16 @@ function attach(toolbar: HTMLElement) {
 
 	function reset() {
 		finish()
-		layer.remove()
+		scene?.surfaceOf(seed)?.remove()
 		seed.remove()
 		toolbar.removeAttribute('data-nav-glass')
-		scene?.destroy()
+		if (scene) releasePageGlass(scene)
 		scene = undefined
 	}
 
 	function measure() {
 		panel = toolbar.getBoundingClientRect()
-		size(layer, panel)
-		layer.style.left = `${panel.x}px`
-		layer.style.top = `${panel.y}px`
+		position(layer, panel)
 	}
 
 	function draw(now: number) {
@@ -135,32 +130,39 @@ function attach(toolbar: HTMLElement) {
 		if (!open && (!moving || (motion.open.value <= 0.006 && Math.abs(1 - motion.trigger.value) < 0.012))) {
 			if (opaque.matches) return reset()
 			finish()
-			compact()
-			if (!scene?.surfaceOf(layer) || layer.hasAttribute('data-lg-fallback')) return releasePanel()
-			layer.style.clipPath = 'inset(100%)'
-			return warm()
+			return compact()
 		}
 		const state = morphFrame(motion, {
 			panel, button: trigger, seedless: false, side: 'bottom', radius: 24
 		})
 		const box = state.panel
-		place(seed, trigger, state.button)
+		// Stop subpixel spring updates and start the next close from rest.
+		if (!moving || (open && state.contentAlpha === 1 && Math.max(
+			Math.abs(box.x - panel.x), Math.abs(box.y - panel.y),
+			Math.abs(box.width - panel.width), Math.abs(box.height - panel.height),
+			Math.abs(state.corner - 24)
+		) <= 0.5)) {
+			retarget(motion, true, true)
+			seed.style.setProperty('--nav-trigger-transform', 'scale(0)')
+			layer.style.clipPath = toolbar.style.clipPath = ''
+			toolbar.style.opacity = ''
+			toolbar.dataset.navGlass = ''
+			frame = 0
+			return
+		}
+		seed.style.setProperty('--nav-trigger-transform',
+			`translate3d(${state.tx}px, ${state.ty}px, 0) scale(${state.buttonScale}, ${state.buttonScaleY})`)
 		// Reveal Moerat's 68px shadow bleed as the corners settle, then retract it on close.
 		const settled = Math.max(0, Math.min(1, 1 - motion.round.value, state.grown))
 		const shadow = 68 * settled ** 4
-		const clip = (outset: number) => moving
-			? `inset(${box.y - panel.y - outset}px ${panel.right - box.x - box.width - outset}px ${panel.bottom - box.y - box.height - outset}px ${box.x - panel.x - outset}px round ${state.corner + outset}px)`
-			: ''
+		const clip = (outset: number) =>
+			`inset(${box.y - panel.y - outset}px ${panel.right - box.x - box.width - outset}px ${panel.bottom - box.y - box.height - outset}px ${box.x - panel.x - outset}px round ${state.corner + outset}px)`
 		layer.style.clipPath = clip(shadow)
 		toolbar.style.opacity = String(open ? state.contentAlpha : state.iconAlpha)
 		toolbar.style.clipPath = open ? clip(0) : ''
 		if (open && motion.round.value <= 0.02 && toolbar.dataset.navGlass === 'opening')
 			toolbar.dataset.navGlass = ''
-		if (moving) frame = requestAnimationFrame(draw)
-		else {
-			frame = 0
-			toolbar.style.opacity = ''
-		}
+		frame = requestAnimationFrame(draw)
 	}
 
 	function update() {
@@ -172,7 +174,6 @@ function attach(toolbar: HTMLElement) {
 		clearTimeout(warmTimer)
 		if (!open && waitingUntil) {
 			finish()
-			releasePanel()
 			return compact()
 		}
 		cancelAnimationFrame(frame)
@@ -213,8 +214,12 @@ function attach(toolbar: HTMLElement) {
 	const theme = new MutationObserver(() => scene?.configure({ appearance: appearance() }))
 	theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
 	const intent = new AbortController()
-	for (const event of ['pointerenter', 'focusin', 'pointerdown'])
-		toolbar.addEventListener(event, warm, { signal: intent.signal })
+	const sidebarButton = toolbar.querySelector('[data-sidebar-open]')
+	sidebarButton?.addEventListener('pointerenter', warm, { signal: intent.signal })
+	sidebarButton?.addEventListener('pointerdown', warm, { signal: intent.signal })
+	document.addEventListener('scroll', () => {
+		if (layer.hasAttribute('data-warming')) releasePanel()
+	}, { signal: intent.signal })
 	function sync() {
 		reset()
 		compact()

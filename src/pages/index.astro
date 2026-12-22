@@ -457,10 +457,11 @@ const foreground: Layer[] = [
 		<SearchDialog />
 
 		<script>
-			import { createGlassScene } from '@moerat/liquid-glass'
+			import { createGlassScene, type GlassScene } from '@moerat/liquid-glass'
 			import { initSearchDialog } from '../search/dialog'
 
-			initSearchDialog(document.body)
+			let heroGlass: GlassScene | undefined
+			initSearchDialog(document.body, undefined, undefined, () => heroGlass)
 
 			const skipLandingIntro =
 				document.documentElement.dataset.skipLandingIntro === 'true'
@@ -686,6 +687,7 @@ const foreground: Layer[] = [
 				adaptive: false,
 				backdrop: 'white'
 			})
+			heroGlass = glass
 
 			for (const control of stage.querySelectorAll<HTMLElement>(
 				'.landing-start, .landing-command-control'

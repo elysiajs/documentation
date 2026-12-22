@@ -475,6 +475,33 @@ a.spica-card[href]:active {
 	padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 }
 
+.docs-ask-glass {
+	inset: -1px;
+	--ask-glass-tint: color-mix(in srgb, var(--color-surface) 90%, transparent);
+	background: transparent;
+
+	html[data-theme='dark'] & {
+		--ask-glass-tint: color-mix(in srgb, var(--color-surface-2) 90%, transparent);
+	}
+
+	&[data-hidden] {
+		visibility: hidden;
+		transition: visibility 0s 160ms;
+	}
+}
+
+.docs-ask-bar:has(.docs-ask-glass[data-lg-entered]:not([data-lg-fallback])) {
+	&::before {
+		display: none;
+	}
+
+	> form {
+		background: transparent;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+}
+
 .docs-page .sl-container > footer > .meta {
 	margin-block-start: 0;
 }
@@ -532,6 +559,28 @@ starlight-theme-select select {
 	}
 }
 
+@media screen and (width < 64rem) {
+	body:has(.docs-floating[data-outline-open], [data-blog-article] > .desktop-outline[data-open]) {
+		overflow: hidden;
+	}
+
+	.docs-backdrop:has(~ .docs-floating[data-outline-open]) {
+		display: block;
+	}
+
+	[data-blog-article]:has(> .desktop-outline[data-open])::before {
+		content: '';
+		position: fixed;
+		inset: 0;
+		z-index: 46;
+		background: color-mix(in oklch, var(--color-night) 8%, transparent);
+	}
+
+	[data-blog-article] > .desktop-outline[data-open] {
+		z-index: 47;
+	}
+}
+
 @media (width < 80rem) {
 	.docs-floating {
 		display: grid;
@@ -582,6 +631,11 @@ starlight-theme-select select {
 		&.docs-nav-glass-trigger {
 			--nav-tint-strength: 90%;
 			border-radius: 1rem;
+
+			&::before,
+			> [data-lg-canvas] {
+				transform: var(--nav-trigger-transform, none);
+			}
 		}
 
 		&[data-warming] {
