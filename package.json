@@ -14,7 +14,7 @@
     "@astrojs/react": "^6.0.5",
     "@astrojs/starlight": "^0.41.9",
     "@base-ui/react": "^1.8.0",
-    "@moerat/liquid-glass": "^0.1.0",
+    "@moerat/liquid-glass": "0.1.0",
     "@neoconfetti/react": "^1.0.0",
     "@number-flow/react": "^0.6.2",
     "@rollup/browser": "^4.63.1",
@@ -64,5 +64,8 @@
     "typedoc-plugin-markdown": "^4.13",
     "typescript": "6",
     "unified": "^11.0.5"
+  },
+  "patchedDependencies": {
+    "@moerat/liquid-glass@0.1.0": "patches/@moerat%2Fliquid-glass@0.1.0.patch"
   }
 }

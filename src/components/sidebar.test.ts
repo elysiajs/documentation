@@ -129,7 +129,7 @@ test('sidebar hover follows rows, clears stale geometry, and reconnects without 
 		contains(row: Element) { return rows.includes(row) }
 		getBoundingClientRect() { this.measurements++; return this.bounds }
 	}
-	const navigation = new Element()
+	const navigation = Object.assign(new Element(), { scrollTop: 0 })
 	const rows = [new Element(), new Element()]
 	rows[0].bounds = { left: 22, top: 130, width: 208, height: 32 }
 	rows[1].bounds = { left: 10, top: 170, width: 220, height: 34 }
@@ -173,6 +173,13 @@ test('sidebar hover follows rows, clears stale geometry, and reconnects without 
 	const measurements = rows[1].measurements
 	hover(rows[1])
 	expect(rows[1].measurements).toBe(measurements)
+
+	// In the drawer only the list scrolls. The marker still uses content coordinates.
+	navigation.scrollTop = 24
+	document.dispatchEvent(new Event('scroll'))
+	hover(rows[0])
+	expect(marker.style.transform).toBe('translate(12px, 54px)')
+	navigation.scrollTop = 0
 
 	for (const [target, type] of [
 		[navigation, 'pointerleave'], [navigation, 'focusin'], [navigation, 'toggle'],
@@ -236,7 +243,7 @@ test('current-page marker follows committed selection, tracks reflow, and surviv
 		closest() { return this.closedGroup ? this : null }
 		getBoundingClientRect() { return this.bounds }
 	}
-	const navigation = new Element()
+	const navigation = Object.assign(new Element(), { scrollTop: 0 })
 	const rows = [new Element(), new Element(), new Element()]
 	rows[0].bounds = { left: 22, top: 130, width: 208, height: 32 }
 	rows[1].bounds = { left: 10, top: 170, width: 220, height: 34 }
@@ -276,6 +283,14 @@ test('current-page marker follows committed selection, tracks reflow, and surviv
 	expect(marker.hasAttribute('data-visible')).toBe(true)
 	expect(marker.hasAttribute('data-moving')).toBe(false)
 	expect(navigation.hasAttribute('data-active-marker')).toBe(true)
+
+	// Reflow while scrolled must keep the marker attached to the same row.
+	navigation.scrollTop = 18
+	rows[0].bounds.top -= 18
+	observers.at(-1)!.callback()
+	expect(marker.style.transform).toBe('translate(12px, 30px)')
+	navigation.scrollTop = 0
+	rows[0].bounds.top += 18
 
 	navigation.dispatchEvent(new Event('click'))
 	expect(marker.style.transform).toBe('translate(12px, 30px)')

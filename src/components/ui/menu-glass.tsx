@@ -15,7 +15,7 @@ import './menu-glass.css'
 export const glassMenuPanel =
 	'spica-surface spica-menu-panel font-sans text-sm text-ink dark:[--spica-menu-surface:var(--color-surface-2)]'
 export const glassMenuTint =
-	'color-mix(in srgb, var(--spica-menu-surface, var(--color-surface)) 50%, transparent)'
+	'color-mix(in srgb, var(--spica-menu-surface, var(--color-surface)) 90%, transparent)'
 
 // Moerat wraps children in the label. The ripple needs the entire row as its host.
 export function menuRippleRef(row: HTMLElement | null) {
@@ -126,6 +126,7 @@ export function MenuGlassScene({
 			captureClosest=".docs-sidebar-pane, .main-frame, body"
 			appearance={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
 			material="clear"
+			specular
 			adaptive={false}
 		>
 			{mounted && (

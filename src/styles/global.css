@@ -511,6 +511,11 @@ starlight-theme-select select {
 	}
 }
 
+.docs-floating {
+	-webkit-backdrop-filter: var(--glass-blur-small);
+	backdrop-filter: var(--glass-blur-small);
+}
+
 .docs-floating[data-sidebar-expanded] {
 	border-radius: 1.5rem;
 }
@@ -547,13 +552,87 @@ starlight-theme-select select {
 		width: 96px;
 	}
 	/* Explicit lengths (outline ones measured in JS): interpolate-size is Chromium-only, so Safari would snap to max-content/auto. */
-	.docs-floating[data-sidebar-expanded] {
+	.docs-floating[data-sidebar-expanded],
+	.docs-nav-glass-layer[data-warming] {
 		width: calc(var(--docs-drawer-width) + 0.25rem + 2px);
 		height: calc(var(--docs-drawer-height) + 0.25rem + 2px);
 	}
 	.docs-floating[data-outline-open] {
 		width: calc(var(--outline-width) + 0.25rem + 2px);
 		height: calc(var(--outline-height) + 0.25rem + 2px);
+	}
+
+	.docs-floating:is([data-sidebar-expanded], [data-outline-open]):not([data-nav-glass]) {
+		background-color: color-mix(in oklab, var(--color-surface-raised) 96%, transparent);
+	}
+
+	.docs-nav-glass-layer {
+		--nav-glass-tint: color-mix(in srgb, var(--color-surface) var(--nav-tint-strength, 50%), transparent);
+		position: fixed;
+		inset: 0 auto auto 0;
+		z-index: 45;
+		pointer-events: none;
+		transform-origin: top left;
+		border-radius: 1.5rem;
+
+		html[data-theme='dark'] & {
+			--nav-glass-tint: color-mix(in srgb, var(--color-surface-2) var(--nav-tint-strength, 50%), transparent);
+		}
+
+		&.docs-nav-glass-trigger {
+			--nav-tint-strength: 90%;
+			border-radius: 1rem;
+		}
+
+		&[data-warming] {
+			inset: 0.5rem auto auto 0.5rem;
+			clip-path: inset(100%);
+		}
+
+		&:not([data-lg-entered])::before,
+		&[data-lg-fallback]::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			z-index: -2;
+			border-radius: inherit;
+			background: var(--color-surface-raised);
+			box-shadow: inset 0 0 0 1px var(--color-border-strong), var(--shadow-md);
+
+			@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+				background: var(--nav-glass-tint);
+				-webkit-backdrop-filter: var(--glass-blur);
+				backdrop-filter: var(--glass-blur);
+
+				@media (prefers-reduced-transparency: reduce) {
+					background: var(--color-surface-raised);
+					-webkit-backdrop-filter: none;
+					backdrop-filter: none;
+				}
+			}
+		}
+	}
+
+	.docs-floating[data-nav-glass] {
+		transition: none;
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+
+		> * {
+			transition: none;
+		}
+
+		&[data-nav-glass='opening'][data-sidebar-expanded] .sidebar-active {
+			transition: none;
+		}
+
+		> [hidden] {
+			display: none;
+			opacity: 0;
+		}
 	}
 
 	.docs-floating > * {
@@ -591,10 +670,6 @@ starlight-theme-select select {
 	padding-inline: 1rem;
 	background-color: var(--sl-color-bg-sidebar);
 	--sidebar-fade-direction: to bottom;
-}
-
-html[data-theme='dark'] .docs-floating {
-	--sl-color-bg-sidebar: var(--color-surface-raised);
 }
 
 .docs-sidebar .top-level {
@@ -650,7 +725,7 @@ html[data-theme='dark'] .docs-floating {
 	backdrop-filter: blur(6px);
 }
 
-@media (forced-colors: active) {
+@media (forced-colors: active), (width < 80rem) {
 	.docs-sidebar-header::before,
 	.docs-sidebar-header::after,
 	.docs-sidebar > [class~='md:sl-hidden']::before,
@@ -660,7 +735,9 @@ html[data-theme='dark'] .docs-floating {
 }
 
 @media (width < 80rem) {
-	.docs-sidebar-pane {
+	.docs-sidebar-pane,
+	.docs-sidebar-header,
+	.docs-sidebar > [class~='md:sl-hidden'] {
 		background: transparent;
 	}
 }

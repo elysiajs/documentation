@@ -41,16 +41,16 @@ const contentAnimation = {
 		>
 			<Aurora variant="static" />
 			<div
-				class="docs-backdrop fixed inset-0 z-44 bg-[color-mix(in_oklch,var(--color-night)_22%,transparent)] print:hidden"
+				class="docs-backdrop fixed inset-0 z-44 bg-[color-mix(in_oklch,var(--color-night)_8%,transparent)] print:hidden"
 				hidden
 			/>
 			<aside
 				id="starlight__sidebar"
-				class="docs-sidebar-pane spica-surface px-4 rounded-2xl xl:rounded-none group-data-ready/docs:overflow-y-auto xl:group-data-ready/docs:not-group-data-sidebar-open/docs:invisible [&[hidden]]:hidden max-xl:group-data-ready/docs:w-(--docs-drawer-width) max-xl:group-data-ready/docs:h-(--docs-drawer-height) max-xl:group-data-ready/docs:max-h-none xl:z-45 xl:fixed xl:inset-[0_auto_0_0] xl:w-(--sl-sidebar-width) xl:overflow-y-auto [&_.md\:sl-hidden]:block print:hidden"
+				class="docs-sidebar-pane spica-surface px-4 rounded-2xl xl:rounded-none xl:group-data-ready/docs:not-group-data-sidebar-open/docs:invisible [&[hidden]]:hidden max-xl:group-data-ready/docs:w-(--docs-drawer-width) max-xl:group-data-ready/docs:h-(--docs-drawer-height) max-xl:group-data-ready/docs:max-h-none xl:z-45 xl:fixed xl:inset-[0_auto_0_0] xl:w-(--sl-sidebar-width) xl:overflow-y-auto [&_.md\:sl-hidden]:block print:hidden"
 				aria-label="Documentation sidebar"
 			>
-				<div data-sidebar-content class="flex min-h-full flex-col">
-					<div class="docs-sidebar-header sticky top-0 z-1 grid gap-2 pt-2 bg-(--sl-color-bg-sidebar)">
+				<div data-sidebar-content class="flex min-h-full flex-col max-xl:group-data-ready/docs:h-full">
+					<div class="docs-sidebar-header xl:sticky top-0 z-1 grid shrink-0 gap-2 pt-2">
 						<div class="flex items-center gap-1 py-1.5">
 							<a
 								href="/"
@@ -107,7 +107,7 @@ const contentAnimation = {
 						/>
 					</div>
 					<nav
-						class="flex flex-1 flex-col"
+						class="flex flex-1 flex-col max-xl:min-h-0"
 						aria-label={Astro.locals.t(
 							'sidebarNav.accessibleLabel'
 						)}
@@ -117,7 +117,7 @@ const contentAnimation = {
 				</div>
 			</aside>
 			<div
-				class="docs-floating spica-surface fixed inset-[0.75rem_auto_auto_0.75rem] data-[sidebar-expanded]:top-2 data-[sidebar-expanded]:left-2 data-outline-open:top-2 data-outline-open:left-2 z-45 p-0.5 border border-solid border-border-strong rounded-2xl bg-surface-raised/80 [backdrop-filter:var(--glass-blur-small)] shadow-md [&[hidden]]:hidden print:hidden"
+				class="docs-floating spica-surface fixed inset-[0.75rem_auto_auto_0.75rem] data-[sidebar-expanded]:top-2 data-[sidebar-expanded]:left-2 data-outline-open:top-2 data-outline-open:left-2 z-45 p-0.5 border border-solid border-border-strong rounded-2xl bg-surface-raised/80 shadow-md [&[hidden]]:hidden print:hidden"
 				hidden
 			>
 				<div data-floating-controls class="flex [&[hidden]]:hidden">
@@ -430,4 +430,8 @@ const contentAnimation = {
 
 	initDocsShell()
 	document.addEventListener('astro:page-load', initDocsShell)
+</script>
+
+<script>
+	import '../lib/mobile-navigation-glass'
 </script>

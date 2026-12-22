@@ -1,0 +1,30 @@
+diff --git a/dist/index.js b/dist/index.js
+index 4f77f87182d04dd0556e2139775df45f25f99a08..a684749b5fd51c9ad28437ba4713e100d3f15a29 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,3 +1,4 @@
++export { t as createMorph, r as retarget, i as stepMorph, n as morphFrame } from "./chunks/styles-DdRhgMYB.js";
+ import { A as e, D as t, E as n, M as r, N as i, O as a, S as o, T as s, _ as c, a as l, b as u, c as d, d as f, f as p, g as m, h, i as g, j as _, k as v, l as y, m as b, n as x, o as S, p as C, r as w, s as T, u as E, v as D, w as O, y as k } from "./chunks/scene-0oCX2wJL.js";
+ import { F as A, I as j, M, N, P, R as F, a as I, j as L, o as R, s as z } from "./chunks/styles-DdRhgMYB.js";
+ export { o as TelemetryCounter, O as capsuleRadii, L as clamped, s as concentricRadii, u as createGlassScene, T as createHighlightMachine, y as createLensMachine, p as createPressMachine, x as createSliderMachine, M as createSpring, w as createSwitchMachine, g as createThumbMachine, N as cubicBezier, n as fitRadii, t as fromBox, d as highlightShapes, E as lensRoom, f as lensShapes, a as mixRect, v as outset, C as pressScale, b as pressShapes, e as resolveRadii, h as rubberBand, m as rubberBandInverse, c as rubberBandPull, D as sameShapes, _ as scaleRect, k as shape, I as snapValue, P as solveSpring, A as springSet, j as springTo, F as stepSpring, l as thumbLensRect, S as thumbShapes, r as toBox, i as uniformRadii, R as valueAt, z as valueFraction };
+diff --git a/dist/react.js b/dist/react.js
+--- a/dist/react.js
++++ b/dist/react.js
+@@ -1928,7 +1928,7 @@
+ 		material: f,
+ 		tint: p,
+ 		appearance: m,
+-		specular: !1,
++		specular: void 0,
+ 		radius: h,
+ 		smoothing: void 0,
+ 		labelsInGlass: !1,
+diff --git a/dist/types/index.d.ts b/dist/types/index.d.ts
+index 592ab122b463c5dfb374c28fa4e8d8a8a88acee6..f34e3c4585f4ae27dd8c8d415fd5523c991555cf 100644
+--- a/dist/types/index.d.ts
++++ b/dist/types/index.d.ts
+@@ -1,3 +1,4 @@
++export * from "./motion/menu";
+ export { createGlassScene } from "./scene/scene";
+ export type { GlassScene, GlassSceneOptions, GlassSurfaceHandle, GlassTone, SurfaceOptions, } from "./scene/scene";
+ export type { DragPad, DragPadHandlers, Point } from "./scene/ios/drag-pad";

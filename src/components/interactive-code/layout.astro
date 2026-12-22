@@ -383,10 +383,15 @@ const pageHeadings = [
 
 			let updateOverlap = () => {}
 			let syncOutlineSize = () => {}
+			let outlineSizePending = false
 			const scheduleUpdate = () => {
 				if (signal.aborted || frame) return
 				frame = requestAnimationFrame(() => {
 					frame = 0
+					if (outlineSizePending) {
+						outlineSizePending = false
+						syncOutlineSize()
+					}
 					updatePageLink()
 					updateOverlap()
 				})
@@ -717,7 +722,8 @@ const pageHeadings = [
 					)
 				)
 					measure()
-				syncOutlineSize()
+				// Resizing the shell inside ResizeObserver can trigger another layout pass in WebKit.
+				outlineSizePending = true
 				scheduleUpdate()
 			})
 			signal.addEventListener('abort', () => observer.disconnect(), {
