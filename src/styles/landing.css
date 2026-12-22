@@ -21,6 +21,15 @@ html[data-landing-intro-active='true'] body {
 	text-shadow: 0 1px 3px rgb(38 24 35 / 0.55), 0 3px 12px rgb(38 24 35 / 0.3);
 }
 
+@media (forced-colors: none) {
+	html[data-theme='light'] .landing-wordmark h1 span {
+		color: transparent;
+		background: linear-gradient(173deg, #fffcf3 23%, #fff2f7 52%, #f5eeff 82%);
+		background-clip: text;
+		opacity: 0.8;
+	}
+}
+
 html[data-theme='dark'] {
 	.landing-header a,
 	.landing-intro > p {
@@ -163,16 +172,20 @@ html:not([data-theme='dark']) .landing-stage [data-theme-asset='dark'] {
 	.landing-scene {
 		display: block;
 	}
+}
 
-	.landing-stage::after {
+@media (width < 640px) {
+	html[data-theme='light'] .landing-stage::after {
 		content: '';
 		position: absolute;
 		inset: 0;
+		z-index: 12;
 		pointer-events: none;
 		background: linear-gradient(
-			rgb(14 20 53 / 0.2),
-			rgb(14 20 53 / 0.52) 25% 65%,
-			transparent 90%
+			rgb(14 20 53 / 0.05),
+			transparent 3.5rem,
+			rgb(14 20 53 / 0.075) 40% 50%,
+			transparent 100%
 		);
 	}
 }
