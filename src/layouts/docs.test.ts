@@ -32,9 +32,11 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	let mountedProducts: string[] = []
 	let selectProduct: (value: string) => void
 	let searchedProduct: string | undefined
+	let searches = 0
 	let reducedMotion = false
 	let visualOpacity = '1'
 	let visualTransform = 'none'
+	let visualTranslate = 'none'
 	const groupedMatches: SearchResult[] = [
 		{
 			id: 'a-first',
@@ -109,6 +111,7 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		dataset: Record<string, string> = {}
 		styles = new Map<string, string>()
 		style = {
+			top: '',
 			width: '',
 			setProperty: (key: string, value: string) => {
 				this.styles.set(key, value)
@@ -129,15 +132,6 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 
 		get lastChild() {
 			return this.children.at(-1)
-		}
-
-		cloneNode() {
-			const clone = new Element()
-			clone.attributes = new Map(this.attributes)
-			clone.id = this.id
-			clone.tag = this.tag
-			clone.append(...this.children.map((child) => child.cloneNode()))
-			return clone
 		}
 
 		animate(frames: Keyframe[], options: KeyframeAnimationOptions) {
@@ -216,12 +210,21 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 			node.parent = this.parent
 		}
 
+		insertBefore(node: Element, before: Element | null) {
+			if (node === before) return node
+			node.remove()
+			const index = before
+				? this.children.indexOf(before)
+				: this.children.length
+			if (index < 0) throw new Error('Missing reference child')
+			this.children.splice(index, 0, node)
+			node.parent = this
+			return node
+		}
+
 		append(...nodes: Element[]) {
 			this.appendCount++
-			for (const node of nodes) {
-				node.parent = this
-				this.children.push(node)
-			}
+			for (const node of nodes) this.insertBefore(node, null)
 		}
 
 		querySelector(selector: string) {
@@ -262,6 +265,7 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		}
 
 		replaceChildren() {
+			for (const child of this.children) child.parent = null
 			this.children = []
 		}
 
@@ -385,8 +389,14 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 						{ id: 'elysia', label: 'Elysia' }
 					],
 					search: (_query: string, product: string) => {
+						searches++
 						searchedProduct = product
 						if (_query === 'empty') return []
+						if (_query === 'reordered')
+							return [1, 3, 2, 0, 4, 5].map(
+								(i) => groupedMatches[i]
+							)
+						if (_query === 'standalone') return [groupedMatches[2]]
 						if (_query === 'grouped')
 							return groupedMatches.filter(
 								(match) => !product || match.product === product
@@ -441,10 +451,13 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		() => ({
 			opacity: visualOpacity,
 			transform: visualTransform,
+			translate: visualTranslate,
 			getPropertyValue: (key: string) =>
 				key === '--dur-fast'
 					? '140ms'
-					: 'cubic-bezier(0.23, 1, 0.32, 1)'
+					: key === '--dur-slow'
+						? '420ms'
+						: 'cubic-bezier(0.23, 1, 0.32, 1)'
 		}),
 		class extends AbortController {
 			constructor() {
@@ -549,7 +562,7 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	expect(searchedProduct).toBe('eden')
 	expect(input.getAttribute('aria-expanded')).toBe('true')
 
-	let [firstResult, secondResult] = results.querySelectorAll('a')
+	const [firstResult, secondResult] = results.querySelectorAll('a')
 	const firstGroup = results.children[0]
 	expect(firstGroup.getAttribute('role')).toBe('group')
 	expect(firstGroup.getAttribute('aria-labelledby')).toBe(
@@ -649,9 +662,10 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	expect(input.hasAttribute('aria-activedescendant')).toBe(false)
 	expect(results.hasAttribute('data-active-marker')).toBe(false)
 	expect(active!).toBe(input)
-	;[firstResult, secondResult] = results.querySelectorAll('a')
+	expect(results.querySelectorAll('a')[0]).toBe(firstResult)
+	expect(results.querySelectorAll('a')[1]).toBe(secondResult)
 	searchKey('Enter')
-	expect(firstResult.clickCount).toBe(1)
+	expect(firstResult.clickCount).toBe(2)
 
 	searchKey('ArrowUp')
 	expect(input.getAttribute('aria-activedescendant')).toBe(secondResult.id)
@@ -787,6 +801,77 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	expect(groupedOptions[3].hasAttribute('data-hovered')).toBe(true)
 	hover(null)
 	expect(groupedOptions[3].hasAttribute('data-hovered')).toBe(false)
+
+	// Reordering groups and their sections should only move the existing nodes.
+	const requestGroup = results.children[0]
+	const page = groupedOptions[1]
+	const pageRow = page.parent
+	for (const animation of animations) animation.finish()
+	await Promise.resolve()
+	// Give each row a layout position that follows the live DOM order.
+	for (const link of groupedOptions)
+		Object.defineProperty(link.parent!, 'offsetTop', {
+			get: () => results.querySelectorAll('a').indexOf(link) * 40
+		})
+	const beforeReorder = animations.length
+	results.scrollTop = 72
+	updateQuery('reordered')
+	expect(results.children[1]).toBe(requestGroup)
+	const reordered = results.querySelectorAll('a')
+	for (const [index, previous] of [3, 2, 1, 0, 4, 5].entries())
+		expect(reordered[index]).toBe(groupedOptions[previous])
+	const moves = animations.slice(beforeReorder)
+	expect(moves).toHaveLength(4)
+	for (const move of moves)
+		expect(move.options).toEqual({
+			duration: 420,
+			easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+		})
+	for (const [index, delta] of [-120, -40, 40, 120].entries()) {
+		const row = groupedOptions[index].parent
+		expect(moves.find(({ target }) => target === row)?.frames).toEqual([
+			{ translate: `0 ${delta}px` },
+			{ translate: '0 0' }
+		])
+	}
+	expect(ghosts()).toHaveLength(0)
+	expect(results.scrollTop).toBe(72)
+	searchKey('ArrowDown')
+	expect(moves.every(({ cancelled }) => cancelled)).toBe(true)
+	expect(input.getAttribute('aria-activedescendant')).toBe(reordered[0].id)
+	expect(reordered[0].getAttribute('aria-selected')).toBe('true')
+
+	reducedMotion = true
+	updateQuery('grouped')
+	expect(animations).toHaveLength(beforeReorder + moves.length)
+	expect(results.querySelectorAll('a')[0]).toBe(groupedOptions[0])
+	reducedMotion = false
+
+	updateQuery('standalone')
+	expect(results.children[0]).toBe(pageRow!)
+	expect(results.querySelectorAll('a')[0]).toBe(page)
+	expect(page.children[0].textContent).toBe('Request')
+	expect(page.children[2].textContent).toBe('Eden / Tutorial')
+	expect(ghosts()[0].querySelectorAll('a')).toHaveLength(5)
+	expect(ghosts()[0].querySelectorAll('a')).not.toContain(page)
+	// Reverse the page's movement halfway through its 40px rise.
+	const pageMotion = () =>
+		animations.findLast(({ target }) => target === pageRow)!
+	const rise = pageMotion()
+	expect(rise.frames[0]).toEqual({ translate: '0 40px' })
+	visualTranslate = '0px 20px'
+	updateQuery('grouped')
+	visualTranslate = 'none'
+	expect(rise.cancelled).toBe(true)
+	expect(pageMotion().frames[0]).toEqual({ translate: '0 -20px' })
+	expect(results.querySelectorAll('a')[1]).toBe(page)
+	expect(page.parent).toBe(pageRow)
+	expect(page.children[0].textContent).toBe('Page overview')
+	expect(page.children).toHaveLength(2)
+	for (const { target, frames } of animations.slice(beforeReorder))
+		if (target === pageRow)
+			for (const frame of frames)
+				expect(frame).not.toHaveProperty('opacity')
 	results.scrollTop = 720
 	selectProduct!('elysia')
 	expect(results.scrollTop).toBe(0)
@@ -801,17 +886,43 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	expect(controls['.docs-search-status'].textContent).toBe(
 		'20 results · Showing up to 20'
 	)
+	results.scrollTop = 720
 	updateQuery('routing')
+	expect(results.scrollTop).toBe(0)
+	const [retained, removed] = results.querySelectorAll('a')
+	const beforeTyping = animations.length
 
 	results.scrollTop = 48
 	updateQuery('first update')
+	expect(animations).toHaveLength(beforeTyping)
+	expect(ghosts()).toHaveLength(0)
+	expect(results.scrollTop).toBe(48)
+	expect(results.querySelectorAll('a')[0]).toBe(retained)
+	expect(results.querySelectorAll('a')[1]).toBe(removed)
+
+	// Only the disappearing row should fade from its current state.
+	const removedRow = removed.parent!
+	removedRow.offsetTop = 96
+	visualOpacity = '0.65'
+	visualTransform = 'matrix(1, 0, 0, 1, 0, 2)'
+	updateQuery('single result')
+	expect(animations).toHaveLength(beforeTyping + 1)
+	const exit = animations.at(-1)!
+	expect(exit.target).toBe(removedRow)
+	expect(exit.frames[0]).toEqual({
+		opacity: '0.65',
+		transform: 'matrix(1, 0, 0, 1, 0, 2)'
+	})
 	const [outgoing] = ghosts()
 	expect(outgoing.inert).toBe(true)
 	expect(outgoing.getAttribute('aria-hidden')).toBe('true')
 	expect(outgoing.parent).toBe(results.parent)
 	expect(results.children).not.toContain(outgoing)
-	expect(outgoing.scrollTop).toBe(48)
-	expect(results.scrollTop).toBe(0)
+	expect(outgoing.children).toHaveLength(1)
+	expect(outgoing.children[0]).toBe(removedRow)
+	expect(removedRow.style.top).toBe('48px')
+	expect(results.scrollTop).toBe(48)
+	expect(results.querySelectorAll('a')[0]).toBe(retained)
 	expect(outgoing.style.width).toBe(`${results.clientWidth}px`)
 	for (const node of [outgoing, ...outgoing.querySelectorAll()]) {
 		expect(node.id).toBe('')
@@ -825,33 +936,28 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 		])
 			expect(node.hasAttribute(attribute)).toBe(false)
 	}
-	const interrupted = animations.slice(-2)
-	visualOpacity = '0.65'
-	visualTransform = 'matrix(1, 0, 0, 1, 0, 2)'
-	updateQuery('latest update')
-	expect(ghosts()).toHaveLength(1)
-	expect(outgoing.parent).toBeNull()
-	expect(interrupted.every(({ cancelled }) => cancelled)).toBe(true)
-	expect(animations.at(-2)!.frames[0]).toEqual({
-		opacity: '0.65',
-		transform: 'matrix(1, 0, 0, 1, 0, 2)'
-	})
-	expect(results.querySelectorAll('a')).toHaveLength(2)
-	expect(input.getAttribute('aria-expanded')).toBe('true')
-	const newest = results.querySelectorAll('a')[0]
-	searchKey('Enter')
-	expect(newest.clickCount).toBe(1)
-
-	for (const animation of animations.slice(-2)) animation.finish()
-	await new Promise((resolve) => setTimeout(resolve, 0))
-	expect(ghosts()).toHaveLength(0)
 	visualOpacity = '1'
 	visualTransform = 'none'
+	updateQuery('latest update')
+	expect(ghosts()).toHaveLength(0)
+	expect(outgoing.parent).toBeNull()
+	expect(exit.cancelled).toBe(true)
+	expect(animations).toHaveLength(beforeTyping + 2)
+	expect(animations.at(-1)!.target).toBe(
+		results.querySelectorAll('a')[1].parent!
+	)
+	expect(results.querySelectorAll('a')).toHaveLength(2)
+	expect(input.getAttribute('aria-expanded')).toBe('true')
+	searchKey('Enter')
+	expect(retained.clickCount).toBe(1)
 
-	results.scrollTop = 720
 	updateQuery('single result')
+	expect(ghosts()).toHaveLength(1)
+	animations.at(-1)!.finish()
+	await new Promise((resolve) => setTimeout(resolve, 0))
+	expect(ghosts()).toHaveLength(0)
 	expect(results.querySelectorAll('a')).toHaveLength(1)
-	expect(results.scrollTop).toBe(0)
+	expect(results.scrollTop).toBe(48)
 	results.scrollTop = 720
 	updateQuery('empty')
 	expect(results.scrollTop).toBe(0)
@@ -870,49 +976,59 @@ test('sidebar and search keep keyboard focus usable across mobile, desktop, and 
 	)
 
 	reducedMotion = true
+	const beforeReduced = animations.length
 	updateQuery('reduced motion')
-	updateQuery('reduced motion again')
-	for (const animation of animations.slice(-2)) {
+	updateQuery('single result')
+	const fades = animations.slice(beforeReduced)
+	expect(fades).toHaveLength(3)
+	for (const animation of fades) {
 		expect(animation.frames.every((frame) => !('transform' in frame))).toBe(
 			true
 		)
 		expect(animation.options.duration).toBe(140)
 	}
-	const composingResults = results.children[0]
+	const beforeComposition = searches
+	const composingResult = results.querySelectorAll('a')[0]
 	input.dispatchEvent(new Event('compositionstart'))
 	updateQuery('composing')
-	expect(results.children[0]).toBe(composingResults)
+	expect(searches).toBe(beforeComposition)
+	expect(results.querySelectorAll('a')).toHaveLength(1)
 	input.dispatchEvent(new Event('compositionend'))
-	expect(results.children[0]).not.toBe(composingResults)
+	expect(searches).toBe(beforeComposition + 1)
+	expect(results.querySelectorAll('a')).toHaveLength(2)
+	expect(results.querySelectorAll('a')[0]).toBe(composingResult)
+	searchKey('ArrowDown')
+	updateQuery('composing')
+	expect(searches).toBe(beforeComposition + 1)
+	expect(input.getAttribute('aria-activedescendant')).toBe(composingResult.id)
 	results.scrollTop = 720
 	selectProduct!('elysia')
 	expect(searchedProduct).toBe('elysia')
 	expect(results.scrollTop).toBe(0)
 
-	const closing = animations.slice(-2)
+	updateQuery('single result')
+	expect(ghosts()).toHaveLength(1)
+	const closing = animations.at(-1)!
 	controls['.docs-search'].close()
 	expect(ghosts()).toHaveLength(0)
-	expect(closing.every(({ cancelled }) => cancelled)).toBe(true)
+	expect(closing.cancelled).toBe(true)
 	const animationCount = animations.length
 	updateQuery('closed search')
 	expect(animations).toHaveLength(animationCount)
 
 	key('k', { ctrlKey: true })
-	Object.defineProperty(results, 'animate', {
-		value: undefined,
-		configurable: true
-	})
+	const animate = Element.prototype.animate
+	Object.defineProperty(Element.prototype, 'animate', { value: undefined })
 	results.scrollTop = 720
-	updateQuery('no animation platform')
+	updateQuery('standalone')
 	expect(results.scrollTop).toBe(0)
 	expect(animations).toHaveLength(animationCount)
-	expect(results.querySelectorAll('a')).toHaveLength(2)
+	expect(results.querySelectorAll('a')).toHaveLength(1)
 	expect(ghosts()).toHaveLength(0)
-	Object.defineProperty(results, 'animate', {
-		value: Element.prototype.animate
-	})
+	Object.defineProperty(Element.prototype, 'animate', { value: animate })
 	updateQuery('leaving page')
-	const departing = animations.slice(-2)
+	const departing = animations.slice(animationCount)
+	expect(departing).toHaveLength(3)
 	controllers[0].abort()
 	expect(ghosts()).toHaveLength(0)
 	expect(departing.every(({ cancelled }) => cancelled)).toBe(true)

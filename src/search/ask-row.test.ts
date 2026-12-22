@@ -32,14 +32,32 @@ class Node extends EventTarget {
 		)
 	}
 
+	get parentElement() {
+		return this.parent
+	}
+
+	remove() {
+		if (this.parent)
+			this.parent.children.splice(this.parent.children.indexOf(this), 1)
+		this.parent = null
+	}
+
+	insertBefore(node: Node, before: Node | null) {
+		if (node === before) return node
+		node.remove()
+		const index = before ? this.children.indexOf(before) : this.children.length
+		if (index < 0) throw new Error('Missing reference child')
+		this.children.splice(index, 0, node)
+		node.parent = this
+		return node
+	}
+
 	append(...nodes: Node[]) {
-		for (const node of nodes) {
-			node.parent = this
-			this.children.push(node)
-		}
+		for (const node of nodes) this.insertBefore(node, null)
 	}
 
 	replaceChildren() {
+		for (const child of this.children) child.parent = null
 		this.children = []
 	}
 
@@ -218,6 +236,28 @@ test('a query offers asking Elysia as the first option, ahead of the results', a
 	// result ids stay stable, so aria-activedescendant for results is unaffected
 	expect(result.id).toBe('docs-search-option-0')
 	expect(input.getAttribute('aria-expanded')).toBe('true')
+})
+
+test('typing updates the same Ask row and hands off the latest query', async () => {
+	const { input, list, options, type, key, asked, ask } = await setup()
+	await type('route')
+	const [prompt, result] = options()
+	const row = prompt.parent
+	key('ArrowDown')
+	list.scrollTop = 32
+	await type('route parameters')
+
+	expect(options()[0]).toBe(prompt)
+	expect(prompt.parent).toBe(row)
+	expect(prompt.text).toBe('✦Ask Elysia about “route parameters”')
+	expect(options()[1]).toBe(result)
+	expect(list.scrollTop).toBe(32)
+	expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+	expect(prompt.getAttribute('aria-selected')).toBe('false')
+	key('ArrowDown')
+	key('Enter')
+	await tick()
+	expect(asked).toEqual([ask('route parameters')])
 })
 
 test('an empty query, or a build without the assistant, shows no ask option', async () => {
