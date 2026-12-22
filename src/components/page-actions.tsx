@@ -9,6 +9,7 @@ import {
 	IconSparkles
 } from '@tabler/icons-react'
 import { Dropdown } from './ui/dropdown'
+import { useTouchMenuWarmup } from './ui/menu-glass'
 
 export function assistantPageLink(
 	provider: 'ChatGPT' | 'Claude',
@@ -45,6 +46,7 @@ export default function PageActions({ markdown }: { markdown: string }) {
 	const [status, setStatus] = useState('')
 	const [menuAlign, setMenuAlign] = useState<'start' | 'end'>('start')
 	const actions = useRef<HTMLDivElement>(null)
+	const warmMenu = useTouchMenuWarmup(actions)
 	const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
 		undefined
 	)
@@ -102,6 +104,7 @@ export default function PageActions({ markdown }: { markdown: string }) {
 				<Dropdown
 					anchor={actions}
 					align={menuAlign}
+					{...warmMenu()}
 					trigger={
 						<button
 							type="button"

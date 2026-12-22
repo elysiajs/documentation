@@ -6,7 +6,8 @@ import {
 	useState,
 	type FocusEvent,
 	type PointerEvent,
-	type ReactNode
+	type ReactNode,
+	type RefObject
 } from 'react'
 import { GlassScene } from '@moerat/liquid-glass/react'
 import './menu-glass.css'
@@ -25,6 +26,40 @@ export function menuRippleRef(row: HTMLElement | null) {
 	ripple.append(document.createElement('span'))
 	row.append(ripple)
 	return () => ripple.remove()
+}
+
+// Touch has no hover interval. After the first tap, keep only the touched menu warm.
+export function useTouchMenuWarmup(group: RefObject<HTMLElement | null>, enabled = true) {
+	const [warmIndex, setWarmIndex] = useState<number | 'visible' | null>(null)
+	const timer = useRef<number | undefined>(undefined)
+
+	const warm = useCallback((index: number | 'visible' | null) => {
+		window.clearTimeout(timer.current)
+		setWarmIndex(index)
+		if (index !== null) timer.current = window.setTimeout(() => setWarmIndex(null), 4000)
+	}, [])
+
+	useEffect(() => {
+		const element = group.current
+		let observer: IntersectionObserver | undefined
+		if (element && enabled && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+			observer = new IntersectionObserver(([entry]) => {
+				warm(entry.isIntersecting ? 'visible' : null)
+			})
+			observer.observe(element)
+		}
+		return () => {
+			observer?.disconnect()
+			window.clearTimeout(timer.current)
+		}
+	}, [group, enabled, warm])
+
+	return (index = 0, preload = true) => ({
+		keepSceneMounted: warmIndex === 'visible' ? preload : warmIndex === index,
+		onPointerDownCapture(event: PointerEvent<HTMLElement>) {
+			if (event.isPrimary && event.pointerType === 'touch') warm(index)
+		}
+	})
 }
 
 export function useMenuGlass() {

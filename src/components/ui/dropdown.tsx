@@ -44,6 +44,7 @@ export interface DropdownProps extends React.HTMLAttributes<HTMLDivElement> {
 	/** @default 'start' */
 	align?: 'start' | 'end'
 	maxHeight?: number
+	keepSceneMounted?: boolean
 	finalFocus?: BaseMenu.Popup.Props['finalFocus']
 	ref?: React.Ref<HTMLDivElement>
 }
@@ -121,6 +122,7 @@ export function Dropdown({
 	anchor,
 	align = 'start',
 	maxHeight = 260,
+	keepSceneMounted = false,
 	finalFocus,
 	className,
 	ref,
@@ -195,7 +197,7 @@ export function Dropdown({
 						</button>
 					)}
 				/>
-				{sceneMounted && (
+				{(sceneMounted || keepSceneMounted) && (
 					<MenuGlassScene mounted={mounted} rimId={rimId}>
 						<GlassMenuPopup
 							{...panel}
