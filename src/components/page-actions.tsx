@@ -106,7 +106,7 @@ export default function PageActions({ markdown }: { markdown: string }) {
 						<button
 							type="button"
 							aria-label="More page actions"
-							className={`${segment} group h-full rounded-r-xl border-l border-border-strong px-2.5 py-2`}
+							className={`${segment} group h-full rounded-l-none rounded-r-xl border-l border-border-strong px-2.5 py-2`}
 						>
 							<IconChevronDown
 								size={16}

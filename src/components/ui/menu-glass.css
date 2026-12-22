@@ -1,0 +1,90 @@
+.spica-menu-trigger[data-lg-hidden] {
+	opacity: 0;
+}
+
+/* Hand the glass surface and its shadow back to the trigger as Moerat settles. */
+@media (prefers-reduced-motion: no-preference) {
+	.spica-menu-panel[inert] > [data-lg-canvas] {
+		opacity: 0;
+		transition: opacity 130ms ease-out 180ms;
+	}
+
+	.spica-menu-trigger[data-lg-hidden][aria-expanded='false'] {
+		opacity: 1;
+		transition: opacity 130ms ease-out 180ms;
+	}
+}
+
+.spica-menu-panel {
+	--lg-menu-row: 36px;
+	--lg-menu-row-radius: 8px;
+	--lg-menu-destructive: var(--color-danger-deep);
+	letter-spacing: normal;
+
+	[data-lg-menu-item] {
+		--ripple-color: var(--color-primary);
+	}
+
+	@media (forced-colors: none) {
+		[data-lg-menu-item] {
+			background-color: transparent;
+		}
+
+		/* Let an existing press finish while Moerat closes the inert menu. */
+		&[inert] [data-lg-menu-item] > spica-ripple[data-pressed] {
+			display: block;
+
+			> span {
+				transition-duration: 0s;
+			}
+		}
+	}
+
+	/* The scroll fade would also mask the submenu outside its parent. */
+	[data-lg-menu-content]:has(> [data-lg-menu-submenu] > [data-lg-menu-popup]) {
+		mask-image: none;
+	}
+
+	/* The marker follows the last row, so Moerat's :last-child rule misses it. */
+	[data-lg-menu-item]:has(+ [data-menu-indicator]),
+	[data-lg-menu-submenu]:has(+ [data-menu-indicator]) > [data-lg-menu-item] {
+		border-end-start-radius: var(--_lg-edge);
+		border-end-end-radius: var(--_lg-edge);
+	}
+
+	[role='menuitem'],
+	[data-lg-menu-heading] {
+		padding-inline: 16px;
+	}
+
+	[data-lg-menu-label] {
+		white-space: normal;
+	}
+
+	[data-lg-menu-icon] {
+		width: 16px;
+		height: 16px;
+	}
+
+	[data-lg-menu-chevron] {
+		width: 14px;
+		height: 14px;
+		stroke-width: 2;
+		color: var(--color-ink-muted);
+	}
+
+	[data-lg-select-check] {
+		color: var(--color-primary);
+	}
+}
+
+/* A failed renderer can leave inline styles from a partially opened menu. */
+.spica-menu-panel[data-lg-fallback] > [data-lg-menu-clip] {
+	clip-path: none !important;
+
+	> [data-lg-menu-content] {
+		transform: none !important;
+		filter: none !important;
+		opacity: 1 !important;
+	}
+}

@@ -145,16 +145,16 @@ function sponsorUrl(login: string) {
 			<ul
 				role="list"
 				aria-label="Gold sponsors"
-				class="m-0 grid w-full list-none grid-cols-3 gap-x-1 p-0"
+				class="m-0 grid w-full list-none grid-cols-3 mt-2 p-0 pb-px"
 			>
 				{gold.map((sponsor) => (
-					<li class="m-0 min-w-0 p-px mt-2">
+					<li class="m-0 min-w-0 outline outline-border">
 						<a
 							href={sponsorUrl(sponsor.login)}
 							title={sponsor.name || sponsor.login}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="group block rounded-lg focus-ring p-0.75 bg-surface-2 outline outline-border-strong"
+							class="group block rounded-lg focus-ring p-2"
 						>
 							<img
 								src={sponsor.avatarUrl}
@@ -162,7 +162,7 @@ function sponsorUrl(login: string) {
 								width="160"
 								height="160"
 								loading="lazy"
-								class="block aspect-square h-auto w-full rounded-lg object-[0_6.25%] opacity-70 transition-opacity duration-(--dur-fast) group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none bg-base outline outline-border-strong"
+								class="block aspect-square h-auto w-full rounded-lg object-[0_6.25%] opacity-70 transition-opacity duration-(--dur-fast) group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
 							/>
 						</a>
 					</li>

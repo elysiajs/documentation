@@ -15,6 +15,7 @@
 }
 
 html {
+	accent-color: var(--color-primary);
 	scroll-behavior: smooth;
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in oklab, var(--color-ink-soft) 20%, transparent) transparent;

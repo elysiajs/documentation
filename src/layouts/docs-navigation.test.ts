@@ -5,7 +5,7 @@ test('same-product navigation keeps the shell and lets Astro deduplicate scripts
 		new URL('./docs-layout.astro', import.meta.url)
 	).text()
 	const body = source.match(
-		/document\.addEventListener\('astro:before-swap', \(event\) => \{([^]*?)\n\t\t\}, \{ signal \}\)/
+		/document\.addEventListener\(\s*'astro:before-swap',\s*\(event\) => \{([^]*?)\},\s*\{ signal \}\s*\)/
 	)![1]
 	const prepare = new Function(
 		'context',
@@ -52,11 +52,19 @@ test('same-product navigation keeps the shell and lets Astro deduplicate scripts
 		querySelector: (selector: string) =>
 			selector === '.main-frame' ? nextMain : nextLink
 	}
+	const glassStyles = { cloneNode: (deep: boolean) => deep ? 'glass styles' : '' }
+	const incomingStyles: string[] = []
 	const context = {
 		dialog: { open: false },
 		desktop: { matches: true },
 		setOpen: () => calls.push('close sidebar'),
-		document: { documentElement: { dataset: { theme: 'light' } } },
+		document: {
+			documentElement: { dataset: { theme: 'light' } },
+			head: {
+				querySelector: (selector: string) =>
+					selector === 'style[data-lg-styles]' ? glassStyles : null
+			}
+		},
 		shell,
 		sidebar,
 		controller: { abort: () => calls.push('dispose shell') },
@@ -64,6 +72,7 @@ test('same-product navigation keeps the shell and lets Astro deduplicate scripts
 	}
 	const event = {
 		newDocument: {
+			head: { append: (style: string) => incomingStyles.push(style) },
 			documentElement: { dataset: { theme: 'dark' } },
 			querySelector: () => incoming
 		},
@@ -74,6 +83,7 @@ test('same-product navigation keeps the shell and lets Astro deduplicate scripts
 		}
 	}
 	expect(prepare(context, event)).toBe(shell)
+	expect(incomingStyles).toEqual(['glass styles'])
 	expect(calls).toEqual([])
 	event.swap()
 	expect(calls).toEqual(['native swap', 'replace content'])
@@ -84,7 +94,9 @@ test('same-product navigation keeps the shell and lets Astro deduplicate scripts
 	expect(event.newDocument.documentElement.dataset.theme).toBe('light')
 
 	// A different product needs its own sidebar, switcher, and search filter.
+	incomingStyles.length = 0
 	incoming.dataset.astroTransitionPersist = 'docs-shell-eden'
 	expect(prepare(context, event)).toBeUndefined()
+	expect(incomingStyles).toEqual(['glass styles'])
 	expect(calls.at(-1)).toBe('dispose shell')
 })

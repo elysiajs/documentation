@@ -1,13 +1,15 @@
 import {
 	IconSelector,
+	IconLanguage,
+	IconChevronDown,
 	IconCode,
 	IconLeaf,
 	IconBook,
 	IconSearch,
-	IconCheck,
 	IconNews,
 	IconPhoto
 } from '@tabler/icons-react'
+import { locales, stripLocale } from '../lib/locales.mjs'
 import type { Product } from '../lib/product'
 import { Dropdown } from './ui/dropdown'
 import { InputGroup } from './ui/input-group'
@@ -59,21 +61,7 @@ export function ProductSwitcher({ product }: { product: Product }) {
 			items={[
 				...Object.entries(PRODUCTS).map(
 					([key, { label, icon: Icon, href }]) => ({
-						label: (
-							<span
-								className={`flex items-center justify-between gap-3 ${key === product ? 'text-primary-ink' : ''}`}
-							>
-								{label}
-								{key === product && (
-									<IconCheck
-										size={16}
-										stroke={1.75}
-										aria-hidden
-										className="shrink-0"
-									/>
-								)}
-							</span>
-						),
+						label,
 						icon: <Icon size={20} />,
 						href,
 						current: key === product
@@ -98,6 +86,41 @@ export function ProductSwitcher({ product }: { product: Product }) {
 					href: '/illust/'
 				}
 			]}
+		/>
+	)
+}
+
+export function languageItems(locale: string) {
+	return Object.entries(locales).map(([key, { label }]) => ({
+		label,
+		current: key === locale,
+		onSelect() {
+			if (key === locale) return
+			// The sidebar persists across page changes.
+			const path = stripLocale(location.pathname)
+			location.pathname = key === 'root' ? path : `/${key}${path}`
+		}
+	}))
+}
+
+export function LanguageMenu({ locale }: { locale: string }) {
+	const items = languageItems(locale)
+	const label = items.find((item) => item.current)?.label ?? locales.root.label
+	return (
+		<Dropdown
+			className="spica-surface w-full"
+			trigger={
+				<Button
+					variant="ghost"
+					className="w-full px-3 py-2 font-normal leading-5"
+					aria-label={`Language: ${label}`}
+				>
+					<IconLanguage size={17} stroke={1.5} className="text-ink-muted" aria-hidden />
+					<span className="flex-1 text-left">{label}</span>
+					<IconChevronDown size={15} className="text-ink-muted" aria-hidden />
+				</Button>
+			}
+			items={items}
 		/>
 	)
 }

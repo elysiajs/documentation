@@ -1,14 +1,27 @@
 import {
 	createElement,
 	useId,
+	useState,
 	type ButtonHTMLAttributes,
-	type CSSProperties
+	type CSSProperties,
+	type ComponentPropsWithRef
 } from 'react'
-import { Select as BaseSelect } from '@base-ui/react/select'
-import { IconCheck, IconChevronDown } from '@tabler/icons-react'
+import {
+	GlassMenuTrigger,
+	GlassSelect,
+	GlassSelectOption,
+	GlassSelectPopup
+} from '@moerat/liquid-glass/react'
+import { IconChevronDown } from '@tabler/icons-react'
 import { cn } from '../../lib/cn'
 import { selectControl, selectGhost, type SelectOption } from './select'
-import { menuPanel, menuGlint, menuScroll, menuRow } from './menu-styles'
+import {
+	glassMenuPanel,
+	glassMenuTint,
+	MenuGlassScene,
+	menuRippleRef,
+	useMenuGlass
+} from './menu-glass'
 import { MenuIndicator } from './menu-indicator'
 
 export interface SelectMenuOption extends SelectOption {
@@ -33,6 +46,23 @@ export interface SelectMenuProps
 	style?: CSSProperties
 }
 
+// Keep the caller's label target and combobox semantics on Moerat's custom trigger.
+function SelectTrigger({
+	triggerId,
+	...props
+}: ComponentPropsWithRef<'button'> & { triggerId: string }) {
+	return (
+		<button
+			{...props}
+			id={triggerId}
+			type="button"
+			role="combobox"
+			aria-haspopup="listbox"
+			data-lg-button=""
+		/>
+	)
+}
+
 export function SelectMenu({
 	label,
 	hint,
@@ -52,12 +82,16 @@ export function SelectMenu({
 	...rest
 }: SelectMenuProps) {
 	const generatedId = useId()
+	const { mounted, sceneMounted, onOpenChange, popupRef, triggerProps } = useMenuGlass()
+	const [localValue, setLocalValue] = useState(defaultValue)
+	const current = value === undefined ? localValue : value
 	const triggerId = id ?? generatedId
 	const items = options.map((option) =>
 		typeof option === 'string' ? { value: option, label: option } : option
 	)
 
-	const content = (option: SelectMenuOption, item = false) => (
+	const selected = items.find((item) => item.value === current)
+	const content = (option: SelectMenuOption) => (
 		<>
 			{option.swatch ? (
 				<span
@@ -66,13 +100,7 @@ export function SelectMenu({
 					style={{ background: option.swatch }}
 				/>
 			) : null}
-			{item ? (
-				<BaseSelect.ItemText className="min-w-0 truncate">
-					{option.label}
-				</BaseSelect.ItemText>
-			) : (
-				<span className="min-w-0 truncate">{option.label}</span>
-			)}
+			<span className="min-w-0 truncate">{option.label}</span>
 		</>
 	)
 
@@ -86,91 +114,105 @@ export function SelectMenu({
 					{label}
 				</label>
 			) : null}
-			<BaseSelect.Root
-				items={items}
-				value={value}
-				defaultValue={defaultValue}
-				onValueChange={onChange}
+			{/* Moerat submits a hidden input, which browsers skip during validation. */}
+			{required && !current && (
+				<input
+					className="sr-only"
+					tabIndex={-1}
+					aria-hidden
+					form={form}
+					disabled={disabled}
+					required
+					onInvalid={(event) => {
+						event.preventDefault()
+						document.getElementById(triggerId)?.focus()
+					}}
+				/>
+			)}
+			<GlassSelect
+				value={current ?? null}
+				onValueChange={(next) => {
+					if (value === undefined) setLocalValue(next)
+					onChange?.(next)
+				}}
+				onOpenChange={onOpenChange}
 				disabled={disabled}
 				name={name}
 				required={required}
 				form={form}
-				modal={false}
 			>
-				<BaseSelect.Trigger
-					{...rest}
-					id={triggerId}
-					aria-describedby={
-						[rest['aria-describedby'], hint && `${triggerId}-hint`]
-							.filter(Boolean)
-							.join(' ') || undefined
-					}
-					className={cn(
-						selectControl,
-						'relative [--ripple-color:var(--color-primary)] flex items-center gap-[9px] pr-3 text-left data-[popup-open]:border-primary-line',
-						variant === 'ghost' && selectGhost,
-						className
-					)}
-				>
-					{createElement(
-						'spica-ripple',
-						{ 'aria-hidden': 'true' },
-						createElement('span')
-					)}
-					<BaseSelect.Value className="flex min-w-0 flex-1 items-center gap-[9px] data-[placeholder]:text-ink-muted">
-						{(current: string | null) => {
-							const selected = items.find(
-								(item) => item.value === current
-							)
-							return selected ? content(selected) : placeholder
-						}}
-					</BaseSelect.Value>
-					<BaseSelect.Icon className="flex shrink-0 text-ink-muted transition-transform duration-150 data-[popup-open]:rotate-180 motion-reduce:transition-none">
-						<IconChevronDown size={15} aria-hidden />
-					</BaseSelect.Icon>
-				</BaseSelect.Trigger>
-				<BaseSelect.Portal>
-					<BaseSelect.Positioner
-						align="start"
-						sideOffset={6}
-						alignItemWithTrigger={false}
-						className="z-50"
-					>
-						<BaseSelect.Popup
+				<GlassMenuTrigger
+					{...triggerProps}
+					render={
+						<SelectTrigger
+							{...rest}
+							triggerId={triggerId}
+							disabled={disabled}
+							aria-required={required}
+							aria-describedby={
+								[rest['aria-describedby'], hint && `${triggerId}-hint`]
+									.filter(Boolean)
+									.join(' ') || undefined
+							}
 							className={cn(
-								menuPanel,
-								'min-w-(--anchor-width) focus-visible:focus-ring'
+								selectControl,
+								'spica-menu-trigger relative [--ripple-color:var(--color-primary)] flex items-center gap-[9px] pr-3 text-left',
+								variant === 'ghost' && selectGhost,
+								className
 							)}
 						>
-							<span aria-hidden className={menuGlint} />
-							<BaseSelect.List className={menuScroll}>
-								<MenuIndicator />
-								{items.map((option) => (
-									<BaseSelect.Item
-										key={option.value}
-										value={option.value}
-										disabled={option.disabled}
-										className={cn(
-											menuRow,
-											'data-[selected]:font-bold data-[selected]:text-primary-deep data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50'
-										)}
-									>
-										{createElement(
-											'spica-ripple',
-											{ 'aria-hidden': 'true' },
-											createElement('span')
-										)}
-										{content(option, true)}
-										<BaseSelect.ItemIndicator className="ml-auto flex text-primary">
-											<IconCheck size={15} aria-hidden />
-										</BaseSelect.ItemIndicator>
-									</BaseSelect.Item>
-								))}
-							</BaseSelect.List>
-						</BaseSelect.Popup>
-					</BaseSelect.Positioner>
-				</BaseSelect.Portal>
-			</BaseSelect.Root>
+							{createElement(
+								'spica-ripple',
+								{ 'aria-hidden': 'true' },
+								createElement('span')
+							)}
+							<span className={cn(
+								'flex min-w-0 flex-1 items-center gap-[9px]',
+								!selected && 'text-ink-muted'
+							)}>
+								{selected ? content(selected) : placeholder}
+							</span>
+							<IconChevronDown size={15} className="shrink-0 text-ink-muted" aria-hidden />
+						</SelectTrigger>
+					}
+				/>
+				{sceneMounted && (
+					<MenuGlassScene mounted={mounted}>
+						<GlassSelectPopup
+							ref={popupRef}
+							container={document.body}
+							alignItemWithTrigger
+							aria-labelledby={triggerId}
+							onFocus={(event) => {
+								if (event.relatedTarget?.id === triggerId) {
+									event.currentTarget
+										.querySelector<HTMLElement>('[aria-selected=true]:not([aria-disabled=true])')
+										?.focus({ preventScroll: true })
+								}
+							}}
+							material="clear"
+							tint={glassMenuTint}
+							className={glassMenuPanel}
+							maxHeight={262}
+							radius={16}
+						>
+							{items.map((option) => (
+								<GlassSelectOption
+									key={option.value}
+									ref={menuRippleRef}
+									value={option.value}
+									disabled={option.disabled}
+									textValue={typeof option.label === 'string' ? option.label : undefined}
+									className="aria-selected:font-bold aria-selected:text-primary-deep"
+								>
+									{content(option)}
+								</GlassSelectOption>
+							))}
+							<MenuIndicator />
+						</GlassSelectPopup>
+					</MenuGlassScene>
+				)}
+			</GlassSelect>
 			{hint ? (
 				<span
 					id={`${triggerId}-hint`}

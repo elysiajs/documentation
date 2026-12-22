@@ -1,9 +1,25 @@
 import type * as React from 'react'
-import { createElement, isValidElement } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
-import { Menu as BaseMenu } from '@base-ui/react/menu'
+import { createElement, isValidElement, useLayoutEffect, useRef, useState } from 'react'
+import type { Menu as BaseMenu } from '@base-ui/react/menu'
+import {
+	GlassMenu,
+	GlassMenuHeading,
+	GlassMenuItem,
+	GlassMenuPopup,
+	GlassMenuSeparator,
+	GlassMenuSubmenu,
+	GlassMenuSubmenuPopup,
+	GlassMenuSubmenuTrigger,
+	GlassMenuTrigger
+} from '@moerat/liquid-glass/react'
 import { cn } from '../../lib/cn'
-import { menuPanel, menuGlint, menuScroll, menuRow } from './menu-styles'
+import {
+	glassMenuPanel,
+	glassMenuTint,
+	MenuGlassScene,
+	menuRippleRef,
+	useMenuGlass
+} from './menu-glass'
 import { MenuIndicator } from './menu-indicator'
 
 export interface DropdownItem {
@@ -27,167 +43,76 @@ export interface DropdownProps extends React.HTMLAttributes<HTMLDivElement> {
 	anchor?: React.RefObject<Element | null>
 	/** @default 'start' */
 	align?: 'start' | 'end'
+	maxHeight?: number
 	finalFocus?: BaseMenu.Popup.Props['finalFocus']
 	ref?: React.Ref<HTMLDivElement>
 }
 
-const header =
-	'px-[11px] pt-[7px] pb-1 font-sans text-[12.5px] font-bold text-ink-muted'
+const panel = {
+	className: cn(glassMenuPanel, 'w-max min-w-[max(12.5rem,var(--lg-anchor-width))]'),
+	material: 'clear',
+	tint: glassMenuTint,
+	radius: 16
+} as const
 
-const divider = 'mx-1 my-[5px] h-px bg-border'
-
-function renderItems(items: Array<DropdownItem | 'divider'>) {
-	const out: React.ReactNode[] = []
-	let group: {
-		key: number
-		label: React.ReactNode
-		rows: React.ReactNode[]
-	} | null = null
-
-	const flush = () => {
-		if (!group) return
-		out.push(
-			<BaseMenu.Group key={group.key}>
-				<BaseMenu.GroupLabel className={header}>
-					{group.label}
-				</BaseMenu.GroupLabel>
-				{group.rows}
-			</BaseMenu.Group>
-		)
-		group = null
-	}
-
-	items.forEach((it, i) => {
-		if (it === 'divider' || it.divider) {
-			flush()
-			out.push(<BaseMenu.Separator key={i} className={divider} />)
-		} else if (it.header) {
-			flush()
-			group = { key: i, label: it.label, rows: [] }
-		} else if (it.items?.length) {
-			;(group ? group.rows : out).push(
-				<BaseMenu.SubmenuRoot key={i}>
-					<BaseMenu.SubmenuTrigger
-						delay={0}
-						disabled={it.disabled}
-						className={cn(
-							menuRow,
-							'data-[disabled]:cursor-default data-[disabled]:opacity-40'
-						)}
-					>
-						{createElement(
-							'spica-ripple',
-							{ 'aria-hidden': 'true' },
-							createElement('span')
-						)}
-						<span className="min-w-0 flex-1 break-words">
-							{it.label}
-						</span>
-						<IconChevronRight
-							size={14}
-							aria-hidden
-							className="shrink-0 text-ink-muted"
-						/>
-					</BaseMenu.SubmenuTrigger>
-					<MenuPopup items={it.items} side="right" />
-				</BaseMenu.SubmenuRoot>
-			)
-		} else {
-			;(group ? group.rows : out).push(
-				<BaseMenu.Item
-					key={i}
-					disabled={it.disabled}
-					render={
-						it.href ? (
-							<a
-								href={it.href}
-								aria-current={it.current ? 'page' : undefined}
-								target={it.target}
-								rel={
-									it.target === '_blank'
-										? 'noopener noreferrer'
-										: undefined
-								}
-							/>
-						) : undefined
-					}
-					onClick={it.onSelect}
-					className={cn(
-						menuRow,
-						'data-[disabled]:cursor-default data-[disabled]:opacity-40',
-						it.danger && 'text-danger-deep',
-						it.href && 'no-underline',
-						it.current && 'font-semibold text-primary'
-					)}
-				>
-					{createElement(
-						'spica-ripple',
-						{ 'aria-hidden': 'true' },
-						createElement('span')
-					)}
-					{it.icon ? (
-						<span
-							className={cn(
-								'inline-flex flex-none text-ink-muted',
-								it.danger && 'text-danger'
-							)}
-						>
-							{it.icon}
-						</span>
-					) : null}
-					<span className="min-w-0 flex-1 break-words">
-						{it.label}
-					</span>
-					{it.shortcut ? (
-						<span className="font-mono text-[11px] text-ink-muted">
-							{it.shortcut}
-						</span>
-					) : null}
-				</BaseMenu.Item>
-			)
-		}
-	})
-
-	flush()
-	return out
+function containsCurrent(item: DropdownItem | 'divider'): boolean {
+	return item !== 'divider' && !!(item.current || item.items?.some(containsCurrent))
 }
 
-function MenuPopup({
-	items,
-	anchor,
-	align = 'start',
-	side = 'bottom',
-	finalFocus
-}: {
-	items: Array<DropdownItem | 'divider'>
-	anchor?: React.RefObject<Element | null>
-	align?: 'start' | 'end'
-	side?: 'bottom' | 'right'
-	finalFocus?: BaseMenu.Popup.Props['finalFocus']
-}) {
-	return (
-		<BaseMenu.Portal>
-			<BaseMenu.Positioner
-				anchor={anchor}
-				align={align}
-				side={side}
-				sideOffset={6}
-				alignOffset={side === 'right' ? 4 : 0}
-				className="z-50"
-			>
-				<BaseMenu.Popup
-					finalFocus={finalFocus}
-					className={cn(menuPanel, 'min-w-50 focus-visible:focus-ring')}
-				>
-					<span aria-hidden className={menuGlint} />
-					<div className={menuScroll}>
+function renderItems(items: Array<DropdownItem | 'divider'>, maxHeight: number) {
+	return items.map((item, index) => {
+		if (item === 'divider' || item.divider)
+			return <GlassMenuSeparator key={index} />
+		if (item.header)
+			return <GlassMenuHeading key={index}>{item.label}</GlassMenuHeading>
+		if (item.items?.length)
+			return (
+				<GlassMenuSubmenu key={index} presentation="side">
+					<GlassMenuSubmenuTrigger
+						ref={menuRippleRef}
+						data-current-group={containsCurrent(item) || undefined}
+						disabled={item.disabled}
+						icon={item.icon}
+						onClick={(event) => {
+							// A mouse click should keep a submenu opened by hover visible.
+							if (event.currentTarget.ariaExpanded !== 'true') return
+							const mouse = 'pointerType' in event.nativeEvent
+								? event.nativeEvent.pointerType === 'mouse'
+								: matchMedia('(hover: hover)').matches
+							if (mouse) event.preventDefault()
+						}}
+					>
+						{item.label}
+					</GlassMenuSubmenuTrigger>
+					<GlassMenuSubmenuPopup {...panel} maxHeight={maxHeight}>
+						{renderItems(item.items, maxHeight)}
 						<MenuIndicator />
-						{renderItems(items)}
-					</div>
-				</BaseMenu.Popup>
-			</BaseMenu.Positioner>
-		</BaseMenu.Portal>
-	)
+					</GlassMenuSubmenuPopup>
+				</GlassMenuSubmenu>
+			)
+		return (
+			<GlassMenuItem
+				key={index}
+				ref={menuRippleRef}
+				disabled={item.disabled}
+				current={item.current}
+				className={item.current ? 'font-bold text-primary-deep' : undefined}
+				icon={item.icon}
+				destructive={item.danger}
+				detail={item.shortcut}
+				onSelect={item.onSelect}
+				render={item.href ? (
+					<a
+						href={item.href}
+						target={item.target}
+						rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+					/>
+				) : undefined}
+			>
+				{item.label}
+			</GlassMenuItem>
+		)
+	})
 }
 
 export function Dropdown({
@@ -195,37 +120,98 @@ export function Dropdown({
 	items = [],
 	anchor,
 	align = 'start',
+	maxHeight = 260,
 	finalFocus,
 	className,
 	ref,
 	...rest
 }: DropdownProps) {
+	const { mounted, sceneMounted, popupRef, onOpenChange, triggerProps } = useMenuGlass()
+	const button = useRef<HTMLButtonElement>(null)
+	const [alignOffset, setAlignOffset] = useState(0)
+	const [placement, setPlacement] = useState<{ side: 'top' | 'bottom'; offset: number }>()
+
+	useLayoutEffect(() => {
+		const trigger = button.current
+		if (!mounted || !trigger) return
+		const popup = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+		const content = popup?.querySelector<HTMLElement>('[data-lg-menu-content]')
+		const row = content?.querySelector<HTMLElement>(
+			`:scope > [data-lg-menu-current],
+			:scope > [data-lg-menu-item]:has([aria-current="location"]),
+			:scope > [data-lg-menu-submenu] > [data-current-group]`
+		)
+		if (!content || !row) return
+
+		// Moerat has sized the panel. Use layout offsets unaffected by its opening transform.
+		const height = content.clientHeight
+		const center = row.offsetTop + row.offsetHeight / 2
+		if (content.scrollHeight > height) content.scrollTop = center - height / 2
+		const rowCenter = center - content.scrollTop
+		const rect = trigger.getBoundingClientRect()
+		const top = rect.top + rect.height / 2 > document.documentElement.clientHeight / 2
+		setPlacement({
+			side: top ? 'top' : 'bottom',
+			offset: rect.height / 2 + (top ? rowCenter - height : -rowCenter)
+		})
+	}, [mounted])
+
+	function changeOpen(open: boolean) {
+		if (open && !mounted) setPlacement(undefined)
+		if (open && anchor?.current && button.current) {
+			const outer = anchor.current.getBoundingClientRect()
+			const inner = button.current.getBoundingClientRect()
+			setAlignOffset(align === 'start' ? outer.left - inner.left : inner.right - outer.right)
+		}
+		onOpenChange(open)
+		if (!open && finalFocus !== undefined) {
+			const focus = typeof finalFocus === 'function' ? finalFocus('') : finalFocus
+			if (focus === false) button.current?.blur()
+			else if (focus instanceof HTMLElement) focus.focus()
+			else if (focus && typeof focus === 'object') focus.current?.focus()
+		}
+	}
+
 	return (
 		<div
 			{...rest}
 			ref={ref}
 			className={cn('relative inline-block', className)}
 		>
-			<BaseMenu.Root modal={false}>
-				{isValidElement(trigger) ? (
-					<BaseMenu.Trigger render={trigger} />
-				) : (
-					<BaseMenu.Trigger className="relative [--ripple-color:var(--color-primary)] inline-flex cursor-pointer touch-manipulation border-0 bg-transparent p-0 [font:inherit] text-inherit focus-ring">
-						{createElement(
-							'spica-ripple',
-							{ 'aria-hidden': 'true' },
-							createElement('span')
-						)}
-						{trigger}
-					</BaseMenu.Trigger>
-				)}
-				<MenuPopup
-					items={items}
-					anchor={anchor}
-					align={align}
-					finalFocus={finalFocus}
+			<GlassMenu onOpenChange={changeOpen}>
+				<GlassMenuTrigger
+					{...triggerProps}
+					ref={button}
+					data-lg-button=""
+					className="spica-menu-trigger"
+					render={isValidElement(trigger) ? trigger : (
+						<button type="button" className="relative [--ripple-color:var(--color-primary)] inline-flex cursor-pointer touch-manipulation border-0 bg-transparent p-0 [font:inherit] text-inherit focus-ring">
+							{createElement(
+								'spica-ripple',
+								{ 'aria-hidden': 'true' },
+								createElement('span')
+							)}
+							{trigger}
+						</button>
+					)}
 				/>
-			</BaseMenu.Root>
+				{sceneMounted && (
+					<MenuGlassScene mounted={mounted}>
+						<GlassMenuPopup
+							{...panel}
+							{...placement}
+							container={document.body}
+							ref={popupRef}
+							align={align}
+							alignOffset={alignOffset}
+							maxHeight={maxHeight}
+						>
+							{renderItems(items, maxHeight)}
+							<MenuIndicator />
+						</GlassMenuPopup>
+					</MenuGlassScene>
+				)}
+			</GlassMenu>
 		</div>
 	)
 }

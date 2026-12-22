@@ -4,10 +4,14 @@ import { cn } from '../../lib/cn'
 export function measureMenuIndicator(container: HTMLElement) {
 	const row =
 		container.querySelector<HTMLElement>(
-			'[data-highlighted]:not([data-disabled])'
+			`[data-highlighted]:not([data-disabled]),
+			:scope > [data-lg-menu-active]:not([aria-disabled="true"]),
+			:scope > [data-lg-menu-submenu] > [data-lg-menu-active]:not([aria-disabled="true"])`
 		) ??
 		container.querySelector<HTMLElement>(
-			'[data-selected]:not([data-disabled])'
+			`[data-selected]:not([data-disabled]),
+			:scope > [aria-selected="true"]:not([aria-disabled="true"]),
+			:scope > [data-lg-menu-current]:not([aria-disabled="true"])`
 		)
 
 	if (!row) return null
@@ -67,7 +71,11 @@ export function MenuIndicator() {
 			attributeFilter: [
 				'data-highlighted',
 				'data-selected',
-				'data-disabled'
+				'data-disabled',
+				'data-lg-menu-active',
+				'data-lg-menu-current',
+				'aria-selected',
+				'aria-disabled'
 			]
 		})
 		const resize = new ResizeObserver(update)

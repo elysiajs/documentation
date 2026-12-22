@@ -379,6 +379,10 @@ const contentAnimation = {
 				event.newDocument.documentElement.dataset.theme =
 					document.documentElement.dataset.theme
 
+				// Moerat installs styles once per document. Astro keeps the original when the incoming CSS matches.
+				const glassStyles = document.head.querySelector('style[data-lg-styles]')
+				if (glassStyles) event.newDocument.head.append(glassStyles.cloneNode(true))
+
 				const nextShell =
 					event.newDocument.querySelector<HTMLElement>('.docs-page')
 				if (

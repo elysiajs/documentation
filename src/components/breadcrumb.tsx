@@ -73,7 +73,7 @@ export default function Breadcrumb({
 					<li className="m-0">
 						<a
 							href={root.href}
-							className="rounded-sm text-inherit no-underline hover:text-(--sl-color-text-accent) focus-underline"
+							className="rounded-sm text-inherit no-underline hover:text-primary focus-underline"
 						>
 							{root.label}
 						</a>
@@ -98,6 +98,7 @@ export default function Breadcrumb({
 						{entry.items.length ? (
 							<Dropdown
 								className="min-w-0"
+								maxHeight={Infinity}
 								trigger={
 									<Button
 										variant="ghost"

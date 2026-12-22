@@ -79,6 +79,17 @@ if (
 				this.removeAttribute('data-hovered')
 			}
 
+			private leaveHost = () => {
+				// Menus can move focus away as soon as a press is released.
+				if (
+					!this.pointer &&
+					this.hasAttribute('data-pressed') &&
+					this.hasAttribute('finish-on-blur')
+				)
+					this.removeAttribute('data-hovered')
+				else this.reset()
+			}
+
 			private begin(event?: PointerEvent) {
 				if (this.disabled) return this.reset()
 				const wave = this.firstElementChild as HTMLElement | null
@@ -213,7 +224,7 @@ if (
 							(!this.pointer ||
 								event.pointerId === this.pointer.pointerId)
 						)
-							this.reset()
+							this.leaveHost()
 					},
 					options
 				)
@@ -226,7 +237,7 @@ if (
 					options
 				)
 				host.addEventListener('contextmenu', this.reset, options)
-				host.addEventListener('blur', this.reset, options)
+				host.addEventListener('blur', this.leaveHost, options)
 				window.addEventListener('blur', this.reset, {
 					...options,
 					capture: false
