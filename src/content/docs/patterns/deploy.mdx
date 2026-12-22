@@ -71,7 +71,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -116,7 +116,11 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { target: 'bun-linux-x64', outfile: 'server' },
+	compile: {
+		target: 'bun-linux-x64',
+		outfile: 'server',
+		aot: true
+	},
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -153,7 +157,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: true,
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -171,7 +175,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	format: 'esm',
