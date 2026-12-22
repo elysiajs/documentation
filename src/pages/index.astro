@@ -46,6 +46,10 @@ function layer([scene, name, classes, motion]: Layer) {
 		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
 		'data-media': 'not (pointer: coarse)',
+		// Glass capture renders additive overlays with opaque black backgrounds.
+		'data-lg-ignore': classes.includes('mix-blend-plus-lighter')
+			? ''
+			: undefined,
 		'data-layer': motion ?? `${scene}_${name}`,
 		src: `/field-graded/${scene}/${scene}_${name}.webp`
 	}
@@ -62,9 +66,21 @@ const background: Layer[] = [
 	['day', 'mt_back', 'z-6 [clip-path:inset(30%_58%_38%_0)]'],
 	['night', 'sky', 'z-1'],
 	// PSD layers: back 159, color 157, front 158 + 158 Copy.
-	['night', 'stars_back', 'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'],
-	['night', 'stars_color', 'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'],
-	['night', 'stars_front', 'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'],
+	[
+		'night',
+		'stars_back',
+		'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'
+	],
+	[
+		'night',
+		'stars_color',
+		'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'
+	],
+	[
+		'night',
+		'stars_front',
+		'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'
+	],
 	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
 	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
 	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
@@ -107,7 +123,10 @@ const foreground: Layer[] = [
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+		/>
 		<ThemeInit />
 		<script is:inline>
 			;(() => {
@@ -175,11 +194,7 @@ const foreground: Layer[] = [
 					href="/"
 					class="focus-ring gap-1.5 text-lg/[normal] font-bold px-2"
 				>
-					<img
-						src="/assets/elysia.svg"
-						alt=""
-						class="size-6.5"
-					/>
+					<img src="/assets/elysia.svg" alt="" class="size-6.5" />
 					<span class="max-[360px]:sr-only">ElysiaJS</span>
 				</a>
 				<nav
@@ -221,7 +236,9 @@ const foreground: Layer[] = [
 					['day', 'night'].map((scene) => (
 						<img
 							class="landing-scene pointer-events-none absolute inset-0 size-full object-cover select-none"
-							data-theme-asset={scene === 'night' ? 'dark' : 'light'}
+							data-theme-asset={
+								scene === 'night' ? 'dark' : 'light'
+							}
 							data-media="(pointer: coarse)"
 							src={`/illust/ely/greenfield/greenfield_${scene}.webp`}
 							loading="lazy"
@@ -240,7 +257,7 @@ const foreground: Layer[] = [
 					class="absolute top-18 right-4 bottom-[calc(7rem+4vh)] left-4 z-13 flex flex-col justify-center gap-2 max-[640px]:mx-auto max-[640px]:max-w-xl max-[640px]:text-center min-[640px]:right-6 min-[640px]:left-[48%] min-[1024px]:inset-x-0 min-[1024px]:top-0 min-[1024px]:bottom-28 min-[1024px]:z-auto min-[1024px]:gap-[clamp(0.5rem,1.5vh,1rem)]"
 				>
 					<div
-						class="landing-wordmark z-6 text-white/80 min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
+						class="landing-wordmark z-6 text-white min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
 					>
 						<h1
 							class="m-0 font-display text-[clamp(4rem,30vw,8rem)] leading-none font-light min-[640px]:text-[5rem] min-[868px]:text-[clamp(4rem,10vw,6rem)] min-[1024px]:text-[min(28.5vw,50vh)] min-[1024px]:leading-[0.7]"
@@ -440,6 +457,7 @@ const foreground: Layer[] = [
 		<SearchDialog />
 
 		<script>
+			import { createGlassScene } from '@moerat/liquid-glass'
 			import { initSearchDialog } from '../search/dialog'
 
 			initSearchDialog(document.body)
@@ -472,7 +490,12 @@ const foreground: Layer[] = [
 				day_tulip: { sway: 0.25, period: 7 },
 				night_stars_back: { drift: 5, period: 96, phase: 0 },
 				night_stars_color: { drift: 7, period: 84, phase: Math.PI / 2 },
-				night_stars_front: { drift: 8, period: 72, phase: Math.PI, depth: 0.22 },
+				night_stars_front: {
+					drift: 8,
+					period: 72,
+					phase: Math.PI,
+					depth: 0.22
+				},
 				// flowers: wind reads as a sideways push with a slight lean, same period so they move together
 				'flower-left': {
 					drift: 4,
@@ -649,6 +672,35 @@ const foreground: Layer[] = [
 				loader.classList.add('is-done')
 			}
 			playIntro()
+
+			const stage = document.querySelector<HTMLElement>('.landing-stage')!
+			const appearance = () =>
+				document.documentElement.dataset.theme === 'dark'
+					? 'dark'
+					: 'light'
+
+			const glass = createGlassScene({
+				root: stage,
+				appearance: appearance(),
+				material: 'clear',
+				adaptive: false,
+				backdrop: 'white'
+			})
+
+			for (const control of stage.querySelectorAll<HTMLElement>(
+				'.landing-start, .landing-command-control'
+			))
+				glass.addSurface(control, {
+					radius: 'capsule',
+					tint: 'rgb(255 255 255 / 0.08)',
+					specular: true
+				})
+
+			new MutationObserver(() =>
+				glass.configure({ appearance: appearance() })
+			).observe(document.documentElement, {
+				attributeFilter: ['data-theme']
+			})
 		</script>
 	</body>
 </html>

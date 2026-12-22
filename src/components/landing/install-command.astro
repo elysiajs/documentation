@@ -15,18 +15,17 @@ import { IconCheck, IconCopy } from '@tabler/icons-react'
 			aria-label="Copy install command"
 			hidden
 		>
-			<IconCopy
-				size={18}
-				strokeWidth={1.5}
-				className="group-data-[copied=true]:hidden"
-				aria-hidden="true"
-			/>
-			<IconCheck
-				size={18}
-				strokeWidth={1.5}
-				className="hidden group-data-[copied=true]:block"
-				aria-hidden="true"
-			/>
+			<svg width="0" height="0" class="absolute" aria-hidden="true">
+				<filter id="install-goo">
+					<feComponentTransfer>
+						<feFuncA type="linear" slope="32" intercept="-12" />
+					</feComponentTransfer>
+				</filter>
+			</svg>
+			<span class="copy-icons grid" aria-hidden="true">
+				<IconCopy size={18} strokeWidth={1.5} />
+				<IconCheck size={18} strokeWidth={1.5} />
+			</span>
 		</button>
 	</div>
 	<span
@@ -35,6 +34,31 @@ import { IconCheck, IconCopy } from '@tabler/icons-react'
 		aria-live="polite"
 		aria-atomic="true"></span>
 </div>
+
+<style>
+	.copy-icons {
+		filter: url(#install-goo);
+	}
+
+	.copy-icons > :global(svg) {
+		grid-area: 1 / 1;
+	}
+
+	.landing-command[data-copied] .copy-icons > :global(svg:first-child),
+	.landing-command:not([data-copied]) .copy-icons > :global(svg:last-child) {
+		filter: blur(2px);
+		opacity: 0;
+		--fade-delay: 160ms;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.copy-icons > :global(svg) {
+			transition:
+				filter var(--dur-base) linear,
+				opacity 80ms linear var(--fade-delay, 0ms);
+		}
+	}
+</style>
 
 <script>
 	for (const command of document.querySelectorAll<HTMLElement>(

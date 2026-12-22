@@ -53,11 +53,37 @@ html[data-theme='dark'] {
 	.landing-start {
 		background-color: rgb(14 20 53 / 0.68);
 		border-color: rgb(170 194 255 / 0.45);
-		color: #d4dfff;
+		color: var(--lg-label-light, #d4dfff);
 	}
 
 	.landing-start:not(:focus-visible) {
 		outline-color: rgb(204 192 255 / 0.66);
+	}
+}
+
+.landing-actions :is(.landing-start, .landing-command-control) {
+	--lg-label-light: white;
+	--lg-label-dark: white;
+	color: white;
+	text-shadow: 0 1px 3px rgb(38 24 35 / 0.55);
+}
+
+.landing-actions [data-lg-entered]:not([data-lg-fallback]) {
+	background: transparent;
+	backdrop-filter: none;
+
+	/* The glass canvas covers the control's own border. */
+	&::before {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		border: inherit;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	html[data-theme='light'] &::before {
+		opacity: 0.65;
 	}
 }
 
