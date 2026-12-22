@@ -76,7 +76,14 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 	let dispose: (() => void) | undefined
 	let warmScene: GlassScene | undefined
 	let warmTimer: number | undefined
+	let touchHeld = false
 	const skipGlass = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
+
+	// Let swipes scroll normally until a single finger has held the glass.
+	const touchMove = (event: TouchEvent) => {
+		if (touchHeld && event.cancelable && event.touches.length === 1)
+			event.preventDefault()
+	}
 
 	const warm = (event: PointerEvent) => {
 		if (event.pointerType === 'touch' || skipGlass.matches || dispose) return
@@ -134,12 +141,16 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 			warmScene = undefined
 			stop = lift(list, scene, layout, lens, () => dispose?.())
 		}
-		const hold = window.setTimeout(start, 150)
+		const hold = window.setTimeout(() => {
+			start()
+			touchHeld = event.pointerType === 'touch' && !!stop
+		}, 150)
 
 		const gesture = new AbortController()
 		const options = { signal: gesture.signal }
 		const release = (e: PointerEvent) => {
 			if (e.pointerId !== event.pointerId) return
+			touchHeld = false
 			gesture.abort()
 			window.clearTimeout(hold)
 			if (!stop) reset()
@@ -159,6 +170,7 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 		list.addEventListener('pointercancel', release, options)
 		list.addEventListener('lostpointercapture', release, options)
 		dispose = () => {
+			touchHeld = false
 			window.clearTimeout(hold)
 			gesture.abort()
 			stop?.()
@@ -167,11 +179,13 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 	}
 
 	list.addEventListener('pointerdown', press)
+	list.addEventListener('touchmove', touchMove, { passive: false })
 	list.addEventListener('pointerenter', warm)
 	list.addEventListener('pointerleave', cancelWarm)
 	window.addEventListener('blur', reset)
 	return () => {
 		list.removeEventListener('pointerdown', press)
+		list.removeEventListener('touchmove', touchMove)
 		list.removeEventListener('pointerenter', warm)
 		list.removeEventListener('pointerleave', cancelWarm)
 		window.removeEventListener('blur', reset)
