@@ -1,6 +1,7 @@
 import {
 	useCallback,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 	type FocusEvent,
@@ -10,8 +11,10 @@ import {
 import { GlassScene } from '@moerat/liquid-glass/react'
 import './menu-glass.css'
 
-export const glassMenuPanel = 'spica-surface spica-menu-panel font-sans text-sm text-ink'
-export const glassMenuTint = 'color-mix(in srgb, var(--color-surface) 50%, transparent)'
+export const glassMenuPanel =
+	'spica-surface spica-menu-panel font-sans text-sm text-ink dark:[--spica-menu-surface:var(--color-surface-2)]'
+export const glassMenuTint =
+	'color-mix(in srgb, var(--spica-menu-surface, var(--color-surface)) 50%, transparent)'
 
 // Moerat wraps children in the label. The ripple needs the entire row as its host.
 export function menuRippleRef(row: HTMLElement | null) {
@@ -25,6 +28,7 @@ export function menuRippleRef(row: HTMLElement | null) {
 }
 
 export function useMenuGlass() {
+	const rimId = `spica-menu-rim-${useId()}`
 	const [phase, setPhase] = useState<'idle' | 'warm' | 'mounted'>('idle')
 	const timer = useRef<number | undefined>(undefined)
 	const mounted = phase === 'mounted'
@@ -44,14 +48,16 @@ export function useMenuGlass() {
 	// Moerat removes the popup after its closing animation. Keep the renderer until then.
 	const popupRef = useCallback((popup: HTMLDivElement | null) => {
 		if (!popup) return
+		popup.style.setProperty('--spica-menu-rim', `url(#${rimId})`)
 		return () => queueMicrotask(() => {
 			if (!popup.isConnected) setPhase('idle')
 		})
-	}, [])
+	}, [rimId])
 
 	return {
 		mounted,
 		popupRef,
+		rimId,
 		sceneMounted: phase !== 'idle',
 		triggerProps: mounted ? undefined : {
 			onPointerEnter(event: PointerEvent<HTMLElement>) {
@@ -72,9 +78,11 @@ export function useMenuGlass() {
 
 export function MenuGlassScene({
 	mounted,
+	rimId,
 	children
 }: {
 	mounted: boolean
+	rimId: string
 	children: ReactNode
 }) {
 	return (
@@ -85,6 +93,21 @@ export function MenuGlassScene({
 			material="clear"
 			adaptive={false}
 		>
+			{mounted && (
+				<svg width="0" height="0" className="absolute" aria-hidden>
+					{/* Trace the moving glass edge without outlining its shadow. */}
+					<filter id={rimId} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+						<feComponentTransfer in="SourceAlpha" result="body">
+							<feFuncA type="linear" slope="1.5" intercept="-0.5" />
+						</feComponentTransfer>
+						<feMorphology in="body" operator="erode" radius="1" result="inner" />
+						<feComposite in="body" in2="inner" operator="out" result="rim" />
+						<feFlood floodColor="var(--color-border-strong)" floodOpacity="0.75" />
+						<feComposite in2="rim" operator="in" />
+						<feComposite in2="SourceGraphic" operator="over" />
+					</filter>
+				</svg>
+			)}
 			{mounted && children}
 		</GlassScene>
 	)

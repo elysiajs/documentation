@@ -82,7 +82,7 @@ export function SelectMenu({
 	...rest
 }: SelectMenuProps) {
 	const generatedId = useId()
-	const { mounted, sceneMounted, onOpenChange, popupRef, triggerProps } = useMenuGlass()
+	const { mounted, sceneMounted, onOpenChange, popupRef, rimId, triggerProps } = useMenuGlass()
 	const [localValue, setLocalValue] = useState(defaultValue)
 	const current = value === undefined ? localValue : value
 	const triggerId = id ?? generatedId
@@ -177,7 +177,7 @@ export function SelectMenu({
 					}
 				/>
 				{sceneMounted && (
-					<MenuGlassScene mounted={mounted}>
+					<MenuGlassScene mounted={mounted} rimId={rimId}>
 						<GlassSelectPopup
 							ref={popupRef}
 							container={document.body}

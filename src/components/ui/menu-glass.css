@@ -26,6 +26,10 @@
 	}
 
 	@media (forced-colors: none) {
+		html[data-theme='dark'] &:not([data-lg-fallback]) > [data-lg-canvas] {
+			filter: var(--spica-menu-rim, none);
+		}
+
 		[data-lg-menu-item] {
 			background-color: transparent;
 		}

@@ -2,6 +2,7 @@ import type * as React from 'react'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cn } from '../../lib/cn'
 import { Tooltip } from './tooltip'
+import { tabGlassRef } from './tab-glass'
 
 export interface TabItem {
 	value: string
@@ -29,10 +30,10 @@ export interface TabsProps
 const track =
 	'inline-flex items-center box-border rounded-full border border-border-strong bg-surface-2 p-[3px]'
 
-const list = 'relative isolate flex h-full items-center gap-0.5'
+const list = 'relative isolate flex h-full items-center gap-0.5 touch-pan-y touch-pinch-zoom'
 
 const pill =
-	'absolute top-0 left-0 -z-10 box-border h-full w-(--active-tab-width) translate-x-(--active-tab-left) rounded-full border transition-[translate,width] duration-(--dur-base) ease-spring motion-reduce:transition-none'
+	'absolute top-0 left-0 -z-10 box-border h-full w-(--active-tab-width) translate-x-(--active-tab-left) opacity-[var(--tab-pill-alpha,1)] rounded-full border transition-[translate,width] duration-(--dur-base) ease-spring in-data-[tab-motion]:transition-none motion-reduce:transition-none'
 
 const tones = {
 	pink: {
@@ -63,7 +64,7 @@ const sizes = {
 }
 
 const count =
-	'rounded-full bg-surface px-[7px] py-px font-mono text-[.8em] text-ink-muted in-data-[active]:bg-current/18 in-data-[active]:text-inherit'
+	'rounded-full bg-surface px-[7px] py-px font-mono text-[.8em] text-ink-muted in-data-[active]:bg-current/18 in-data-[active]:text-inherit in-data-[tab-lifted]:bg-surface! in-data-[tab-lifted]:text-ink-muted!'
 
 export function Tabs({
 	tabs = [],
@@ -103,6 +104,7 @@ export function Tabs({
 			)}
 		>
 			<BaseTabs.List
+				ref={tabGlassRef}
 				activateOnFocus
 				className={list}
 				aria-label={ariaLabel}
@@ -116,6 +118,7 @@ export function Tabs({
 							aria-controls={it['aria-controls']}
 							className={cn(
 								tab,
+								'in-data-[tab-motion]:transition-none in-data-[tab-lifted]:text-ink-soft! in-data-[tab-lifted]:after:invisible!',
 								iconOnly
 									? [
 											'box-border flex-none justify-center gap-0 p-0',

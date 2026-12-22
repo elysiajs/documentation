@@ -25,7 +25,29 @@ export default function DocumentTabs({ label, tabs, defaultValue, kind }: Props)
 		for (const panel of children)
 			observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
 		sync();
-		return () => observer.disconnect();
+
+		const track = root.current;
+		const list = track?.querySelector<HTMLElement>('[role="tablist"]');
+		const scroller = track?.closest<HTMLElement>('[data-document-tabs-controls]');
+		if (!track || !list || !scroller) return () => observer.disconnect();
+
+		// Measure the track itself so the lifted lens never creates its own scrollbar.
+		let available = 0;
+		const resize = new ResizeObserver((entries) => {
+			for (const entry of entries)
+				if (entry.target === scroller) available = entry.contentRect.width;
+			const fits = track.offsetWidth <= available;
+			scroller.style.overflow = fits ? 'visible' : '';
+			list.style.touchAction = fits ? '' : 'manipulation';
+		});
+		resize.observe(scroller);
+		resize.observe(track);
+		return () => {
+			observer.disconnect();
+			resize.disconnect();
+			scroller.style.overflow = '';
+			list.style.touchAction = '';
+		};
 	}, []);
 
 	const appearance: Pick<TabsProps, 'size' | 'variant' | 'tone'> = kind === 'code'
