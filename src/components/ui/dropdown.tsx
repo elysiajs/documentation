@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import { createElement, isValidElement, useLayoutEffect, useRef, useState } from 'react'
+import { createElement, isValidElement, useLayoutEffect, useState } from 'react'
 import type { Menu as BaseMenu } from '@base-ui/react/menu'
 import {
 	GlassMenu,
@@ -60,7 +60,11 @@ function containsCurrent(item: DropdownItem | 'divider'): boolean {
 	return item !== 'divider' && !!(item.current || item.items?.some(containsCurrent))
 }
 
-function renderItems(items: Array<DropdownItem | 'divider'>, maxHeight: number) {
+function renderItems(
+	items: Array<DropdownItem | 'divider'>,
+	maxHeight: number,
+	submenuRef: React.RefCallback<HTMLDivElement>
+) {
 	return items.map((item, index) => {
 		if (item === 'divider' || item.divider)
 			return <GlassMenuSeparator key={index} />
@@ -85,8 +89,8 @@ function renderItems(items: Array<DropdownItem | 'divider'>, maxHeight: number) 
 					>
 						{item.label}
 					</GlassMenuSubmenuTrigger>
-					<GlassMenuSubmenuPopup {...panel} maxHeight={maxHeight}>
-						{renderItems(item.items, maxHeight)}
+					<GlassMenuSubmenuPopup ref={submenuRef} {...panel} maxHeight={maxHeight}>
+						{renderItems(item.items, maxHeight, submenuRef)}
 						<MenuIndicator />
 					</GlassMenuSubmenuPopup>
 				</GlassMenuSubmenu>
@@ -128,8 +132,7 @@ export function Dropdown({
 	ref,
 	...rest
 }: DropdownProps) {
-	const { mounted, sceneMounted, clip, popupRef, onOpenChange, rimId, triggerProps } = useMenuGlass()
-	const button = useRef<HTMLButtonElement>(null)
+	const { mounted, button, sceneMounted, sceneProps, popupRef, submenuRef, onOpenChange, triggerProps } = useMenuGlass()
 	const [alignOffset, setAlignOffset] = useState(0)
 	const [placement, setPlacement] = useState<{ side: 'top' | 'bottom'; offset: number }>()
 
@@ -198,7 +201,7 @@ export function Dropdown({
 					)}
 				/>
 				{(sceneMounted || keepSceneMounted) && (
-					<MenuGlassScene clip={clip} mounted={mounted} rimId={rimId}>
+					<MenuGlassScene {...sceneProps}>
 						<GlassMenuPopup
 							{...panel}
 							{...placement}
@@ -208,7 +211,7 @@ export function Dropdown({
 							alignOffset={alignOffset}
 							maxHeight={maxHeight}
 						>
-							{renderItems(items, maxHeight)}
+							{renderItems(items, maxHeight, submenuRef)}
 							<MenuIndicator />
 						</GlassMenuPopup>
 					</MenuGlassScene>
