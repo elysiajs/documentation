@@ -66,7 +66,7 @@ const features = [
 	],
 	[
 		'Agent Skill',
-		'/patterns/table-of-content/#agentic-coding',
+		'/table-of-content/#agentic-coding',
 		IconSparkles,
 		'Skill for your AI agent for writing Elysia with best practices.'
 	],
