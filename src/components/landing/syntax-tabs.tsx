@@ -20,11 +20,11 @@ const icons: Record<string, typeof IconPuzzle> = {
 }
 
 const syntaxTabs = [
-	['routing', 'Routing', 'Familiar routing syntax you already know but with additional type safety.'],
-	['validation', 'Validation', 'Define schema to enforce exact shape of your request/response.'],
-	['hooks', 'Hooks', 'Using lifecycle event to intercept and short circuit Elysia behavior.'],
-	['plugins', 'Plugins', 'Reusing Elysia instances to build one monolithic server or many microservice.'],
-	['makeItYours', 'Make it yours', 'Using a production-ready plugin for industry standard solutions.']
+	['routing', 'Routing', 'Use familiar routing syntax with added type safety.'],
+	['validation', 'Validation', 'Define schemas to enforce the exact shape of your requests and responses.'],
+	['hooks', 'Hooks', 'Use lifecycle hooks to intercept requests and return early.'],
+	['plugins', 'Plugins', 'Reuse Elysia instances to build one monolithic server or many microservices.'],
+	['makeItYours', 'Make it yours', 'Use production-ready plugins for industry-standard solutions.']
 ] as const
 
 interface Props {

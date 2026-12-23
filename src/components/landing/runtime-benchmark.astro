@@ -17,7 +17,7 @@ const items = runtimeBenchmarks
 <BenchmarkComparison
 	items={items.filter((item) => item.runtime === 'Bun')}
 	metric="throughput"
-	caption="Load test with valiation and Postgres"
+	caption="Load test with validation and Postgres"
 	context="Ratios compare Bun results"
 >
 	<Chart unit="req/s" items={items} />

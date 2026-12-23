@@ -8,7 +8,7 @@ export const examples = [
 		value: 'eden',
 		label: 'Eden Treaty',
 		description:
-			'Infer type on client from your server like tRPC. Eden Treaty enforce your request/response to match the server type, so you can catch errors at compile time instead of runtime.',
+			'Like tRPC, Eden Treaty infers client types from your server. It checks that requests and responses match the server’s types so you can catch errors at compile time.',
 		panes: [
 			{
 				file: 'server.ts',
@@ -46,7 +46,7 @@ console.log(data)`,
 		value: 'macro',
 		label: 'Macros',
 		description:
-			'Compress your logic into custom primitive and reuse it across routes. Apply your fully type-safe logic in a single line without repeating the same code.',
+			'Wrap your logic in a custom macro and reuse it across routes. Apply it in a single line with full type safety.',
 		panes: [
 			{
 				file: 'macro.ts',
@@ -84,7 +84,7 @@ new Elysia()
 		value: 'errors',
 		label: 'Typed Response',
 		description:
-			'Return HTTP status and Elysia will infer each response type automatically. Check the status on client, and TypeScript knows exactly what the response type is, so you can handle it accordingly.',
+			'Return an HTTP status code and Elysia infers the corresponding response type. When you check the status on the client, TypeScript narrows the response type for you.',
 		panes: [
 			{
 				file: 'server.ts',
@@ -123,7 +123,7 @@ if (error?.status === 404) {
 		value: 'on-error',
 		label: 'Typed Error',
 		description:
-			'Even custom error can be typed even from one not related to Elysia. Eden Treaty will infer the error type so you never miss a specific edge case.',
+			'Eden Treaty infers the types of custom errors, even those defined outside Elysia, so you can handle each edge case.',
 		panes: [
 			{
 				file: 'server.ts',
@@ -162,7 +162,7 @@ if (error?.status === 404) {
 		value: 'openapi',
 		label: 'OpenAPI fromTypes',
 		description:
-			'Unique feature of Elysia. OpenAPI is automatically typed from TypeScript type. This means you will get full always-in-sync API specification without ever having to write it manually again.',
+			'Elysia automatically generates an OpenAPI specification from your TypeScript types. Your specification stays in sync with your code without manual updates.',
 		panes: [
 			{
 				file: 'src/index.ts',
