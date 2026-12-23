@@ -11,6 +11,7 @@ import Ripple from '../components/ui/ripple.astro'
 import InstallCommand from '../components/landing/install-command.astro'
 import ProjectStats from '../components/landing/project-stats.astro'
 import FeatureCard from '../components/landing/feature-card.astro'
+import FeatureGrid from '../components/landing/feature-grid'
 import Syntax from '../components/landing/syntax.astro'
 import Benchmark from '../components/landing/benchmark.astro'
 import Stack from '../components/landing/stack.astro'
@@ -425,6 +426,8 @@ const foreground: Layer[] = [
 					/>
 				</FeatureCard>
 			</section>
+
+			<FeatureGrid client:visible />
 
 			<div class="flex items-center gap-2 mt-8 w-full max-w-3xl mx-auto">
 				<div class="w-1 h-px bg-border-strong"></div>
