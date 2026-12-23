@@ -47,8 +47,16 @@
 				transition: box-shadow var(--dur-fast) var(--ease-out);
 			}
 
-			&:not([inert]):has(> [data-lg-menu-clip][data-lg-entered]:not([style*='clip-path'])) {
+			&:not([inert]) {
 				box-shadow: var(--shadow-md);
+
+				@media (prefers-reduced-motion: no-preference) {
+					transition-delay: 170ms;
+
+					@starting-style {
+						box-shadow: none;
+					}
+				}
 			}
 
 			> [data-lg-menu-clip][data-lg-entered] {
