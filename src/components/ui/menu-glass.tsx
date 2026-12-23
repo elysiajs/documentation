@@ -2,6 +2,7 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 	type FocusEvent,
@@ -9,7 +10,7 @@ import {
 	type ReactNode,
 	type RefObject
 } from 'react'
-import { GlassScene } from '@moerat/liquid-glass/react'
+import { GlassScene, useGlassScene } from '@moerat/liquid-glass/react'
 import './menu-glass.css'
 
 export const glassMenuPanel =
@@ -63,6 +64,7 @@ export function useTouchMenuWarmup(group: RefObject<HTMLElement | null>, enabled
 }
 
 export function useMenuGlass() {
+	const clip = useRef<HTMLElement>(null)
 	const rimId = `spica-menu-rim-${useId()}`
 	const [phase, setPhase] = useState<'idle' | 'warm' | 'mounted'>('idle')
 	const timer = useRef<number | undefined>(undefined)
@@ -83,15 +85,22 @@ export function useMenuGlass() {
 	// Moerat removes the popup after its closing animation. Keep the renderer until then.
 	const popupRef = useCallback((popup: HTMLDivElement | null) => {
 		if (!popup) return
+		clip.current = popup.querySelector(':scope > [data-lg-menu-clip]')
+		// Keep Moerat's popup motion, but let its clip reveal a stationary surface.
+		if (clip.current) popup.setAttribute('data-lg-hidden', '')
 		popup.style.setProperty('--spica-menu-rim', `url(#${rimId})`)
 		return () => queueMicrotask(() => {
-			if (!popup.isConnected) setPhase('idle')
+			if (!popup.isConnected) {
+				clip.current = null
+				setPhase('idle')
+			}
 		})
 	}, [rimId])
 
 	return {
 		mounted,
 		popupRef,
+		clip,
 		rimId,
 		sceneMounted: phase !== 'idle',
 		triggerProps: mounted ? undefined : {
@@ -111,11 +120,29 @@ export function useMenuGlass() {
 	}
 }
 
+function MenuSurface({ clip }: { clip: RefObject<HTMLElement | null> }) {
+	const scene = useGlassScene()
+	useLayoutEffect(() => {
+		if (!scene || !clip.current) return
+		const surface = scene.addSurface(clip.current, {
+			material: 'clear',
+			tint: glassMenuTint,
+			floating: true,
+			radius: 16,
+			bleed: 0
+		})
+		return () => surface.remove()
+	}, [scene, clip])
+	return null
+}
+
 export function MenuGlassScene({
+	clip,
 	mounted,
 	rimId,
 	children
 }: {
+	clip: RefObject<HTMLElement | null>
 	mounted: boolean
 	rimId: string
 	children: ReactNode
@@ -145,6 +172,7 @@ export function MenuGlassScene({
 				</svg>
 			)}
 			{mounted && children}
+			{mounted && <MenuSurface clip={clip} />}
 		</GlassScene>
 	)
 }

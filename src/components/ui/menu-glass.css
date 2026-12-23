@@ -4,7 +4,8 @@
 
 /* Hand the glass surface and its shadow back to the trigger as Moerat settles. */
 @media (prefers-reduced-motion: no-preference) {
-	.spica-menu-panel[inert] > [data-lg-canvas] {
+	.spica-menu-panel[inert] > [data-lg-canvas],
+	.spica-menu-panel[inert] > [data-lg-menu-clip] > [data-lg-canvas] {
 		opacity: 0;
 		transition: opacity 130ms ease-out 180ms;
 	}
@@ -25,9 +26,40 @@
 		--ripple-color: var(--color-primary);
 	}
 
+	/* The stationary canvas ends at the panel edge, including its rounded corners. */
+	&[data-lg-hidden] > [data-lg-menu-clip] > [data-lg-canvas] {
+		border-radius: inherit;
+
+		@media (forced-colors: active), (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+			visibility: hidden;
+		}
+	}
+
 	@media (forced-colors: none) {
-		html[data-theme='dark'] &:not([data-lg-fallback]) > [data-lg-canvas] {
+		html[data-theme='dark'] &:not([data-lg-fallback]) > [data-lg-canvas],
+		html[data-theme='dark'] & > [data-lg-menu-clip] > [data-lg-canvas] {
 			filter: var(--spica-menu-rim, none);
+		}
+
+		/* Keep the shadow outside Moerat's clip so it can fade on close. */
+		&[data-lg-hidden] {
+			@media (prefers-reduced-motion: no-preference) {
+				transition: box-shadow var(--dur-fast) var(--ease-out);
+			}
+
+			&:not([inert]):has(> [data-lg-menu-clip][data-lg-entered]:not([style*='clip-path'])) {
+				box-shadow: var(--shadow-md);
+			}
+
+			> [data-lg-menu-clip][data-lg-entered] {
+				background: transparent;
+			}
+		}
+
+		@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+			&[data-lg-hidden] > [data-lg-menu-clip][data-lg-entered] {
+				background: var(--color-surface-raised);
+			}
 		}
 
 		[data-lg-menu-item] {

@@ -87,7 +87,7 @@ export function SelectMenu({
 	const container = useRef<HTMLDivElement>(null)
 	const warmMenu = useTouchMenuWarmup(container, !disabled)
 	const { keepSceneMounted, onPointerDownCapture } = warmMenu()
-	const { mounted, sceneMounted, onOpenChange, popupRef, rimId, triggerProps } = useMenuGlass()
+	const { mounted, sceneMounted, clip, onOpenChange, popupRef, rimId, triggerProps } = useMenuGlass()
 	const [localValue, setLocalValue] = useState(defaultValue)
 	const current = value === undefined ? localValue : value
 	const triggerId = id ?? generatedId
@@ -187,7 +187,7 @@ export function SelectMenu({
 					}
 				/>
 				{(sceneMounted || keepSceneMounted) && (
-					<MenuGlassScene mounted={mounted} rimId={rimId}>
+					<MenuGlassScene clip={clip} mounted={mounted} rimId={rimId}>
 						<GlassSelectPopup
 							ref={popupRef}
 							container={document.body}

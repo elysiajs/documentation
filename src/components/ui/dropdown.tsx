@@ -128,7 +128,7 @@ export function Dropdown({
 	ref,
 	...rest
 }: DropdownProps) {
-	const { mounted, sceneMounted, popupRef, onOpenChange, rimId, triggerProps } = useMenuGlass()
+	const { mounted, sceneMounted, clip, popupRef, onOpenChange, rimId, triggerProps } = useMenuGlass()
 	const button = useRef<HTMLButtonElement>(null)
 	const [alignOffset, setAlignOffset] = useState(0)
 	const [placement, setPlacement] = useState<{ side: 'top' | 'bottom'; offset: number }>()
@@ -198,7 +198,7 @@ export function Dropdown({
 					)}
 				/>
 				{(sceneMounted || keepSceneMounted) && (
-					<MenuGlassScene mounted={mounted} rimId={rimId}>
+					<MenuGlassScene clip={clip} mounted={mounted} rimId={rimId}>
 						<GlassMenuPopup
 							{...panel}
 							{...placement}
