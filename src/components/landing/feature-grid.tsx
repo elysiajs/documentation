@@ -18,8 +18,8 @@ import {
 	IconWand,
 	IconWorld
 } from '@tabler/icons-react'
-import { animate, motion, MotionConfig, useMotionValue } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { MotionConfig } from 'motion/react'
+import { useGridHighlight } from './use-grid-highlight'
 
 const features = [
 	[
@@ -151,23 +151,7 @@ const sparkles: Record<number, string> = {
 } as const
 
 export default function FeatureGrid() {
-	const [hovered, setHovered] = useState<number | null>(null)
-	const [focused, setFocused] = useState<number | null>(null)
-	const [last, setLast] = useState<number | null>(null)
-	const opacity = useMotionValue(0)
-	const active = hovered ?? focused
-	const visible = active !== null
-
-	useEffect(() => {
-		const fade = animate(opacity, visible ? 1 : 0, {
-			duration: 0.14,
-			ease: 'easeOut',
-			onComplete: () => {
-				if (!visible) setLast(null)
-			}
-		})
-		return () => fade.stop()
-	}, [opacity, visible])
+	const { linkProps, highlight } = useGridHighlight('feature-highlight')
 
 	return (
 		<MotionConfig reducedMotion="user">
@@ -183,55 +167,17 @@ export default function FeatureGrid() {
 						className="pointer-events-none absolute -bottom-3.5 -left-3.5 rounded-tr-2xl bg-base p-1 stroke-border-strong"
 					/>
 					<div
-						onPointerLeave={() => {
-							if (hovered !== null) setLast(hovered)
-							setHovered(null)
-						}}
 						className="isolate grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-hidden rounded-2xl rounded-bl-lg outline outline-border-strong -outline-offset-1 [background:var(--surface-wash)]"
 					>
 						{features.map(
 							([title, href, Icon, description], index) => (
 								<a
-									key={href}
+									key={title}
 									href={href}
-									onPointerEnter={(event) => {
-										if (
-											event.pointerType !== 'touch' &&
-											matchMedia(
-												'(hover: hover) and (pointer: fine)'
-											).matches
-										)
-											setHovered(index)
-									}}
-									onFocus={(event) => {
-										if (
-											event.currentTarget.matches(
-												':focus-visible'
-											)
-										) {
-											setHovered(null)
-											setFocused(index)
-										}
-									}}
-									onBlur={() => {
-										if (focused !== null) setLast(focused)
-										setFocused(null)
-									}}
+									{...linkProps(index)}
 									className="group focus-ring [--focus-bracket-offset:0px] flex flex-col items-start border-r border-b border-border-strong px-5 py-6 text-ink-soft no-underline focus-visible:z-10"
 								>
-									{(active ?? last) === index && (
-										<motion.span
-											aria-hidden="true"
-											style={{ opacity }}
-											className="pointer-events-none absolute inset-0 -z-10 bg-primary-tint"
-											layoutId="feature-highlight"
-											transition={{
-												type: 'spring',
-												stiffness: 420,
-												damping: 38
-											}}
-										/>
-									)}
+									{highlight(index)}
 									{typeof Icon === 'string' ? (
 										<img
 											src={Icon}

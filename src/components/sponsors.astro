@@ -1,6 +1,7 @@
 ---
 import { IconArrowUpRight, IconHeart, IconSparkle } from '@tabler/icons-react'
 import { getSponsorGroups } from '../lib/sponsors'
+import SponsorGrid from './landing/sponsor-grid'
 
 interface Props {
 	homepage?: boolean
@@ -101,34 +102,17 @@ function sponsorUrl(login: string) {
 							{title}
 						</h2>
 					</header>
-					<ul
-						role="list"
-						class:list={['m-0 grid list-none gap-px p-px', columns]}
-					>
-						{members.map(({ login, name, avatarUrl }) => (
-							<li class="aspect-square min-w-0 outline outline-border-strong">
-								<a
-									href={sponsorUrl(login)}
-									title={name || login}
-									target="_blank"
-									rel="noopener noreferrer"
-									class="focus-ring flex size-full items-center justify-center hover:bg-primary-tint focus-visible:bg-primary-tint"
-								>
-									<img
-										src={avatarUrl}
-										alt={name || login}
-										width="160"
-										height="160"
-										loading="lazy"
-										class:list={[
-											'aspect-square h-auto w-[52%] object-contain',
-											shape
-										]}
-									/>
-								</a>
-							</li>
-						))}
-					</ul>
+					<SponsorGrid
+						client:visible
+						{title}
+						{columns}
+						{shape}
+						members={members.map(({ login, name, avatarUrl }) => ({
+							href: sponsorUrl(login),
+							name: name || login,
+							avatarUrl
+						}))}
+					/>
 				</section>
 			))}
 		</div>
