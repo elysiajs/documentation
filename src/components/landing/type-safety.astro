@@ -1,6 +1,6 @@
 ---
 import { IconSparkle } from '@tabler/icons-react'
-import SyntaxTabs from './syntax-tabs'
+import LandingTabs from './landing-tabs'
 import TypePane from './type-pane.astro'
 import { examples } from './type-examples'
 ---
@@ -38,11 +38,10 @@ import { examples } from './type-examples'
 	>
 		Type safety covers error cases, too. Everything, everywhere, all at once.
 	</h4>
-	<div class="mt-6">
-		<SyntaxTabs
+	<div class="mt-4">
+		<LandingTabs
 			client:visible
-			horizontal
-			tabs={examples.map(({ value, label }) => [value, label])}
+			tabs={examples.map(({ value, label }) => ({ value, label, icon: value }))}
 			prefix="types"
 			label="Type safety examples"
 		/>
@@ -56,7 +55,7 @@ import { examples } from './type-examples'
 				>
 					<div
 						class:list={[
-							'grid gap-3 my-4 p-1.5 sm:p-3 lg:grid-cols-2 bg-surface border border-border-strong rounded-3xl',
+							'grid gap-3 mt-2 mb-4 p-1.5 sm:p-3 lg:grid-cols-2 bg-surface border border-border-strong rounded-3xl',
 							{ 'auto-rows-fr': value === 'openapi' }
 						]}
 					>

@@ -52,9 +52,16 @@ test('Tabs renders one tab per item and selects the first', () => {
 	expect(html).toContain('>3<');
 });
 
-test('Tabs keeps its default tones and gives ghost tabs the same selection semantics', () => {
-	const pink = renderToString(<Tabs tabs={['One', 'Two']} />);
-	const white = renderToString(<Tabs tone="white" tabs={['One', 'Two']} />);
+test('A custom indicator replaces the native pill only inside the selected tab', () => {
+	const html = renderToString(<Tabs value="Two" activeIndicator={<span data-highlight="" />} tabs={['One', 'Two']} />);
+	expect(count(html, 'data-highlight')).toBe(1);
+	expect(html).toMatch(/aria-selected="true"[^>]*><span data-highlight=""[^>]*><\/span><span>Two<\/span>/);
+	expect(html).not.toContain('role="presentation"');
+});
+
+test('Tabs defaults to white, supports explicit pink and preserves ghost selection', () => {
+	const white = renderToString(<Tabs tabs={['One', 'Two']} />);
+	const pink = renderToString(<Tabs tone="pink" tabs={['One', 'Two']} />);
 	const ghost = renderToString(<Tabs variant="ghost" aria-label="Product" defaultValue="Two" tabs={['One', 'Two']} />);
 	expect(hasClass(pink, 'bg-primary')).toBe(true);
 	expect(hasClass(white, 'bg-surface-raised')).toBe(true);

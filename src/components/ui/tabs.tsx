@@ -21,6 +21,7 @@ export interface TabsProps
 	defaultValue?: string
 	onChange?: (value: string) => void
 	size?: 'sm' | 'md' | 'lg'
+	activeIndicator?: React.ReactNode
 	variant?: 'default' | 'ghost'
 	iconOnly?: boolean
 	tone?: 'pink' | 'white'
@@ -35,13 +36,16 @@ const list = 'relative isolate flex h-full items-center gap-0.5 touch-pan-y touc
 const pill =
 	'absolute top-0 left-0 -z-10 box-border h-full w-(--active-tab-width) translate-x-(--active-tab-left) opacity-[var(--tab-pill-alpha,1)] rounded-full border transition-[translate,width] duration-(--dur-base) ease-spring in-data-[tab-motion]:transition-none motion-reduce:transition-none'
 
+export const whiteTabPill =
+	'border-border-strong bg-surface-raised dark:bg-border-strong dark:border-control-border'
+
 const tones = {
 	pink: {
 		pill: 'border-primary bg-primary shadow-primary',
 		tab: 'data-[active]:text-on-primary'
 	},
 	white: {
-		pill: 'border-border-strong bg-surface-raised',
+		pill: whiteTabPill,
 		tab: 'data-[active]:text-ink'
 	}
 }
@@ -72,15 +76,17 @@ export function Tabs({
 	defaultValue,
 	onChange,
 	size = 'md',
+	activeIndicator,
 	variant = 'default',
 	iconOnly = false,
-	tone = 'pink',
+	tone = 'white',
 	className,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	ref,
 	...rest
 }: TabsProps) {
+	const customIndicator = value !== undefined && activeIndicator
 	const items = tabs.map<TabItem>((t) =>
 		typeof t === 'string' ? { value: t, label: t } : t
 	)
@@ -104,7 +110,7 @@ export function Tabs({
 			)}
 		>
 			<BaseTabs.List
-				ref={tabGlassRef}
+				ref={customIndicator ? undefined : tabGlassRef}
 				activateOnFocus
 				className={list}
 				aria-label={ariaLabel}
@@ -130,6 +136,7 @@ export function Tabs({
 									: tones[tone].tab
 							)}
 						>
+							{value === it.value && customIndicator}
 							{it.icon ? (
 								<span className="inline-flex" aria-hidden>
 									{it.icon}
@@ -144,15 +151,17 @@ export function Tabs({
 						</BaseTabs.Tab>
 					</Tooltip>
 				))}
-				<BaseTabs.Indicator
-					renderBeforeHydration
-					className={cn(
-						pill,
-						variant === 'ghost'
-							? 'rounded-xl border-0 bg-surface-2 border border-border-strong'
-							: tones[tone].pill
-					)}
-				/>
+				{!customIndicator && (
+					<BaseTabs.Indicator
+						renderBeforeHydration
+						className={cn(
+							pill,
+							variant === 'ghost'
+								? 'rounded-xl border-0 bg-surface-2 border border-border-strong'
+								: tones[tone].pill
+						)}
+					/>
+				)}
 			</BaseTabs.List>
 		</BaseTabs.Root>
 	)

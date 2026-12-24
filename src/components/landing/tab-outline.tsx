@@ -1,20 +1,3 @@
-import { motion, MotionConfig } from 'motion/react'
-
-export function SlidingTabOutline({ layoutId }: { layoutId: string }) {
-	return (
-		<MotionConfig reducedMotion="user">
-			<motion.span
-				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 [&>svg]:text-primary"
-				layoutId={layoutId}
-				transition={{ type: 'spring', stiffness: 420, damping: 38 }}
-			>
-				<TabOutline />
-			</motion.span>
-		</MotionConfig>
-	)
-}
-
 export default function TabOutline() {
 	return [0, 180].map((angle) => (
 		<svg

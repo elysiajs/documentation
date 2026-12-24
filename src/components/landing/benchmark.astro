@@ -1,11 +1,12 @@
 ---
 import { IconSparkle } from '@tabler/icons-react'
 import Chart from '../blog/chart.astro'
-import BenchmarkTabs from './benchmark-tabs'
+import BenchmarkTabs, { BenchmarkRatios } from './benchmark-tabs'
 import RuntimeBenchmark from './runtime-benchmark.astro'
 import BenchmarkComparison from './benchmark-comparison.astro'
 import {
 	techEmpowerRound23,
+	runtimeBenchmarks,
 	ownThroughput,
 	memoryBeforeAfterLoadtest,
 	bundleFrameworks
@@ -44,14 +45,19 @@ const metrics = [
 		comparisons: ownThroughput.filter((row) => row.detail === 'Bun'),
 		source: 'https://github.com/SaltyAom/bun-http-framework-benchmark/tree/165ac1360c8bb95ca2e032a58ac224194cb8bacd#results'
 	},
-	{ label: 'Community', metric: 'throughput' as const },
+	{
+		label: 'Community',
+		metric: 'throughput' as const,
+		comparisons: runtimeBenchmarks
+			.filter((row) => row.runtime === 'Bun')
+			.map(({ label, requests }) => ({ label, value: requests }))
+	},
 	{
 		label: 'Memory',
 		release: 'Elysia 2 RC',
 		caption: 'Server memory (RSS) after the load test',
 		unit: 'MB',
 		metric: 'memory' as const,
-		context: 'Ratios compare Node.js results',
 		items: memory,
 		comparisons: memory.filter((row) => row.detail === 'Node'),
 		source: '/blog/elysia-20-rc/#memory-usage-after-load-test'
@@ -66,6 +72,27 @@ const metrics = [
 		source: '/blog/elysia-20/#bundle-size'
 	}
 ]
+
+const tabs = metrics.map(({ label, metric, comparisons, items }, index) => {
+	function result(name: string) {
+		const matches = (comparisons ?? items).filter((item) => item.label === name)
+		if (matches.length !== 1 || !(matches[0].value > 0))
+			throw new Error(`Expected one positive ${metric} result for ${name}`)
+
+		return matches[0].value
+	}
+
+	const elysia = result('Elysia')
+	return {
+		value: String(index),
+		label,
+		icon: metric,
+		ratios: ['Express', 'Fastify'].map((peer) => ({
+			peer,
+			ratio: metric === 'throughput' ? elysia / result(peer) : result(peer) / elysia
+		}))
+	}
+})
 ---
 
 <section
@@ -95,7 +122,9 @@ const metrics = [
 		</span>
 	</h2>
 
-	<BenchmarkTabs client:visible tabs={metrics.map(({ label, metric }) => ({ label, metric }))} />
+	<div class="benchmark-controls">
+		<BenchmarkTabs client:visible tabs={tabs} />
+	</div>
 
 	{
 		metrics.map(
@@ -106,9 +135,7 @@ const metrics = [
 					caption,
 					unit,
 					items,
-					comparisons,
 					metric,
-					context,
 					source
 				},
 				index
@@ -120,14 +147,10 @@ const metrics = [
 					aria-labelledby={`benchmark-tab-${index}`}
 					hidden={index !== 0}
 				>
+					<noscript><BenchmarkRatios tab={tabs[index]} /></noscript>
 					{items ? (
 						<>
-							<BenchmarkComparison
-								items={comparisons ?? items}
-								{caption}
-								{metric}
-								{context}
-							>
+							<BenchmarkComparison {caption} {metric}>
 								<Chart
 									unit={unit}
 									items={items
@@ -159,7 +182,7 @@ const metrics = [
 	}
 	<noscript>
 		<style is:inline>
-			.benchmark [role='tablist'] {
+			.benchmark-controls {
 				display: none;
 			}
 			.benchmark [role='tabpanel'] {
