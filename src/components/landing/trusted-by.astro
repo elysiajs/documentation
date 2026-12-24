@@ -1,0 +1,260 @@
+---
+import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react'
+
+const teams = [
+	{ name: 'Cluely', href: 'https://cluely.com', icon: '/trusted/cluely.png' },
+	{
+		name: 'Tiptap',
+		href: 'https://tiptap.dev',
+		icon: '/landing/community/tiptap.webp',
+		darkIcon: '/landing/community/tiptap-dark.webp'
+	},
+	{ name: 'Peec AI', href: 'https://peec.ai', icon: '/trusted/peec.png' },
+	{
+		name: 'beehiiv',
+		href: 'https://www.beehiiv.com',
+		icon: '/trusted/beehiiv.png'
+	},
+	{ name: 'Tela', href: 'https://tela.com', icon: '/trusted/tela.png' },
+	{
+		name: 'BAAC',
+		href: 'https://www.baac.or.th',
+		icon: '/landing/community/baac.webp'
+	},
+	{
+		name: 'GISTDA Disaster Platform',
+		href: 'https://disaster.gistda.or.th',
+		icon: '/trusted/gistda.png',
+		credit: 'via Vallaris Maps'
+	},
+	{
+		name: 'AbacatePay',
+		href: 'https://abacatepay.com',
+		wordmark: 'abacate-pay',
+		width: 470,
+		height: 189
+	},
+	{
+		name: 'papernest',
+		href: 'https://www.papernest.com',
+		icon: '/trusted/papernest.png'
+	},
+	{
+		name: 'CS.MONEY',
+		href: 'https://cs.money',
+		wordmark: 'csmoney',
+		width: 623,
+		height: 165
+	},
+	{ name: 'Cap', href: 'https://capjs.js.org', icon: '/trusted/cap.png' },
+	{
+		name: 'Vitalize',
+		href: 'https://vitalize.care',
+		icon: '/trusted/vitalize.png'
+	},
+	{
+		name: 'Hardal',
+		href: 'https://usehardal.com',
+		icon: '/trusted/hardal.png'
+	},
+	{
+		name: 'Jamango!',
+		href: 'https://jamango.io',
+		icon: '/trusted/jamango.png'
+	},
+	{
+		name: 'Tickzi',
+		href: 'https://tickzi.com.br',
+		icon: '/trusted/tickzi.png'
+	}
+]
+---
+
+<section
+	aria-labelledby="trusted-by"
+	class="mx-auto my-8 grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-4 font-sans text-ink md:grid-cols-[auto_minmax(0,1fr)_auto]"
+>
+	<h2 id="trusted-by" class="m-0 text-sm font-medium text-ink-muted">
+		Trusted by
+	</h2>
+	<label
+		class="grid size-10 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-surface-raised has-focus-visible:outline-2 motion-reduce:hidden md:col-start-3"
+	>
+		<input
+			type="checkbox"
+			class="peer sr-only"
+			aria-label="Pause logo animation"
+		/>
+		<IconPlayerPause
+			aria-hidden="true"
+			size={18}
+			className="peer-checked:hidden"
+		/>
+		<IconPlayerPlay
+			aria-hidden="true"
+			size={18}
+			className="hidden peer-checked:block"
+		/>
+	</label>
+	<div
+		class="marquee col-span-full flex min-w-0 overflow-clip md:col-[2] md:row-start-1"
+		translate="no"
+	>
+		{
+			[false, true].map((duplicate) => (
+				<ul
+					aria-hidden={duplicate}
+					class="m-0 flex shrink-0 list-none items-center gap-8 p-0 pr-8 text-xl font-extrabold"
+				>
+					{teams.map(
+						({
+							name,
+							href,
+							icon,
+							darkIcon,
+							wordmark,
+							width,
+							height,
+							credit
+						}) => (
+							<li>
+								<a
+									href={href}
+									target="_blank"
+									rel="noopener noreferrer"
+									tabindex={duplicate ? -1 : undefined}
+									class="focus-ring focus-inset flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-lg p-2 text-inherit no-underline"
+								>
+									{wordmark ? (
+										<>
+											<img
+												class="h-10 w-auto dark:hidden"
+												width={width}
+												height={height}
+												src={`/landing/community/${wordmark}.webp`}
+												alt={name}
+											/>
+											<img
+												class="hidden h-10 w-auto dark:block"
+												width={width}
+												height={height}
+												src={`/landing/community/${wordmark}-dark.webp`}
+												alt={name}
+											/>
+										</>
+									) : (
+										<>
+											<img
+												src={icon}
+												alt=""
+												width="36"
+												height="36"
+												class:list={[
+													'size-9 rounded-lg object-contain',
+													darkIcon && 'dark:hidden'
+												]}
+											/>
+											{darkIcon && (
+												<img
+													src={darkIcon}
+													alt=""
+													width="36"
+													height="36"
+													class="hidden size-9 dark:block"
+												/>
+											)}
+											<span>
+												{name}
+												{credit && (
+													<small class="block text-sm font-medium text-ink-muted">
+														{credit}
+													</small>
+												)}
+											</span>
+										</>
+									)}
+								</a>
+							</li>
+						)
+					)}
+				</ul>
+			))
+		}
+	</div>
+</section>
+
+<script>
+	document
+		.querySelector('.marquee')
+		?.addEventListener('focusin', ({ target }) => {
+			if (
+				target instanceof HTMLAnchorElement &&
+				target.matches(':focus-visible')
+			)
+				target.scrollIntoView({ block: 'nearest', inline: 'center' })
+		})
+</script>
+
+<style>
+	:global([data-theme='dark']) img[src='/trusted/gistda.png'] {
+		background: var(--color-ink);
+		padding: 2px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.marquee {
+			mask-image: linear-gradient(
+				to right,
+				transparent,
+				black 8%,
+				black 92%,
+				transparent
+			);
+		}
+
+		ul {
+			width: max-content;
+			animation: scroll-logos 55s linear infinite;
+		}
+
+		@media (hover: hover) {
+			.marquee:hover ul {
+				animation-play-state: paused;
+			}
+		}
+
+		label:has(:checked) + .marquee ul {
+			animation-play-state: paused;
+		}
+	}
+
+	/* Let the browser scroll focused links into view without moving the page. */
+	.marquee:has(:focus-visible) {
+		overflow: hidden;
+		mask-image: none;
+
+		ul {
+			animation: none;
+		}
+	}
+
+	@keyframes scroll-logos {
+		to {
+			transform: translateX(-100%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		ul {
+			width: 100%;
+			flex-wrap: wrap;
+			justify-content: center;
+			padding: 0;
+			gap: 2rem;
+		}
+
+		ul[aria-hidden='true'] {
+			display: none;
+		}
+	}
+</style>
