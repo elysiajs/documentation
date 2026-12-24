@@ -40,6 +40,8 @@ type Layer = [
 	motion?: string
 ]
 
+const flatSceneMedia =
+	'(pointer: coarse) and ((width < 640px) or (height < 640px) or (prefers-reduced-motion: reduce))'
 const layerClass =
 	'greenfield pointer-events-none absolute scale-110 will-change-transform select-none'
 
@@ -47,7 +49,7 @@ function layer([scene, name, classes, motion]: Layer) {
 	return {
 		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
-		'data-media': 'not (pointer: coarse)',
+		'data-media': `not (${flatSceneMedia})`,
 		// Glass capture renders additive overlays with opaque black backgrounds.
 		'data-lg-ignore': classes.includes('mix-blend-plus-lighter')
 			? ''
@@ -244,7 +246,7 @@ const foreground: Layer[] = [
 							data-theme-asset={
 								scene === 'night' ? 'dark' : 'light'
 							}
-							data-media="(pointer: coarse)"
+							data-media={flatSceneMedia}
 							src={`/illust/ely/greenfield/greenfield_${scene}.webp`}
 							loading="lazy"
 							alt=""
@@ -471,9 +473,10 @@ const foreground: Layer[] = [
 
 			const stage = document.querySelector<HTMLElement>('.landing-stage')!
 			const data = document.documentElement.dataset
-			const reduce = matchMedia(
-				'(prefers-reduced-motion: reduce), (pointer: coarse)'
-			).matches
+			const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+			const flatScene = matchMedia(
+				stage.querySelector<HTMLImageElement>('.landing-scene')!.dataset.media!
+			)
 
 			const layers = [
 				...document.querySelectorAll<HTMLElement>('.greenfield')
@@ -548,6 +551,11 @@ const foreground: Layer[] = [
 
 			function playIntro() {
 				if (reduce) return
+				addEventListener('scroll', wake)
+				addEventListener('resize', wake)
+				wake()
+				if (matchMedia('(pointer: coarse)').matches) return
+
 				addEventListener('mousemove', (e: MouseEvent) => {
 					target.x = e.clientX / innerWidth - 0.5
 					target.y = e.clientY / innerHeight - 0.5
@@ -557,9 +565,6 @@ const foreground: Layer[] = [
 					target.x = target.y = 0
 					wake()
 				})
-				addEventListener('scroll', wake)
-				addEventListener('resize', wake)
-				wake()
 
 				for (const { el, depth, scale, phase, motion } of items) {
 					if (motion) {
@@ -605,7 +610,7 @@ const foreground: Layer[] = [
 			let last = 0
 
 			function wake() {
-				if (pending) return
+				if (pending || flatScene.matches) return
 				pending = true
 				last = performance.now()
 				requestAnimationFrame(frame)

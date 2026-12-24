@@ -190,8 +190,13 @@ html:not([data-theme='dark']) .landing-stage [data-theme-asset='dark'] {
 }
 
 @media (pointer: coarse) {
-	img.greenfield,
 	.landing-edge-blur > span {
+		display: none;
+	}
+}
+
+@media (pointer: coarse) and ((width < 640px) or (height < 640px) or (prefers-reduced-motion: reduce)) {
+	img.greenfield {
 		display: none;
 	}
 
