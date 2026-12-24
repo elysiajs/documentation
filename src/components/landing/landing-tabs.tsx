@@ -62,7 +62,7 @@ export default function LandingTabs({ prefix, label, tabs, children }: Props) {
 	}, [])
 
 	const controls = (
-		<div className="@container -mx-4 flex overflow-x-auto px-4 py-3">
+		<div className="@container -mx-4 flex overflow-x-clip px-4 py-3">
 			<Tabs
 				ref={fitTabs}
 				aria-label={label}
