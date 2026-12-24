@@ -173,7 +173,7 @@ export default function FeatureGrid() {
 		<MotionConfig reducedMotion="user">
 			<nav
 				aria-label="Features and plugins"
-				className="mx-auto mt-12 w-full max-w-7xl px-4 font-sans 2xl:px-0"
+				className="mx-auto mt-12 w-full max-w-7xl px-2 font-sans 2xl:px-0"
 			>
 				<div className="relative rounded-3xl rounded-bl-none border border-border p-2">
 					<IconSparkle
@@ -187,7 +187,7 @@ export default function FeatureGrid() {
 							if (hovered !== null) setLast(hovered)
 							setHovered(null)
 						}}
-						className="isolate grid grid-cols-1 overflow-hidden rounded-2xl rounded-bl-lg outline outline-border-strong -outline-offset-1 [background:var(--surface-wash)] sm:grid-cols-2 xl:grid-cols-4"
+						className="isolate grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-hidden rounded-2xl rounded-bl-lg outline outline-border-strong -outline-offset-1 [background:var(--surface-wash)]"
 					>
 						{features.map(
 							([title, href, Icon, description], index) => (
@@ -260,7 +260,7 @@ export default function FeatureGrid() {
 									<span className="mt-3 font-display text-xl text-ink">
 										{title}
 									</span>
-									<span className="mt-1 text-pretty text-[1rem] leading-6 text-ink-soft">
+									<span className="mt-1 text-pretty text-sm sm:text-[1rem] leading-6 text-ink-soft">
 										{description}
 									</span>
 									{sparkles[index + 1] && (

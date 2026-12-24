@@ -436,6 +436,14 @@ html[data-skip-landing-intro='true'] .landing-aurora {
 	animation: none;
 }
 
+/* Keep the sheet in the hero while the browser restores scroll. */
+.landing-loader:not(.is-done) {
+	position: absolute;
+	bottom: auto;
+	height: 100dvh;
+	overflow: hidden;
+}
+
 .landing-loader::before {
 	content: '';
 	position: absolute;

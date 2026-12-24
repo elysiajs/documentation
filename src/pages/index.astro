@@ -131,7 +131,10 @@ const foreground: Layer[] = [
 		<ThemeInit />
 		<script is:inline>
 			;(() => {
-				if (new URLSearchParams(location.search).get('intro') === '0') {
+				if (
+					new URLSearchParams(location.search).get('intro') === '0' ||
+					(location.hash && !['#main', '#top'].includes(location.hash))
+				) {
 					document.documentElement.dataset.skipLandingIntro = 'true'
 					return
 				}
@@ -465,8 +468,8 @@ const foreground: Layer[] = [
 			let heroGlass: GlassScene | undefined
 			initSearchDialog(document.body, undefined, undefined, () => heroGlass)
 
-			const skipLandingIntro =
-				document.documentElement.dataset.skipLandingIntro === 'true'
+			const stage = document.querySelector<HTMLElement>('.landing-stage')!
+			const data = document.documentElement.dataset
 			const reduce = matchMedia(
 				'(prefers-reduced-motion: reduce), (pointer: coarse)'
 			).matches
@@ -540,7 +543,7 @@ const foreground: Layer[] = [
 					el.style.scale = String(1.1 * scale)
 
 			const introEase = 'cubic-bezier(0.32, 0.72, 0, 1)'
-			const introFinished: Promise<unknown>[] = []
+			const introAnimations: Animation[] = []
 
 			function playIntro() {
 				if (reduce) return
@@ -578,7 +581,7 @@ const foreground: Layer[] = [
 							}
 						)
 					}
-					if (skipLandingIntro) continue
+					if (data.skipLandingIntro === 'true') continue
 					// The scene rises with the sheet, without a pause before the reveal.
 					const z = zOf(el)
 					if (z < 5) continue
@@ -591,7 +594,7 @@ const foreground: Layer[] = [
 							fill: 'backwards'
 						}
 					)
-					introFinished.push(animation.finished.catch(() => {}))
+					introAnimations.push(animation)
 				}
 			}
 
@@ -643,9 +646,25 @@ const foreground: Layer[] = [
 
 			const loader =
 				document.querySelector<HTMLElement>('.landing-loader')!
-			if (skipLandingIntro) {
-				loader.remove()
-			} else {
+			const intro = new AbortController()
+			const skipped = new Promise<void>((resolve) => {
+				function checkScroll() {
+					if (
+						data.skipLandingIntro !== 'true' &&
+						stage.getBoundingClientRect().bottom > 0
+					) return
+					intro.abort()
+					data.skipLandingIntro = 'true'
+					delete data.landingIntroActive
+					loader.remove()
+					for (const animation of introAnimations) animation.finish()
+					resolve()
+				}
+				addEventListener('scroll', checkScroll, { signal: intro.signal })
+				checkScroll()
+			})
+
+			if (!intro.signal.aborted) {
 				// Wait for decoded layers and a minimum hold so the loading screen never flickers.
 				const decoded = [
 					...document.querySelectorAll<HTMLImageElement>(
@@ -654,10 +673,12 @@ const foreground: Layer[] = [
 				]
 					.filter((img) => img.getClientRects().length > 0)
 					.map((img) => img.decode().catch(() => {}))
-				await Promise.all([
-					...decoded,
-					new Promise((r) => setTimeout(r, 800))
+				await Promise.race([
+					Promise.all([...decoded, new Promise((r) => setTimeout(r, 800))]),
+					skipped
 				])
+			}
+			if (!intro.signal.aborted) {
 				loader.addEventListener('animationend', async (e) => {
 					if (e.target !== loader) return
 					/*
@@ -669,14 +690,16 @@ const foreground: Layer[] = [
 					} catch {}
 					*/
 					loader.remove()
-					await Promise.all(introFinished)
-					delete document.documentElement.dataset.landingIntroActive
+					await Promise.allSettled(
+						introAnimations.map((animation) => animation.finished)
+					)
+					intro.abort()
+					delete data.landingIntroActive
 				})
 				loader.classList.add('is-done')
 			}
 			playIntro()
 
-			const stage = document.querySelector<HTMLElement>('.landing-stage')!
 			const appearance = () =>
 				document.documentElement.dataset.theme === 'dark'
 					? 'dark'
