@@ -9,10 +9,10 @@ const output = join(root, 'out/rc12-throughput.png');
 const logo = readFileSync(join(root, '../public/assets/elysia_v.svg')).toString('base64');
 const versions = ['rc.11', 'rc.12'];
 const benchmarks = [
-	{ title: 'Plaintext', route: 'GET /plaintext', values: [138030, 150746], changePercent: 9 },
-	{ title: 'JSON', route: 'GET /json', values: [76119, 79861], changePercent: 5 },
-	{ title: 'Params &amp; query', route: 'GET /users/:id', values: [68506, 74129], changePercent: 8 },
-	{ title: 'JSON body', route: 'POST /users', values: [58391, 65297], changePercent: 12 },
+	{ title: 'Plaintext', route: 'GET /plaintext', values: [145700, 152332], changePercent: 5 },
+	{ title: 'JSON', route: 'GET /json', values: [82138, 84011], changePercent: 2 },
+	{ title: 'Params &amp; query', route: 'GET /users/:id', values: [72778, 78388], changePercent: 8 },
+	{ title: 'JSON body', route: 'POST /users', values: [61216, 66267], changePercent: 8 },
 ];
 
 for (const { route, values, changePercent } of benchmarks) {

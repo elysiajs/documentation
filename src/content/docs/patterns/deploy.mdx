@@ -108,6 +108,27 @@ Once the binary is compiled, you don't need `Bun` installed on the machine to ru
 
 This is great as the deployment server doesn't need to install an extra runtime to run it, making the binary portable.
 
+### Trim
+Bun 1.5’s experimental [trim](https://bun.com/docs/compiler/size) option can shrink your binary by removing Bun and Node.js APIs the compiler can prove your app never uses.
+
+To get the full size savings from `trim` in Elysia 2, you need [Elysia’s AOT plugin](/patterns/aot/) to compile your routes and schemas at build time. Bun’s `compile.aot` option alone doesn’t run the plugin.
+
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server', aot: true, trim: true },
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
+```
+
+Trimmed binaries don’t load `bunfig.toml` by default. Test the binary before deploying it.
+
 ### Target
 Set a platform-specific `compile.target` value to build the binary for another platform.
 

@@ -554,20 +554,23 @@ const foreground: Layer[] = [
 				addEventListener('scroll', wake)
 				addEventListener('resize', wake)
 				wake()
-				if (matchMedia('(pointer: coarse)').matches) return
+				if (flatScene.matches) return
 
-				addEventListener('mousemove', (e: MouseEvent) => {
-					target.x = e.clientX / innerWidth - 0.5
-					target.y = e.clientY / innerHeight - 0.5
-					wake()
-				})
-				document.addEventListener('mouseleave', () => {
-					target.x = target.y = 0
-					wake()
-				})
+				const coarse = matchMedia('(pointer: coarse)').matches
+				if (!coarse) {
+					addEventListener('mousemove', (e: MouseEvent) => {
+						target.x = e.clientX / innerWidth - 0.5
+						target.y = e.clientY / innerHeight - 0.5
+						wake()
+					})
+					document.addEventListener('mouseleave', () => {
+						target.x = target.y = 0
+						wake()
+					})
+				}
 
 				for (const { el, depth, scale, phase, motion } of items) {
-					if (motion) {
+					if (!coarse && motion) {
 						const { drift = 0, sway = 0, period } = motion
 						const dx = drift / scale
 						const duration = period * 1000
