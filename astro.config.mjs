@@ -49,6 +49,47 @@ function browserPathShim() {
 	return plugin
 }
 
+// Only lifted tabs render a lens without a body. Keep the shadow's barEdge intact.
+/** @type {import('vite').Plugin} */
+const tabDispersion = {
+	name: 'spica:tab-dispersion',
+	transform(code, id) {
+		if (!/\/@moerat\/liquid-glass\/dist\/chunks\/client-[^/]+\.js(?:\?.*)?$/.test(id)) return
+		const original = 'vec4 under=vec4(0.0);vec3 seen=vec3(0.0);'
+		const shaders = code.split(original)
+		if (shaders.length !== 3)
+			this.error('Expected two liquid-glass lens shaders. Review the tab dispersion patch.')
+		// Blend overlapping color bands at the rim and keep the native single sample at the center.
+		const lens = `
+			if (!thumb && taps > 0 && uBodyEnd == 0) {
+				vec2 delta = p - f.c;
+				float rim = 1.0 - smoothstep(0.0, 0.41 * size, within);
+				float edge = rim * lift;
+				float zoom = 1.0 - 1.0 / max(f.magnify, 1.0);
+				vec2 scale = vec2(halfMin / max(f.h.x, halfMin), 0.65);
+				groundPos = p - delta * zoom * scale;
+				groundPos += vec2(f.n.x * size * 0.065, -delta.y * 0.28 * abs(f.n.x)) * edge;
+				groundPos.y = mix(groundPos.y, p.y, barEdge * abs(f.n.y) * lift);
+				splitAxis = vec2(0.32 * f.n.x, 0.88 * f.n.x + 0.38 * f.n.y);
+				split = size * edge * (0.031 + 0.015 * rim);
+				taps = 1;
+				if (split > 0.1 * uPixel) {
+					vec2 offsetStep = splitAxis * split / 3.0;
+					seen = sharpAt(groundPos - 3.0 * offsetStep) * vec3(0.34, 0.00, 0.00)
+					     + sharpAt(groundPos - 2.0 * offsetStep) * vec3(0.38, 0.05, 0.00)
+					     + sharpAt(groundPos - offsetStep) * vec3(0.23, 0.23, 0.00)
+					     + sharpAt(groundPos) * vec3(0.05, 0.44, 0.05)
+					     + sharpAt(groundPos + offsetStep) * vec3(0.00, 0.23, 0.23)
+					     + sharpAt(groundPos + 2.0 * offsetStep) * vec3(0.00, 0.05, 0.38)
+					     + sharpAt(groundPos + 3.0 * offsetStep) * vec3(0.00, 0.00, 0.34);
+					taps = 0;
+				}
+			}
+		`.replace(/\s+/g, ' ')
+		return shaders.join(original + lens)
+	}
+}
+
 export default defineConfig({
 	site: siteUrl,
 	redirects: { '/eden/overview': '/eden/' },
@@ -358,7 +399,7 @@ export default defineConfig({
 	],
 	vite: {
 		optimizeDeps: {
-			exclude: ['@rollup/browser'],
+			exclude: ['@rollup/browser', '@moerat/liquid-glass'],
 			// only imported once the assistant opens; found that late, dev re-optimizes and the page's import 504s
 			include: [
 				'marked',
@@ -370,6 +411,6 @@ export default defineConfig({
 				'shiki/langs/shellscript.mjs'
 			]
 		},
-		plugins: [tailwindcss(), browserPathShim()]
+		plugins: [tailwindcss(), browserPathShim(), tabDispersion]
 	}
 })

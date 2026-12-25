@@ -56,7 +56,11 @@ function lift(
 			list.style.setProperty('--tab-pill-alpha', String(alpha))
 			list.toggleAttribute('data-tab-lifted', alpha < 0.5)
 		}
-		surface.setShapes(lensShapes(state, radius).filter((shape) => shape.role === 'lens'))
+		surface.setShapes(
+			lensShapes({ ...state, magnify: 1 + 0.29 * state.lift }, radius).filter(
+				(shape) => shape.role === 'lens'
+			)
+		)
 		// The renderer keeps the final shape and owns specular motion while held.
 		frame = ready && !state.moving ? 0 : requestAnimationFrame(draw)
 	}
@@ -151,7 +155,7 @@ export function tabGlassRef(list: HTMLDivElement | null) {
 		const hold = window.setTimeout(() => {
 			start()
 			touchHeld = event.pointerType === 'touch' && !!lifted
-		}, 150)
+		}, event.pointerType === 'mouse' ? 50 : 150)
 
 		const gesture = new AbortController()
 		const options = { signal: gesture.signal }

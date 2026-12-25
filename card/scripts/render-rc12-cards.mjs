@@ -32,6 +32,7 @@ const cards = [
 		subtitle: 'Elysia 2.0.0-rc.12 vs 1.4.34 · resident memory (RSS), lower is better',
 		names: ['1.4', 'rc.12'],
 		kinds: ['oldest', 'new'],
+		vertical: true,
 		unit: 'MB',
 		digits: 1,
 		rows: [
@@ -75,7 +76,7 @@ const change = ([before, after]) => {
 	return `${percent < 0 ? '−' : '+'}${Math.abs(percent)}%`;
 };
 
-const render = ({ title, subtitle, names, kinds, unit, digits, rows, changeColor = 'var(--color-primary-deep)', note }) => `<!doctype html>
+const render = ({ title, subtitle, names, kinds, unit, digits, rows, vertical, changeColor = 'var(--color-primary-deep)', note }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/index.css"><style>
 	* { box-sizing: border-box; }
 	html, body { margin: 0; width: 2000px; height: 1125px; }
@@ -95,14 +96,23 @@ const render = ({ title, subtitle, names, kinds, unit, digits, rows, changeColor
 	.name { font: 700 25px/1 var(--font-sans); color: var(--color-ink-soft); white-space: nowrap; }
 	.new .name { color: var(--color-primary-deep); }
 	.track { height: 44px; border-radius: 999px; padding: 5px; border: 1px solid var(--color-border); background: color-mix(in oklab, white 88%, var(--color-harmony-center-soft)); min-width: 0; }
-	.fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-harmony-left-soft), var(--color-harmony-center)); }
+	.fill { width: var(--size); height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-harmony-left-soft), var(--color-harmony-center)); }
 	.oldest .fill { background: color-mix(in oklab, var(--color-ink-muted) 38%, white); }
 	.new .fill { background: linear-gradient(90deg, var(--color-primary), var(--color-harmony-right)); box-shadow: 0 4px 16px color-mix(in oklab, var(--color-primary) 23%, transparent); }
 	.value { font: 400 36px/1.1 var(--font-display); color: var(--color-ink); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.value small { font: 400 20px var(--font-sans); color: var(--color-ink-muted); margin-left: 7px; }
 	footer { display: flex; align-items: center; justify-content: space-between; flex: 1; color: var(--color-ink-muted); font: 400 21px var(--font-sans); white-space: nowrap; }
 	footer strong { color: var(--color-primary-deep); }
-</style></head><body><main id="artboard">
+	.vertical .panels { grid-template-columns: repeat(3, 1fr); }
+	.vertical .panel { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 36px 0; padding: 44px 48px 40px; }
+	.vertical .panel > :first-child { grid-column: 1 / -1; }
+	.vertical .change { grid-area: 2 / 1; align-self: end; text-align: left; font-size: 84px; }
+	.vertical .bars { grid-area: 2 / 2; grid-template-columns: repeat(2, 112px); gap: 24px; height: 100%; }
+	.vertical .bar { display: flex; flex-direction: column-reverse; gap: 14px; }
+	.vertical .track { flex: 1; width: 100%; border-radius: 30px; display: flex; align-items: flex-end; }
+	.vertical .fill { width: 100%; height: var(--size); border-radius: 24px; }
+	.vertical .new .fill { background: linear-gradient(0deg, var(--color-primary), var(--color-harmony-right)); }
+</style></head><body><main id="artboard" class="${vertical ? 'vertical' : ''}">
 	<header>
 		<div>
 			<p class="eyebrow">Compiled binary benchmarks</p>
@@ -116,13 +126,13 @@ const render = ({ title, subtitle, names, kinds, unit, digits, rows, changeColor
 		const bars = `<div class="bars">${row.values.map((value, index) => `
 			<div class="bar ${kinds[index]}">
 				<span class="name">${names[index]}</span>
-				<div class="track"><div class="fill" style="width:${(value / Math.max(...row.values)) * 100}%"></div></div>
+				<div class="track"><div class="fill" style="--size:${(value / Math.max(...row.values)) * 100}%"></div></div>
 				<span class="value">${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}<small>${unit}</small></span>
 			</div>`).join('')}</div>`;
 		const focal = `<div class="change">${change(row.values)}</div>`;
 		return `<section class="panel">${heading + bars + focal}</section>`;
 	}).join('')}</div>
-	<footer><span><strong>Bars start at zero, each row has its own scale.</strong></span><span>${note}</span></footer>
+	<footer><span><strong>Bars start at zero, each ${vertical ? 'panel' : 'row'} has its own scale.</strong></span><span>${note}</span></footer>
 </main></body></html>`;
 
 const server = await createServer({ root, server: { port: 5206 }, logLevel: 'error' });
