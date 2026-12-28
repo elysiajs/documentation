@@ -99,6 +99,21 @@ Let's break the build script down:
 
 The build runs your app once to capture its routes. [Keep hooks the same at build and at runtime](/patterns/aot/#keep-hooks-the-same-at-build-and-at-runtime), and use [`inAotBuild`](/patterns/aot/#detect-aot-build) to skip work that shouldn't run during the build, such as connecting to a database.
 
+:::caution
+
+`bun compile src/index.ts` and `bun build --compile --aot src/index.ts` don't run the plugin. The binary works, but it has no JIT, so the code Elysia generates for each route at startup is interpreted and stays slower.
+
+`bun compile` runs the `compile` script from your `package.json` when there is one, so you can point it at the build script. `bun build` doesn't, run `bun run build.ts` instead:
+```json title="package.json"
+{
+	"scripts": {
+		"compile": "bun build.ts"
+	}
+}
+```
+
+:::
+
 To start our server, simply run the binary.
 ```bash
 ./server

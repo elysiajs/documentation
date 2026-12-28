@@ -8,17 +8,14 @@ import {
 	techEmpowerRound23,
 	runtimeBenchmarks,
 	ownThroughput,
-	memoryBeforeAfterLoadtest,
+	ownMemory,
 	bundleFrameworks
 } from '../../lib/benchmarks'
 
-const memory = memoryBeforeAfterLoadtest.map(
-	({ label, detail, secondaryValue }) => ({
-		label,
-		detail,
-		value: secondaryValue
-	})
-)
+const inHouse = {
+	release: 'SaltyAom on GitHub',
+	source: 'https://github.com/SaltyAom/bun-http-benchmark/tree/f9bde1cd34720a8ad382689e7740d21d4d9abc26#results'
+}
 
 const metrics = [
 	{
@@ -33,17 +30,16 @@ const metrics = [
 	},
 	{
 		label: 'In-house',
-		release: 'SaltyAom on GitHub',
+		...inHouse,
 		caption:
-			'Average requests per second across ping, query, body and video',
+			'Geometric mean of requests per second across ping, query, body and video',
 		unit: 'req/s',
 		metric: 'throughput' as const,
 		items: ownThroughput.map((row) => ({
 			...row,
 			display: row.value.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' req/s'
 		})),
-		comparisons: ownThroughput.filter((row) => row.detail === 'Bun'),
-		source: 'https://github.com/SaltyAom/bun-http-framework-benchmark/tree/165ac1360c8bb95ca2e032a58ac224194cb8bacd#results'
+		comparisons: ownThroughput.filter((row) => row.detail === 'Bun')
 	},
 	{
 		label: 'Community',
@@ -54,13 +50,12 @@ const metrics = [
 	},
 	{
 		label: 'Memory',
-		release: 'Elysia 2 RC',
+		...inHouse,
 		caption: 'Server memory (RSS) after the load test',
 		unit: 'MB',
 		metric: 'memory' as const,
-		items: memory,
-		comparisons: memory.filter((row) => row.detail === 'Node'),
-		source: '/blog/elysia-20-rc/#memory-usage-after-load-test'
+		items: ownMemory,
+		comparisons: ownMemory.filter((row) => row.detail === 'Node')
 	},
 	{
 		label: 'Bundle size',
