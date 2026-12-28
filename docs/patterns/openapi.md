@@ -470,7 +470,7 @@ new Elysia()
 
 ## Change OpenAPI Endpoint
 
-You can change the OpenAPI endpoint by setting [path](#path) in the plugin config.
+You can change the OpenAPI endpoint by setting [path](/plugins/openapi#path) in the plugin config.
 
 ```typescript
 import { Elysia } from 'elysia'
@@ -487,7 +487,7 @@ new Elysia()
 
 ## Customize OpenAPI info
 
-We can customize the OpenAPI information by setting [documentation.info](#documentationinfo) in the plugin config.
+We can customize the OpenAPI information by setting [documentation.info](/plugins/openapi#documentation) in the plugin config.
 
 ```typescript
 import { Elysia } from 'elysia'

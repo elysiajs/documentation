@@ -865,7 +865,7 @@ Response 0.0002
 
 ### Response
 
-Similar to [Map Response](#map-resonse), `afterResponse` also accepts a `responseValue` value.
+Similar to [Map Response](#map-response), `afterResponse` also accepts a `responseValue` value.
 
 ```typescript
 import { Elysia } from 'elysia'

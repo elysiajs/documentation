@@ -103,7 +103,7 @@ root.render(<App />)
 
 This allows us to develop frontend and backend in a single project without any bundler.
 
-We have verified that Fullstack Dev Server works with HMR, [Tailwind](#tailwind), Tanstack Query, [Eden Treaty](/eden/overview), and path alias.
+We have verified that Fullstack Dev Server works with HMR, [Tailwind](#tailwind-css), Tanstack Query, [Eden Treaty](/eden/overview), and path alias.
 
 ## Custom prefix path
 
