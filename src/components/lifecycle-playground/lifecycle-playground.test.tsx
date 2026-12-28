@@ -1,9 +1,16 @@
 import { expect, test } from 'bun:test'
 import { renderToString } from 'react-dom/server'
-import { LifecyclePlayground } from './lifecycle-playground'
+import { durationMs, LifecyclePlayground } from './lifecycle-playground'
 import { buildTrace, stages } from './model'
 import { stageBranches } from './played-rail'
 import { BranchRail } from './request-scrubber'
+
+test('hook animations keep their duration when CSS minification converts milliseconds to seconds', () => {
+	expect(durationMs('220ms')).toBe(220)
+	expect(durationMs('.22s')).toBe(220)
+	expect(durationMs(' 0.22s ')).toBe(220)
+	expect(durationMs('0s')).toBe(0)
+})
 
 test('closed action menus announce their owning event and selected action', () => {
 	const html = renderToString(<LifecyclePlayground />)

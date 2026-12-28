@@ -137,6 +137,11 @@ const statusText: Record<number, string> = {
 	500: 'Internal Server Error'
 }
 
+export function durationMs(value: string) {
+	const time = value.trim()
+	return Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
+}
+
 export function LifecyclePlayground() {
 	const [hooks, setHooks] = useState<Hook[]>([
 		{ id: 'hook-1', stage: 'beforeHandle', action: 'continue' },
@@ -233,9 +238,7 @@ export function LifecyclePlayground() {
 		button.animate(
 			{ transform: ['scale(0.82)', 'scale(1)'] },
 			{
-				duration: Number.parseFloat(
-					style.getPropertyValue('--dur-base')
-				),
+				duration: durationMs(style.getPropertyValue('--dur-base')),
 				easing: style.getPropertyValue('--ease-spring').trim()
 			}
 		)
@@ -281,7 +284,7 @@ export function LifecyclePlayground() {
 		hookAnimations.current.get(id)?.cancel()
 		node.style.overflow = 'hidden'
 		const animation = node.animate([from, to], {
-			duration: Number.parseFloat(style.getPropertyValue('--dur-base')),
+			duration: durationMs(style.getPropertyValue('--dur-base')),
 			easing: style.getPropertyValue('--ease-out').trim(),
 			fill: 'both'
 		})
