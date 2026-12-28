@@ -49,9 +49,10 @@
             <a
                 class="flex items-center gap-1.5 text-pink-500 dark:text-pink-300 text-sm font-medium pl-1.5 pr-2.5 py-0.75 rounded-full bg-pink-400/12.5 bg-pink-200/12.5 mb-4 clicky"
                 href="https://next.elysiajs.com"
+                label="If you're new to Elysia, we recommend starting new projects with Elysia 2.0 RC which is a complete rewrite of Elysia with better performance, smaller bundle size, and more features."
             >
                 <Sparkle :size="14" />
-                Elysia 2 doc is here
+                Elysia 2 RC is here
             </a>
 
             <img

@@ -20,6 +20,12 @@ import Deck from './components/nearl/card-deck.vue'
 import Tab from './components/fern/tab.vue'
 </script>
 
+:::tip
+
+If you're new to Elysia, we recommend starting new projects with [Elysia 2.0 RC](https://next.elysiajs.com) which is a complete rewrite of Elysia with better performance, smaller bundle size, and more features.
+
+:::
+
 # Quick Start
 
 Elysia is a TypeScript backend framework with multiple runtime support but optimized for Bun.

@@ -31,6 +31,11 @@ const demo2 = new Elysia()
     .get('/user/abc', () => 'abc')
 </script>
 
+:::tip
+
+If you're new to Elysia, we recommend starting new projects with [Elysia 2.0 RC](https://next.elysiajs.com) which is a complete rewrite of Elysia with better performance, smaller bundle size, and more features.
+
+:::
 
 # At a glance
 
