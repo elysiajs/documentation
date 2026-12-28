@@ -29,9 +29,36 @@ import '../styles/landing.css'
 
 const title = 'Elysia - Ergonomic Framework for Humans'
 const description =
-	'Elysia is an ergonomic framework for humans. It combines end-to-end type safety and sound error types with formidable speed and exceptional DX across JavaScript runtimes.'
+	'Elysia is a TypeScript backend framework for building APIs with end-to-end type safety on Bun, Node.js, and Deno.'
 
+const canonical = new URL('/', Astro.site).href
 const ogImage = new URL('/assets/cover.webp', Astro.site)
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	'@id': `${canonical}#webpage`,
+	url: canonical,
+	name: title,
+	description,
+	image: ogImage.href,
+	inLanguage: 'en',
+	isPartOf: {
+		'@type': 'WebSite',
+		'@id': `${canonical}#website`,
+		name: 'Elysia',
+		alternateName: 'ElysiaJS',
+		url: canonical
+	},
+	mainEntity: {
+		'@type': 'SoftwareSourceCode',
+		'@id': `${canonical}#framework`,
+		name: 'Elysia',
+		description,
+		programmingLanguage: 'TypeScript',
+		codeRepository: 'https://github.com/elysiajs/elysia',
+		sameAs: 'https://www.npmjs.com/package/elysia'
+	}
+}
 
 type Layer = [
 	scene: 'day' | 'night',
@@ -169,6 +196,10 @@ const foreground: Layer[] = [
 		</script>
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Elysia" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
@@ -179,6 +210,11 @@ const foreground: Layer[] = [
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />
 		<meta name="twitter:image:alt" content={title} />
+		<script
+			is:inline
+			type="application/ld+json"
+			set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')}
+		/>
 		<link rel="icon" href="/favicon.svg" />
 		<link
 			rel="stylesheet"
@@ -236,7 +272,8 @@ const foreground: Layer[] = [
 					height="534"
 				/>
 			</div>
-			<div
+			<section
+				aria-labelledby="landing-title"
 				class="landing-stage relative isolate w-full h-[calc(100vh+7rem)] overflow-hidden"
 			>
 				{
@@ -267,13 +304,14 @@ const foreground: Layer[] = [
 						class="landing-wordmark z-6 text-white min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
 					>
 						<h1
+							id="landing-title"
 							class="m-0 font-display text-[clamp(4rem,30vw,8rem)] leading-none font-light min-[640px]:text-[5rem] min-[868px]:text-[clamp(4rem,10vw,6rem)] min-[1024px]:text-[min(28.5vw,50vh)] min-[1024px]:leading-[0.7]"
 						>
 							<span>Elysia</span>
 						</h1>
 					</div>
 
-					<section
+					<div
 						class="landing-intro z-13 text-white min-[640px]:max-[1024px]:text-left min-[1024px]:relative min-[1024px]:mr-6 min-[1024px]:ml-[50%] min-[1024px]:max-w-xl dark:text-[#e3e5ff]"
 					>
 						<p
@@ -305,7 +343,7 @@ const foreground: Layer[] = [
 
 							<InstallCommand />
 						</div>
-					</section>
+					</div>
 				</div>
 
 				{
@@ -339,15 +377,17 @@ const foreground: Layer[] = [
 					<span></span>
 					<span></span>
 				</div>
-			</div>
+			</section>
 
 			<ProjectStats />
 			<TrustedBy />
 
 			<section
+				aria-labelledby="overview"
 				class="grid grid-cols-1 md:grid-cols-3 md:gap-12 w-full max-w-7xl mt-24 px-4 2xl:px-0 font-sans mx-auto"
 			>
 				<h2
+					id="overview"
 					class="text-4xl lg:text-5xl font-display col-span-2 font-normal text-ink leading-tight mt-2.5 mb-0"
 				>
 					Elysia is a backend framework that keeps your types{' '}
@@ -383,8 +423,10 @@ const foreground: Layer[] = [
 			</section>
 
 			<section
+				aria-labelledby="features"
 				class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-8 w-full max-w-7xl px-4 2xl:px-0 mt-12 font-sans mx-auto"
 			>
+				<h2 id="features" class="sr-only">Elysia features</h2>
 				<FeatureCard
 					title="Performance"
 					description="Elysia uses JIT compilation to speed up your server. Its small footprint and fast startup make it a good fit for both long-running servers and serverless functions."

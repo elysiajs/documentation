@@ -24,7 +24,6 @@ const metrics = [
 		caption: 'Requests per second for JSON serialization',
 		unit: 'req/s',
 		metric: 'throughput' as const,
-		// context: 'Elysia on Bun vs. Express and Fastify on Node.js',
 		items: techEmpowerRound23,
 		source: 'https://www.techempower.com/benchmarks/#section=data-r23&test=json'
 	},
@@ -43,10 +42,17 @@ const metrics = [
 	},
 	{
 		label: 'Community',
+		caption: 'Load test with validation and Postgres',
+		source: 'https://github.com/arjaythedev/js-runtimes-benchmark/tree/9270ed287237764751b6b07728c27c0b66378f14',
+		unit: 'req/s',
 		metric: 'throughput' as const,
 		comparisons: runtimeBenchmarks
 			.filter((row) => row.runtime === 'Bun')
-			.map(({ label, requests }) => ({ label, value: requests }))
+			.map(({ label, requests, runtime, users }) => ({
+				label,
+				detail: `${runtime}, ${users.toLocaleString('en-US')} users`,
+				value: requests
+			}))
 	},
 	{
 		label: 'Memory',
@@ -68,27 +74,61 @@ const metrics = [
 	}
 ]
 
-const tabs = metrics.map(({ label, metric, comparisons, items }, index) => {
+const canonical = new URL('/', Astro.site).href
+const benchmarks = metrics.map((entry, index) => {
+	const { label, metric, comparisons, items, caption, source, unit } = entry
+
 	function result(name: string) {
 		const matches = (comparisons ?? items).filter((item) => item.label === name)
 		if (matches.length !== 1 || !(matches[0].value > 0))
 			throw new Error(`Expected one positive ${metric} result for ${name}`)
 
-		return matches[0].value
+		return matches[0]
 	}
 
 	const elysia = result('Elysia')
+	const peers = [result('Express'), result('Fastify')]
+	const results = [elysia, ...peers].map(({ label, detail, value }) => {
+		const amount = value.toLocaleString('en-US', {
+			maximumFractionDigits: metric === 'throughput' ? 0 : 3
+		})
+		return `${amount} ${unit} for ${label} (${detail})`
+	})
+
 	return {
-		value: String(index),
-		label,
-		icon: metric,
-		ratios: ['Express', 'Fastify'].map((peer) => ({
-			peer,
-			ratio: metric === 'throughput' ? elysia / result(peer) : result(peer) / elysia
-		}))
+		tab: {
+			value: String(index),
+			label,
+			icon: metric,
+			ratios: peers.map(({ label: peer, value }) => ({
+				peer,
+				ratio: metric === 'throughput' ? elysia.value / value : value / elysia.value
+			}))
+		},
+		dataset: {
+			'@type': 'Dataset',
+			'@id': `${canonical}#benchmark-panel-${index}`,
+			name: `Elysia ${label}${metric === 'throughput' ? ' throughput' : ''} benchmark`,
+			description: `${caption}. The results were ${new Intl.ListFormat('en-US').format(results)}.`,
+			variableMeasured: `${caption} (${unit})`,
+			isBasedOn: new URL(source, canonical).href,
+			isPartOf: { '@id': `${canonical}#webpage` },
+			about: { '@id': `${canonical}#framework` }
+		}
 	}
 })
+const tabs = benchmarks.map(({ tab }) => tab)
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@graph': benchmarks.map(({ dataset }) => dataset)
+}
 ---
+
+<script
+	is:inline
+	type="application/ld+json"
+	set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')}
+/>
 
 <section
 	class="benchmark mx-auto mt-12 mb-20 max-w-7xl px-4 font-sans"
@@ -145,7 +185,7 @@ const tabs = metrics.map(({ label, metric, comparisons, items }, index) => {
 					<noscript><BenchmarkRatios tab={tabs[index]} /></noscript>
 					{items ? (
 						<>
-							<BenchmarkComparison {caption} {metric}>
+							<BenchmarkComparison {caption} {metric} description={benchmarks[index].dataset.description}>
 								<Chart
 									unit={unit}
 									items={items
@@ -169,7 +209,7 @@ const tabs = metrics.map(({ label, metric, comparisons, items }, index) => {
 							</a>
 						</>
 					) : (
-						<RuntimeBenchmark />
+						<RuntimeBenchmark {caption} {source} description={benchmarks[index].dataset.description} />
 					)}
 				</div>
 			)

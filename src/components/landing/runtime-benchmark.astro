@@ -3,6 +3,13 @@ import Chart from '../blog/chart.astro'
 import BenchmarkComparison from './benchmark-comparison.astro'
 import { runtimeBenchmarks } from '../../lib/benchmarks'
 
+interface Props {
+	caption: string
+	source: string
+	description: string
+}
+
+const { caption, source, description } = Astro.props
 const items = runtimeBenchmarks
 	.map((row) => ({
 		label: row.label,
@@ -16,7 +23,8 @@ const items = runtimeBenchmarks
 
 <BenchmarkComparison
 	metric="throughput"
-	caption="Load test with validation and Postgres"
+	{caption}
+	{description}
 >
 	<Chart unit="req/s" items={items} />
 </BenchmarkComparison>
@@ -28,7 +36,7 @@ const items = runtimeBenchmarks
 	·
 	<a
 		class="focus-ring text-sm text-ink-muted underline underline-offset-4 hover:text-primary-ink"
-		href="https://github.com/arjaythedev/js-runtimes-benchmark/tree/9270ed287237764751b6b07728c27c0b66378f14"
+		href={source}
 		>Benchmark data</a
 	>
 </p>

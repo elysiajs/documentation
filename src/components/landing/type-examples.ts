@@ -127,16 +127,16 @@ if (error?.status === 404) {
 		panes: [
 			{
 				file: 'server.ts',
-				code: `import { Elysia, problem } from 'elysia'
+				code: `import { Elysia, problem, HTTPError } from 'elysia'
 
-class BookNotFound extends Error {}
+class NoBook extends HTTPError.id('NO_BOOK') {
+	constructor(public id: string) { super() }
+}
 
 const app = new Elysia()
-    .onError(BookNotFound, ({ error }) => problem(404, {
-        type: 'BOOK_NOT_FOUND'
-    }))
+    .onError(NoBook, ({ params }) => problem(418, { params }))
     .get('/books/:id', ({ params: { id } }) =>
-        findBook(id) ?? new BookNotFound()
+        findBook(id) ?? new NoBook(id)
     )
     .listen(3000)
 
@@ -149,12 +149,12 @@ export type App = typeof app`
 const { error } = await api.books({ id: 3 }).get()
 
 if (error?.status === 404) {
-    const { type } = error.value
+    const { id } = error.value
 
-    console.log(type)
+    console.log(id)
 }`,
-				target: 'type',
-				type: "'BOOK_NOT_FOUND'"
+				target: 'id',
+				type: 'string'
 			}
 		]
 	},
@@ -241,7 +241,7 @@ export const app = new Elysia()
                 password: t.String()
             })
         },
-        ({ body }) => body.username
+        ({ body: { username } }) => username
     )`
 			},
 			{
@@ -256,7 +256,6 @@ test('rejects a missing password', async () => {
     const input = { username: 'mika' }
 
     const { status } = await api.user.put(
-        // @ts-expect-error password is required
         input
     )
 
