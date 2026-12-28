@@ -1,54 +1,84 @@
 import { expect, test } from 'bun:test'
-import { curvedRail } from '../interactive-code/curved-rail'
-import { buildTrace, type TraceStep } from './model'
-import { playedRailRuns } from './played-rail'
+import { buildTrace } from './model'
+import { stageBranches } from './played-rail'
 
-function runsFor(trace: TraceStep[]) {
-	return playedRailRuns(trace, trace.map((step) => ({
-		index: step.index, x: step.stage === 'error' ? 30 : 10, y: step.index * 30
-	})))
-}
-
-test('an inactive error branch leaves the normal played rail continuous', () => {
+test('a successful request passes the inactive error stage without lighting its branch', () => {
 	const trace = buildTrace([])
-	const runs = runsFor(trace)
-	expect(runs).toHaveLength(1)
-	expect(runs[0].branch).toBeNull()
-	expect(runs[0].points.map((point) => trace[point.index].stage)).not.toContain('error')
+	const mapper = trace.findIndex((step) => step.id === 'mapResponse')
+	const before = stageBranches(
+		trace,
+		trace.findIndex((step) => step.id === 'afterHandle')
+	)
+	expect(
+		before.find((branch) => branch.stage.id === 'error')?.connected
+	).toBe(false)
+	const branches = stageBranches(trace, mapper)
+	expect(
+		branches.find((branch) => branch.stage.id === 'error')
+	).toMatchObject({
+		connected: true,
+		played: false,
+		events: [{ id: 'error-default', inactive: true }]
+	})
+	expect(
+		branches.find((branch) => branch.stage.id === 'mapResponse')
+	).toMatchObject({ connected: true, played: true })
 })
 
-test('a beforeHandle error ends the main played line before skipped route work', () => {
+test('a short circuit leaves a gap across the skipped handler', () => {
+	const trace = buildTrace([
+		{ id: 'before', stage: 'beforeHandle', action: 'return' }
+	])
+	const branches = stageBranches(trace, trace.length - 1)
+	expect(
+		branches.find((branch) => branch.stage.id === 'handler')
+	).toMatchObject({ played: false, connected: false })
+	expect(
+		branches.find((branch) => branch.stage.id === 'afterHandle')
+	).toMatchObject({ played: true, connected: false })
+})
+
+test('an error skips the route and the mapper but still sends the response', () => {
 	const trace = buildTrace([
 		{ id: 'before', stage: 'beforeHandle', action: 'error' },
 		{ id: 'error', stage: 'error', action: 'continue' }
 	])
-	const runs = runsFor(trace)
-	expect(runs.map((run) => run.branch)).toEqual([null, 1, null])
-	expect(trace[runs[0].points.at(-1)!.index].id).toBe('before')
-	expect(trace[runs[2].points[0].index].stage).toBe('sent')
-	expect(runs.flatMap((run) => run.points).every((point) => trace[point.index].skippedBy === null)).toBe(true)
-	expect(runs.map((run) => curvedRail(run.points)).join(' ').match(/M /g)).toHaveLength(3)
+	expect(
+		stageBranches(trace, trace.length - 1)
+			.filter((branch) => branch.played)
+			.map((branch) => branch.stage.id)
+	).toEqual([
+		'request',
+		'parse',
+		'bodyParser',
+		'transform',
+		'validation',
+		'beforeHandle',
+		'error',
+		'sent',
+		'afterResponse'
+	])
 })
 
-test('a normal short circuit breaks the played line across its skipped handler', () => {
-	const trace = buildTrace([{ id: 'before', stage: 'beforeHandle', action: 'return' }])
-	const runs = runsFor(trace)
-	expect(runs.map((run) => run.branch)).toEqual([null, null])
-	expect(trace[runs[0].points.at(-1)!.index].id).toBe('before')
-	expect(trace[runs[1].points[0].index].stage).toBe('afterHandle')
-})
-
-test('mapper retries keep separate main runs and separate error visits', () => {
+test('mapper retries keep each visit and its hooks on a distinct branch', () => {
 	const trace = buildTrace([
 		{ id: 'mapper', stage: 'mapResponse', action: 'error' },
 		{ id: 'recover', stage: 'error', action: 'return' }
 	])
-	const runs = runsFor(trace)
-	expect(runs.map((run) => run.branch)).toEqual([null, 1, null, 2, null, null])
-	for (const run of runs) {
-		expect(new Set(run.points.map((point) => {
-			const step = trace[point.index]
-			return step.stage === 'error' ? step.visit : null
-		}))).toEqual(new Set([run.branch]))
+	const visits = stageBranches(trace, trace.length - 1).filter(
+		(branch) =>
+			branch.stage.stage === 'error' ||
+			branch.stage.stage === 'mapResponse'
+	)
+	expect(visits.map((branch) => branch.stage.id)).toEqual([
+		'mapResponse',
+		'error',
+		'mapResponse:visit:2',
+		'error:visit:2',
+		'mapResponse:visit:3'
+	])
+	for (const { stage, events } of visits) {
+		expect(events[0].visit).toBe(stage.visit)
+		expect(events[0].stage).toBe(stage.stage)
 	}
 })

@@ -1,0 +1,17 @@
+.playback-icons > svg {
+	grid-area: 1 / 1;
+}
+
+.playback-icons > [data-visible='false'] {
+	filter: blur(2px);
+	opacity: 0;
+	--fade-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.playback-icons:not([data-instant]) > svg {
+		transition:
+			filter var(--dur-base) linear,
+			opacity 80ms linear var(--fade-delay, 0ms);
+	}
+}

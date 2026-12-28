@@ -4,6 +4,8 @@ import {
 	eventDelay,
 	isRevealed,
 	nextEvent,
+	remapProgress,
+	requestBodyFor,
 	stages,
 	type Hook,
 	type HookStage
@@ -19,6 +21,61 @@ const queue = (stage: HookStage, returnAt = -1): Hook[] =>
 const entry = (trace: ReturnType<typeof buildTrace>, id: string) =>
 	trace.find((step) => step.id === id)!
 
+test('edits keep ready requests idle and recompute completed responses at the same stop', () => {
+	const trace = buildTrace([])
+	const edited = buildTrace(queue('parse', 0))
+	const ready = remapProgress({ trace, cursor: -1, selected: 0 }, edited)
+	expect(ready.cursor).toBe(-1)
+	expect(ready.selected).toBe(0)
+	const end = remapProgress(
+		{
+			trace,
+			cursor: trace.length - 1,
+			selected: entry(trace, 'handler').index
+		},
+		edited
+	)
+	expect(end.cursor).toBe(edited.length - 1)
+	expect(edited[end.cursor].snapshot.response?.body).toBe('Hello From parse')
+	expect(edited[end.selected].id).toBe('handler')
+	const failed = remapProgress(end, buildTrace([], 'throw'))
+	expect(failed.cursor).toBe(failed.trace.length - 1)
+	expect(failed.trace[failed.cursor].snapshot.response?.status).toBe(418)
+})
+
+test('removing a hook keeps surviving events and backs up if the current hook disappears', () => {
+	const hooks = queue('beforeHandle')
+	const trace = buildTrace(hooks)
+	const cursor = entry(trace, 'beforeHandle-2').index
+	const shifted = remapProgress(
+		{ trace, cursor, selected: cursor },
+		buildTrace(hooks.slice(1))
+	)
+	expect(shifted.cursor).toBe(cursor - 1)
+	expect(shifted.trace[shifted.cursor].id).toBe('beforeHandle-2')
+	const removed = remapProgress(shifted, buildTrace([hooks[1]]))
+	expect(removed.trace[removed.cursor].id).toBe('beforeHandle-1')
+	expect(removed.selected).toBe(removed.cursor)
+})
+
+test('edits back up to a playable event while keeping revealed skipped events inspectable', () => {
+	const trace = buildTrace([])
+	const cursor = entry(trace, 'handler').index
+	const failed = remapProgress(
+		{ trace, cursor, selected: cursor },
+		buildTrace([], 'return', { validation: 'fail' })
+	)
+	expect(failed.trace[failed.cursor].id).toBe('validation')
+	expect(failed.trace[failed.selected].id).toBe('handler')
+	const error = entry(failed.trace, 'error').index
+	const recovered = remapProgress(
+		{ trace: failed.trace, cursor: error, selected: error },
+		trace
+	)
+	expect(trace[recovered.cursor].id).toBe('afterHandle')
+	expect(recovered.selected).toBe(recovered.cursor)
+})
+
 test('empty hook groups preserve the built-in flow, with parsing after the parse entry', () => {
 	const trace = buildTrace([])
 	expect(
@@ -26,7 +83,7 @@ test('empty hook groups preserve the built-in flow, with parsing after the parse
 	).toEqual([
 		'request',
 		'parse',
-		'parse-default',
+		'bodyParser',
 		'transform',
 		'validation',
 		'beforeHandle',
@@ -38,7 +95,7 @@ test('empty hook groups preserve the built-in flow, with parsing after the parse
 		'afterResponse'
 	])
 	expect(entry(trace, 'parse').snapshot.body).toBeNull()
-	expect(entry(trace, 'parse-default').snapshot.body).toEqual({
+	expect(entry(trace, 'bodyParser').snapshot.body).toEqual({
 		name: 'Elysia'
 	})
 	expect(entry(trace, 'validation').snapshot.validated).toBe(true)
@@ -85,7 +142,7 @@ test('first or middle request returns skip route work but keep app response mapp
 			'request-2',
 			'parse',
 			'parse-0',
-			'parse-default',
+			'bodyParser',
 			'transform',
 			'validation',
 			'beforeHandle',
@@ -115,7 +172,7 @@ test('a returned parser body skips later parsers and becomes the validated handl
 		expect(entry(trace, 'parse-2').skippedBy).toBe(
 			entry(trace, `parse-${returnAt}`).index
 		)
-		expect(entry(trace, 'parse-default').skippedBy).toBe(
+		expect(entry(trace, 'bodyParser').skippedBy).toBe(
 			entry(trace, `parse-${returnAt}`).index
 		)
 		expect(entry(trace, 'validation').snapshot.validated).toBe(true)
@@ -123,9 +180,61 @@ test('a returned parser body skips later parsers and becomes the validated handl
 	}
 	const fallback = buildTrace(queue('parse'))
 	expect(entry(fallback, 'parse-2').snapshot.body).toBeNull()
-	expect(entry(fallback, 'parse-default').snapshot.body).toEqual({
+	expect(entry(fallback, 'bodyParser').snapshot.body).toEqual({
 		name: 'Elysia'
 	})
+})
+
+test('malformed JSON stops the route before validation can fail', () => {
+	const outcomes = { bodyParser: 'fail', validation: 'fail' } as const
+	expect(() => JSON.parse(requestBodyFor(outcomes))).toThrow()
+	const trace = buildTrace([], 'return', outcomes)
+	const parser = entry(trace, 'bodyParser')
+	expect(parser.snapshot.body).toBeNull()
+	expect(entry(trace, 'validation').skippedBy).toBe(parser.index)
+	expect(nextEvent(trace, parser.index)).toBe(entry(trace, 'error').index)
+	const response = trace.at(-1)!.snapshot.response!
+	expect(response.status).toBe(400)
+	expect(JSON.parse(response.body)).toMatchObject({ type: 'parse' })
+})
+
+test('a custom parser bypasses malformed JSON but its result still needs validation', () => {
+	const trace = buildTrace(
+		[...queue('parse', 0), ...queue('error')],
+		'return',
+		{
+			bodyParser: 'fail',
+			validation: 'fail'
+		}
+	)
+	expect(entry(trace, 'bodyParser').skippedBy).toBe(
+		entry(trace, 'parse-0').index
+	)
+	const validation = entry(trace, 'validation')
+	expect(validation.snapshot.validated).toBe(false)
+	expect(entry(trace, 'handler').skippedBy).toBe(validation.index)
+	const response = trace.at(-1)!.snapshot.response!
+	expect(response.status).toBe(422)
+	expect(JSON.parse(response.body)).toMatchObject({
+		type: 'validation',
+		property: '/name',
+		found: { name: 'From parse' }
+	})
+})
+
+test('error hooks can recover from either built-in failure', () => {
+	for (const stage of ['bodyParser', 'validation'] as const) {
+		const trace = buildTrace(queue('error', 0), 'return', {
+			[stage]: 'fail'
+		})
+		expect(entry(trace, 'handler').skippedBy).toBe(
+			entry(trace, stage).index
+		)
+		expect(trace.at(-1)!.snapshot.response).toMatchObject({
+			status: 200,
+			body: 'Handled error'
+		})
+	}
 })
 
 test('routed short circuits skip only the appropriate queue and preserve later response work', () => {
@@ -204,12 +313,12 @@ test('skips reveal at their cause, without revealing unrelated later queue retur
 			.filter((step) => step.skippedBy === null && !step.inactive)
 			.map((step) => step.id)
 	)
-	expect(eventDelay).toBe(300)
+	expect(eventDelay).toBe(2500)
 })
 
 test('each event keeps its own log and snapshot before later events or runs change state', () => {
 	const trace = buildTrace([...queue('parse'), ...queue('afterHandle')])
-	expect(entry(trace, 'parse-0').log).toContain('return undefined')
+	expect(entry(trace, 'parse-0').log).toContain('Return no value')
 	expect(entry(trace, 'parse-0').snapshot.body).toBeNull()
 	expect(entry(trace, 'transform').snapshot.validated).toBe(false)
 	expect(entry(trace, 'handler').snapshot.headers).toEqual({})
@@ -347,16 +456,22 @@ test('HTTP errors stop their remaining queue and reach error hooks before the re
 		'afterHandle'
 	] as const) {
 		for (const handled of [false, true]) {
-			const hooks = normalHooks.map((hook): Hook => ({
-				...hook,
-				action: hook.id === `${stage}-1` ? 'error' : 'continue'
-			}))
+			const hooks = normalHooks.map(
+				(hook): Hook => ({
+					...hook,
+					action: hook.id === `${stage}-1` ? 'error' : 'continue'
+				})
+			)
 			hooks.push(...queue('error', handled ? 1 : -1))
 			const trace = buildTrace(
 				hooks,
 				stage === 'handler' ? 'throw' : 'return'
 			)
 			const cause = stage === 'handler' ? 'handler' : `${stage}-1`
+			if (stage === 'parse' || stage === 'request')
+				expect(entry(trace, 'bodyParser').skippedBy).toBe(
+					entry(trace, cause).index
+				)
 			const prefix = normalEvents.slice(
 				0,
 				normalEvents.indexOf(cause) + 1
@@ -598,10 +713,12 @@ test('every configured lifecycle group remains available after errors make it un
 		'error',
 		'afterResponse'
 	] as const) {
-		const hooks = normalHooks.map((hook): Hook => ({
-			...hook,
-			action: hook.id === `${stage}-1` ? 'error' : 'continue'
-		}))
+		const hooks = normalHooks.map(
+			(hook): Hook => ({
+				...hook,
+				action: hook.id === `${stage}-1` ? 'error' : 'continue'
+			})
+		)
 		hooks.push(...errorQueue('error'))
 		const trace = buildTrace(
 			hooks,

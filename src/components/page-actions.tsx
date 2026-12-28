@@ -3,12 +3,11 @@ import { TextMorph } from 'torph/react'
 import {
 	IconArrowUpRight,
 	IconBrandOpenai,
-	IconChevronDown,
 	IconCopy,
 	IconMarkdown,
 	IconSparkles
 } from '@tabler/icons-react'
-import { Dropdown } from './ui/dropdown'
+import { Dropdown, DropdownChevron } from './ui/dropdown'
 import { useTouchMenuWarmup } from './ui/menu-glass'
 
 export function assistantPageLink(
@@ -111,12 +110,7 @@ export default function PageActions({ markdown }: { markdown: string }) {
 							aria-label="More page actions"
 							className={`${segment} group h-full rounded-l-none rounded-r-xl border-l border-border-strong px-2.5 py-2`}
 						>
-							<IconChevronDown
-								size={16}
-								stroke={1.5}
-								aria-hidden
-								className="transition-transform duration-150 group-data-[popup-open]:rotate-180 motion-reduce:transition-none"
-							/>
+							<DropdownChevron />
 						</button>
 					}
 					items={[

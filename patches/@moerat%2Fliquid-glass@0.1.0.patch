@@ -1,5 +1,36 @@
+diff --git a/dist/chunks/styles-DdRhgMYB.js b/dist/chunks/styles-DdRhgMYB.js
+index ab7123b..4ad89c1 100644
+--- a/dist/chunks/styles-DdRhgMYB.js
++++ b/dist/chunks/styles-DdRhgMYB.js
+@@ -146,6 +146,26 @@ var e = .5, t = "lg-boost", n = "lg-boost-pacer", r = "lg-boost-mark", i = "lg-p
+ }
+ :where([data-lg-slider-ticks]){position:absolute;inset-inline:calc(var(--_lg-half) - 1px);top:calc(50% + 7px);display:flex;justify-content:space-between;pointer-events:none}
+ :where([data-lg-slider-ticks]>span){width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.5}
++:where([data-lg-slider-vertical]){
++  --_lg-half:calc(var(--lg-slider-thumb-height,37px) / 2);
++  min-width:0;min-height:0;width:44px;height:var(--lg-slider-height,160px);touch-action:pan-x
++}
++:where([data-lg-slider-vertical] > [data-lg-slider-track]){
++  inset:min(0px,calc(-1 * var(--_lg-pull))) 0 min(0px,var(--_lg-pull));margin:auto;
++  width:calc(var(--lg-slider-track-height,6px) * var(--_lg-thickness,1));height:auto
++}
++:where([data-lg-slider-vertical] [data-lg-slider-fill]){
++  position:absolute;bottom:0;width:100%;
++  height:clamp(100% - 2 * (var(--_lg-travel) - var(--_lg-at)),var(--_lg-half) + var(--_lg-at),2 * var(--_lg-at))
++}
++:where([data-lg-slider-vertical] > [data-lg-slider-rail]){inset:var(--_lg-half) 0}
++:where([data-lg-slider-vertical] [data-lg-slider-thumb]){
++  inset:auto auto calc(100% * var(--_lg-progress) + var(--_lg-pull) - var(--_lg-half)) calc(50% - var(--lg-slider-thumb-width,24px) / 2);
++  width:var(--lg-slider-thumb-width,24px);height:var(--lg-slider-thumb-height,37px);margin:0
++}
++:where([data-lg-slider-vertical] > [data-lg-slider-ticks]){
++  inset:calc(var(--_lg-half) - 1px) auto calc(var(--_lg-half) - 1px) calc(50% + 7px);flex-direction:column-reverse
++}
+ :where([data-lg-slider-thumb]):focus-visible{outline:var(--lg-focus-ring,2px solid Highlight);outline-offset:2px}
+ :where([data-lg-toolbar]){display:inline-flex;align-items:center;gap:var(--lg-toolbar-gap,4px);box-sizing:border-box;padding:var(--lg-toolbar-padding,3px);border-radius:999px;--icon-size:14px}
+ :where([data-lg-toolbar][data-orientation=vertical]){flex-direction:column}
 diff --git a/dist/index.js b/dist/index.js
-index 4f77f87182d04dd0556e2139775df45f25f99a08..a684749b5fd51c9ad28437ba4713e100d3f15a29 100644
+index 4f77f87..a684749 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -1,3 +1,4 @@
@@ -8,9 +39,136 @@ index 4f77f87182d04dd0556e2139775df45f25f99a08..a684749b5fd51c9ad28437ba4713e100
  import { F as A, I as j, M, N, P, R as F, a as I, j as L, o as R, s as z } from "./chunks/styles-DdRhgMYB.js";
  export { o as TelemetryCounter, O as capsuleRadii, L as clamped, s as concentricRadii, u as createGlassScene, T as createHighlightMachine, y as createLensMachine, p as createPressMachine, x as createSliderMachine, M as createSpring, w as createSwitchMachine, g as createThumbMachine, N as cubicBezier, n as fitRadii, t as fromBox, d as highlightShapes, E as lensRoom, f as lensShapes, a as mixRect, v as outset, C as pressScale, b as pressShapes, e as resolveRadii, h as rubberBand, m as rubberBandInverse, c as rubberBandPull, D as sameShapes, _ as scaleRect, k as shape, I as snapValue, P as solveSpring, A as springSet, j as springTo, F as stepSpring, l as thumbLensRect, S as thumbShapes, r as toBox, i as uniformRadii, R as valueAt, z as valueFraction };
 diff --git a/dist/react.js b/dist/react.js
+index 27fae82..ddd3b17 100644
 --- a/dist/react.js
 +++ b/dist/react.js
-@@ -1928,7 +1928,7 @@
+@@ -1244,7 +1244,8 @@ function ze({ checked: e, defaultChecked: t = !1, onCheckedChange: n, material:
+ 	})] });
+ }
+ // src/react/slider.tsx
+-function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min: i = 0, max: o = 100, step: s = 1, ticks: l = !1, disabled: d = !1, name: f, getValueText: p, material: m = "clear", tint: h, appearance: g, specular: _, ref: v, style: y, "aria-label": b, "aria-labelledby": x, "aria-describedby": S, onPointerDown: C, onPointerMove: D, onPointerUp: A, onPointerCancel: j, onLostPointerCapture: M, ...ee }) {
++function Be({ orientation = "horizontal", value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min: i = 0, max: o = 100, step: s = 1, ticks: l = !1, disabled: d = !1, name: f, getValueText: p, material: m = "clear", tint: h, appearance: g, specular: _, ref: v, style: y, "aria-label": b, "aria-labelledby": x, "aria-describedby": S, onPointerDown: C, onPointerMove: D, onPointerUp: A, onPointerCancel: j, onLostPointerCapture: M, ...ee }) {
++	const vertical = orientation === "vertical", axis = vertical ? "y" : "x", size = vertical ? "height" : "width", extent = vertical ? "offsetHeight" : "offsetWidth";
+ 	let N = re(), F = L(), I = w(() => ({
+ 		min: i,
+ 		max: o,
+@@ -1254,8 +1255,8 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 		o,
+ 		s
+ 	]), [R, z] = W(e, a(t ?? i, I), n), B = a(R, I), V = u(B, I), [H, ae] = E(null), oe = U(ae, v), G = T(null), se = T(null), [q, ce] = E({
+-		width: 37,
+-		height: 24
++		width: vertical ? 24 : 37,
++		height: vertical ? 37 : 24
+ 	}), { ref: J, surface: Y, element: X } = ie({
+ 		radius: "capsule",
+ 		material: m,
+@@ -1263,8 +1264,8 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 		appearance: g,
+ 		specular: _,
+ 		body: !1,
+-		lensHeight: F ? Math.ceil(q.height * (1 + 2 * F.slider.growY)) : void 0,
+-		overhang: F ? Math.ceil(q.width * F.slider.growX + q.width * (.5 + F.slider.growX) * F.slider.deform.widest + F.slider.deform.maxOffset) : void 0,
++		lensHeight: F ? Math.ceil(vertical ? q.height * (1 + 2 * F.slider.growX) * (1 + F.slider.deform.widest) + 2 * F.slider.deform.maxOffset : q.height * (1 + 2 * F.slider.growY)) : void 0,
++		overhang: F ? Math.ceil(vertical ? q.width * F.slider.growY : q.width * F.slider.growX + q.width * (.5 + F.slider.growX) * F.slider.deform.widest + F.slider.deform.maxOffset) : void 0,
+ 		labelsInGlass: void 0,
+ 		bleed: void 0,
+ 		floating: void 0
+@@ -1289,7 +1290,7 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 		}
+ 		let s = 1 - a.progress;
+ 		se.current && s !== he.current.face && (he.current.face = s, se.current.style.opacity = String(s)), (n.size.height !== q.height || n.size.width !== q.width) && ce(n.size);
+-		let c = F.thumbShapes(n.size, a, !1, "slider");
++		let c = F.thumbShapes(n.size, a, vertical, "slider");
+ 		return le(se.current, n.size, c), {
+ 			shapes: c,
+ 			moving: a.moving
+@@ -1297,32 +1298,33 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 	}, "still", { movesLayout: !0 });
+ 	P(() => {
+ 		let e = G.current;
+-		if (!e || (ge.current = e.offsetWidth, typeof ResizeObserver > "u")) return;
++		if (!e || (ge.current = e[extent], typeof ResizeObserver > "u")) return;
+ 		let t = new ResizeObserver(() => {
+-			e.offsetWidth !== ge.current && (ge.current = e.offsetWidth, _e());
++			e[extent] !== ge.current && (ge.current = e[extent], _e());
+ 		});
+ 		return t.observe(e), () => t.disconnect();
+-	}, [_e]);
++	}, [_e, extent]);
+ 	let ve = (e) => {
+ 		me.current = e, z(e);
+ 	}, ye = (e) => {
+ 		if (d || !H || !G.current || !X || pe.current) return !1;
+ 		let t = ue(G.current, H);
+-		if (t.width <= 0) return !1;
+-		let n = getComputedStyle(H).direction === "rtl", r = ue(se.current ?? X, H), i = Math.abs(e - r.x - r.width / 2) <= Math.max(22, r.width / 2), a = n ? t.x + t.width - e : e - t.x, o = i ? he.current.position ?? V : a / t.width, s = t.width;
++		let s = t[size];
++		if (s <= 0) return !1;
++		let n = vertical || getComputedStyle(H).direction === "rtl", r = ue(se.current ?? X, H), i = Math.abs(e - r[axis] - r[size] / 2) <= Math.max(22, r[size] / 2), a = n ? t[axis] + s - e : e - t[axis], o = i ? he.current.position ?? V : a / s;
+ 		return pe.current = {
+-			x: e,
++			start: e,
+ 			fraction: o,
+-			width: n ? -s : s
++			travel: n ? -s : s
+ 		}, X.focus({
+ 			preventScroll: !0,
+ 			focusVisible: !1
+-		}), Q?.press(performance.now(), n), i || ve(c(a, t.width, I)), _e(), !0;
++		}), Q?.press(performance.now(), n), i || ve(c(a, s, I)), _e(), !0;
+ 	}, be = (e) => {
+ 		let t = pe.current;
+ 		if (!t || d) return;
+-		let n = t.fraction + (e - t.x) / t.width;
+-		$.current = (n - Math.max(0, Math.min(1, n))) * Math.abs(t.width), ve(c(n, 1, I)), _e();
++		let n = t.fraction + (e - t.start) / t.travel;
++		$.current = (n - Math.max(0, Math.min(1, n))) * Math.abs(t.travel), ve(c(n, 1, I)), _e();
+ 	}, xe = (e) => {
+ 		pe.current && (fe.current = null, pe.current = null, $.current = 0, Q?.release(performance.now()), e && r?.(me.current), _e());
+ 	};
+@@ -1330,12 +1332,12 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 		d && xe(!1);
+ 	}, [d]);
+ 	let Se = de(N, H, {
+-		down: (e) => ye(e.x),
+-		move: (e) => be(e.x),
++		down: (e) => ye(e[axis]),
++		move: (e) => be(e[axis]),
+ 		up: xe
+ 	}, !d), Ce = (e) => {
+ 		if (d || e.defaultPrevented) return;
+-		let t = H ? getComputedStyle(H).direction === "rtl" : !1, n = s > 0 ? s : (o - i) / 100, c = Math.max(n, (o - i) / 10), l;
++		let t = !vertical && H ? getComputedStyle(H).direction === "rtl" : !1, n = s > 0 ? s : (o - i) / 100, c = Math.max(n, (o - i) / 10), l;
+ 		switch (e.key) {
+ 			case "ArrowRight":
+ 				l = B + (t ? -n : n);
+@@ -1376,12 +1378,13 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 			...h ? { "--lg-slider-fill": h } : {}
+ 		},
+ 		"data-lg-slider": "",
++		"data-lg-slider-vertical": vertical ? "" : void 0,
+ 		"data-disabled": d || void 0,
+ 		onPointerDown: (e) => {
+-			C?.(e), !e.defaultPrevented && e.button === 0 && fe.current === null && H && (Se && e.pointerType === "touch" || ye(Z(e, H).x) && (fe.current = e.pointerId, te(H, e.pointerId), e.preventDefault()));
++			C?.(e), !e.defaultPrevented && e.button === 0 && fe.current === null && H && (Se && e.pointerType === "touch" || ye(Z(e, H)[axis]) && (fe.current = e.pointerId, te(H, e.pointerId), e.preventDefault()));
+ 		},
+ 		onPointerMove: (e) => {
+-			D?.(e), e.pointerId === fe.current && H && be(Z(e, H).x);
++			D?.(e), e.pointerId === fe.current && H && be(Z(e, H)[axis]);
+ 		},
+ 		onPointerUp: (e) => {
+ 			A?.(e), e.pointerId === fe.current && xe(!0);
+@@ -1413,7 +1416,7 @@ function Be({ value: e, defaultValue: t, onValueChange: n, onValueCommit: r, min
+ 					"aria-valuemax": o,
+ 					"aria-valuenow": B,
+ 					"aria-valuetext": p?.(B),
+-					"aria-orientation": "horizontal",
++					"aria-orientation": orientation,
+ 					"aria-disabled": d || void 0,
+ 					"aria-label": b,
+ 					"aria-labelledby": x,
+@@ -1928,7 +1931,7 @@ function Ot({ side: i = "bottom", align: a = "start", offset: c = 0, alignOffset
  		material: f,
  		tint: p,
  		appearance: m,
@@ -20,7 +178,7 @@ diff --git a/dist/react.js b/dist/react.js
  		smoothing: void 0,
  		labelsInGlass: !1,
 diff --git a/dist/types/index.d.ts b/dist/types/index.d.ts
-index 592ab122b463c5dfb374c28fa4e8d8a8a88acee6..f34e3c4585f4ae27dd8c8d415fd5523c991555cf 100644
+index 592ab12..f34e3c4 100644
 --- a/dist/types/index.d.ts
 +++ b/dist/types/index.d.ts
 @@ -1,3 +1,4 @@
@@ -28,3 +186,27 @@ index 592ab122b463c5dfb374c28fa4e8d8a8a88acee6..f34e3c4585f4ae27dd8c8d415fd5523c
  export { createGlassScene } from "./scene/scene";
  export type { GlassScene, GlassSceneOptions, GlassSurfaceHandle, GlassTone, SurfaceOptions, } from "./scene/scene";
  export type { DragPad, DragPadHandlers, Point } from "./scene/ios/drag-pad";
+diff --git a/dist/types/react/slider.d.ts b/dist/types/react/slider.d.ts
+index 6b8f3f3..8cbec8a 100644
+--- a/dist/types/react/slider.d.ts
++++ b/dist/types/react/slider.d.ts
+@@ -1,6 +1,8 @@
+ import type { ComponentPropsWithRef } from "react";
+ import type { Appearance, MaterialKind } from "../protocol";
+ export interface GlassSliderProps extends Omit<ComponentPropsWithRef<"div">, "onChange" | "defaultValue" | "role" | "children"> {
++    /** Vertical sliders increase from bottom to top. Default: "horizontal". */
++    orientation?: "horizontal" | "vertical";
+     value?: number;
+     defaultValue?: number;
+     /** Every change, while dragging too. */
+@@ -33,8 +35,8 @@ export interface GlassSliderProps extends Omit<ComponentPropsWithRef<"div">, "on
+     specular?: boolean;
+ }
+ /**
+- * A horizontal slider whose thumb follows the finger and lifts into a glass lens while held.
++ * A slider whose thumb follows the finger and lifts into a glass lens while held.
+  * The thumb is the focusable `role="slider"`: arrows step, Page Up/Down step by a tenth of the
+  * range, Home and End go to the ends.
+  */
+-export declare function GlassSlider({ value: valueProp, defaultValue, onValueChange, onValueCommit, min, max, step, ticks, disabled, name, getValueText, material, tint, appearance, specular, ref, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, ...props }: GlassSliderProps): import("react").JSX.Element;
++export declare function GlassSlider({ orientation, value: valueProp, defaultValue, onValueChange, onValueCommit, min, max, step, ticks, disabled, name, getValueText, material, tint, appearance, specular, ref, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, ...props }: GlassSliderProps): import("react").JSX.Element;

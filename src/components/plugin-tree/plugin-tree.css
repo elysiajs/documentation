@@ -37,7 +37,7 @@
 	width: 7.25rem;
 	flex: none;
 }
-.plugin-story__play > span {
+.plugin-story__play > .playback-text {
 	display: inline-block;
 	width: 6ch;
 	text-align: center;

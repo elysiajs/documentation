@@ -1,6 +1,7 @@
 import type * as React from 'react'
 import { createElement, isValidElement, useLayoutEffect, useState } from 'react'
 import type { Menu as BaseMenu } from '@base-ui/react/menu'
+import { IconChevronDown } from '@tabler/icons-react'
 import {
 	GlassMenu,
 	GlassMenuHeading,
@@ -21,6 +22,17 @@ import {
 	useMenuGlass
 } from './menu-glass'
 import { MenuIndicator } from './menu-indicator'
+
+export function DropdownChevron() {
+	return (
+		<IconChevronDown
+			size={16}
+			stroke={1.5}
+			aria-hidden
+			className="transition-transform duration-150 group-aria-expanded:rotate-180 motion-reduce:transition-none"
+		/>
+	)
+}
 
 export interface DropdownItem {
 	label?: React.ReactNode
