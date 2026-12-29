@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../../components/ui/card';
+import ComparisonChart from '../../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../../components/interactive-code/layout.astro';
 import '../../../../styles/routing.css';
 
@@ -55,6 +56,16 @@ Compara los procedures RPC con las rutas HTTP y la type safety de extremo a extr
 </Card>
 
 </div>
+
+<span id="performance"></span>
+## Rendimiento
+
+<ComparisonChart metric="performance" />
+
+<span id="memory-usage"></span>
+## Uso de memoria
+
+<ComparisonChart metric="memory" />
 
 </div>
 </InteractiveDocLayout>

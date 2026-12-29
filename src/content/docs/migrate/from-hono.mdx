@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../components/ui/card';
+import ComparisonChart from '../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../components/interactive-code/layout.astro';
 import '../../../styles/routing.css';
 import '../../../styles/comparison.css';
@@ -77,14 +78,12 @@ const main = new Elysia()
 This way you can use both frameworks in the same project, or gradually migrate your application from Hono to Elysia or vice-versa.
 
 ## Performance
-Elysia has historically benchmarked faster than Hono thanks to static code analysis.
 
-This comparison uses a historical [TechEmpower Round 23 result](https://www.techempower.com/benchmarks/#section=data-r23&test=json) from 2025-02-24 for JSON serialization. These are the recorded framework/runtime combinations, not measurements of Elysia v2.
+<ComparisonChart metric="performance" framework="Hono" />
 
-| Framework | Requests per second |
-| --- | ---: |
-| Elysia | 1,837,294 |
-| Hono | 740,451 |
+## Memory usage
+
+<ComparisonChart metric="memory" framework="Hono" />
 
 ## Routing
 

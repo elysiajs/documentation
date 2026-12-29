@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../components/ui/card';
+import ComparisonChart from '../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../components/interactive-code/layout.astro';
 import '../../../styles/routing.css';
 
@@ -53,6 +54,14 @@ Compare RPC procedures with HTTP routes and Eden's end-to-end type safety.
 </Card>
 
 </div>
+
+## Performance
+
+<ComparisonChart metric="performance" />
+
+## Memory usage
+
+<ComparisonChart metric="memory" />
 
 </div>
 </InteractiveDocLayout>

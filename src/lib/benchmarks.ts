@@ -1,3 +1,6 @@
+export const techEmpowerSource = 'https://www.techempower.com/benchmarks/#section=data-r23&test=json'
+export const inHouseSource = 'https://github.com/SaltyAom/bun-http-benchmark/tree/f9bde1cd34720a8ad382689e7740d21d4d9abc26#results'
+
 export const techEmpowerRound23 = [
 	{ label: 'Axum', detail: 'Rust', value: 2_709_794 },
 	{ label: 'Elysia', detail: 'Bun', value: 1_837_294 },
@@ -43,6 +46,7 @@ export const ownMemory = [
 	{ label: 'Hono', detail: 'Bun', value: 50.7 },
 	{ label: 'Effect', detail: 'Bun', value: 58.7 },
 	{ label: 'Express', detail: 'Bun', value: 151.1 },
+	{ label: 'Fastify', detail: 'Bun', value: 172.5 },
 	{ label: 'Elysia', detail: 'Node', value: 183.5 },
 	{ label: 'Fastify', detail: 'Node', value: 187.3 },
 	{ label: 'Hono', detail: 'Node', value: 188.6 },

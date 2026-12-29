@@ -1,10 +1,13 @@
 ---
 import { IconSparkle } from '@tabler/icons-react'
 import Chart from '../blog/chart.astro'
+import '../../styles/benchmark.css'
 import BenchmarkTabs, { BenchmarkRatios } from './benchmark-tabs'
 import RuntimeBenchmark from './runtime-benchmark.astro'
 import BenchmarkComparison from './benchmark-comparison.astro'
 import {
+	techEmpowerSource,
+	inHouseSource,
 	techEmpowerRound23,
 	runtimeBenchmarks,
 	ownThroughput,
@@ -14,7 +17,7 @@ import {
 
 const inHouse = {
 	release: 'SaltyAom on GitHub',
-	source: 'https://github.com/SaltyAom/bun-http-benchmark/tree/f9bde1cd34720a8ad382689e7740d21d4d9abc26#results'
+	source: inHouseSource
 }
 
 const metrics = [
@@ -25,7 +28,7 @@ const metrics = [
 		unit: 'req/s',
 		metric: 'throughput' as const,
 		items: techEmpowerRound23,
-		source: 'https://www.techempower.com/benchmarks/#section=data-r23&test=json'
+		source: techEmpowerSource
 	},
 	{
 		label: 'In-house',
@@ -227,71 +230,3 @@ const structuredData = {
 		</style>
 	</noscript>
 </section>
-
-<style>
-	.benchmark :global(.chart) {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr) max-content;
-		column-gap: 1.5rem;
-	}
-
-	.benchmark :global(.chart li) {
-		grid-column: 1 / -1;
-		grid-template-columns: subgrid;
-		column-gap: inherit;
-	}
-
-	.benchmark :global(.chart sup) {
-		vertical-align: baseline;
-		font-size: 0.75rem;
-		color: var(--color-ink-soft);
-	}
-
-	.benchmark :global(.chart strong) {
-		font-size: 0.875rem;
-		color: var(--color-ink-soft);
-	}
-
-	.benchmark :global(.chart li > div:first-of-type) {
-		background: linear-gradient(var(--color-border) 0 0) center / 100% 1px
-			no-repeat;
-	}
-
-	.benchmark :global(.chart li > div:first-of-type > div) {
-		height: 0.5rem;
-	}
-
-	.benchmark :global(.chart .bg-border) {
-		background: linear-gradient(
-			90deg,
-			var(--color-surface),
-			var(--color-border-strong)
-		);
-	}
-
-	.benchmark :global(.chart .bg-primary) {
-		position: relative;
-		background: linear-gradient(
-			90deg,
-			var(--color-primary-line),
-			var(--color-primary)
-		);
-	}
-
-	.benchmark :global(.chart li:has(.bg-primary) :is(span, strong)) {
-		color: var(--color-primary-ink);
-		font-weight: 700;
-	}
-
-	@media (width < 44rem) {
-		.benchmark :global(.chart) {
-			grid-template-columns: minmax(0, 1fr) max-content;
-			column-gap: 0.5rem;
-		}
-
-		.benchmark :global(.chart li > div:first-of-type) {
-			grid-column: 1 / -1;
-			grid-row: 2;
-		}
-	}
-</style>

@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../../components/ui/card';
+import ComparisonChart from '../../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../../components/interactive-code/layout.astro';
 import '../../../../styles/routing.css';
 import '../../../../styles/comparison.css';
@@ -29,14 +30,13 @@ Esta guía es para ti si usas Express y quieres ver en qué se diferencia de Ely
 
 <span id="performance"></span>
 ## Rendimiento
-Elysia rinde mucho mejor que Express gracias a su implementación nativa para Bun y al análisis estático del código.
 
-Esta comparación usa un [resultado histórico de la Round 22 de TechEmpower](https://www.techempower.com/benchmarks/#hw=ph&test=plaintext&section=data-r22) del 2023-10-17 en la prueba Plaintext. Son las combinaciones de framework y runtime que se midieron entonces, no mediciones de Elysia v2.
+<ComparisonChart metric="performance" framework="Express" />
 
-| Framework | Peticiones por segundo |
-| --- | ---: |
-| Elysia | 2.454.631 |
-| Express | 113.117 |
+<span id="memory-usage"></span>
+## Uso de memoria
+
+<ComparisonChart metric="memory" framework="Express" />
 
 ## Routing
 

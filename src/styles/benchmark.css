@@ -1,0 +1,65 @@
+.benchmark .chart {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr) max-content;
+	column-gap: 1.5rem;
+}
+
+.benchmark .chart li {
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	column-gap: inherit;
+}
+
+.benchmark .chart sup {
+	vertical-align: baseline;
+	font-size: 0.75rem;
+	color: var(--color-ink-soft);
+}
+
+.benchmark .chart strong {
+	font-size: 0.875rem;
+	color: var(--color-ink-soft);
+}
+
+.benchmark .chart li > div:first-of-type {
+	background: linear-gradient(var(--color-border) 0 0) center / 100% 1px
+		no-repeat;
+}
+
+.benchmark .chart li > div:first-of-type > div {
+	height: 0.5rem;
+}
+
+.benchmark .chart .bg-border {
+	background: linear-gradient(
+		90deg,
+		var(--color-surface),
+		var(--color-border-strong)
+	);
+}
+
+.benchmark .chart .bg-primary {
+	position: relative;
+	background: linear-gradient(
+		90deg,
+		var(--color-primary-line),
+		var(--color-primary)
+	);
+}
+
+.benchmark .chart li:has(.bg-primary) :is(span, strong) {
+	color: var(--color-primary-ink);
+	font-weight: 700;
+}
+
+@media (width < 44rem) {
+	.benchmark .chart {
+		grid-template-columns: minmax(0, 1fr) max-content;
+		column-gap: 0.5rem;
+	}
+
+	.benchmark .chart li > div:first-of-type {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+}
