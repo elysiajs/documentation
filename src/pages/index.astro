@@ -112,6 +112,7 @@ const background: Layer[] = [
 		'stars_front',
 		'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'
 	],
+	['night', 'clouds', 'z-4'],
 	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
 	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
 	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
@@ -531,6 +532,7 @@ const foreground: Layer[] = [
 					phase?: number
 					drift?: number
 					sway?: number
+					twinkle?: number
 					depth?: number
 					edgePinned?: boolean
 				}
@@ -540,13 +542,27 @@ const foreground: Layer[] = [
 				day_cloud_right: { drift: 12, period: 66 },
 				day_cloud_front: { drift: 8, period: 50 },
 				day_tulip: { sway: 0.25, period: 7 },
-				night_stars_back: { drift: 5, period: 96, phase: 0 },
-				night_stars_color: { drift: 7, period: 84, phase: Math.PI / 2 },
+				night_clouds: { drift: 12, period: 66, depth: 0.27, phase: 0 },
+				night_stars_back: {
+					drift: 1,
+					period: 96,
+					twinkle: 5.7,
+					phase: 0,
+					depth: 0.02
+				},
+				night_stars_color: {
+					drift: 1.5,
+					period: 84,
+					twinkle: 4.3,
+					phase: Math.PI / 2,
+					depth: 0.04
+				},
 				night_stars_front: {
-					drift: 8,
+					drift: 2,
 					period: 72,
+					twinkle: 3.6,
 					phase: Math.PI,
-					depth: 0.22
+					depth: 0.06
 				},
 				// flowers: wind reads as a sideways push with a slight lean, same period so they move together
 				'flower-left': {
@@ -631,6 +647,20 @@ const foreground: Layer[] = [
 								iterations: Infinity
 							}
 						)
+						if (motion.twinkle) {
+							const twinkle = motion.twinkle * 1000
+							el.animate(
+								{
+									opacity: [1, 0.76, 0.94, 0.85, 1],
+									easing: 'ease-in-out'
+								},
+								{
+									duration: twinkle,
+									delay: (-twinkle * phase) / (Math.PI * 2),
+									iterations: Infinity
+								}
+							)
+						}
 					}
 					if (data.skipLandingIntro === 'true') continue
 					// The scene rises with the sheet, without a pause before the reveal.
