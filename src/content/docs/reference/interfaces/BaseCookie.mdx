@@ -27,7 +27,7 @@ import "../../../../styles/routing.css";
 | [legacySignature](/reference/interfaces/basecookie/#legacysignature) | Only use secret for signing cookie instead of secret + separator + name |
 | [maxAge](/reference/interfaces/basecookie/#maxage) | Specifies the number (in seconds) to be the value for the `Max-Age` `Set-Cookie` attribute. The given number will be converted to an integer by rounding down. By default, no maximum age is set. |
 | [partitioned](/reference/interfaces/basecookie/#partitioned) | Specifies the `boolean` value for the [`Partitioned` `Set-Cookie`](rfc-cutler-httpbis-partitioned-cookies) attribute. When truthy, the `Partitioned` attribute is set, otherwise it is not. By default, the `Partitioned` attribute is not set. |
-| [path](/reference/interfaces/basecookie/#path) | Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4\|`Path`). By default, the path is considered the "default path". |
+| [path](/reference/interfaces/basecookie/#path) | Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4\|`Path`). Defaults to `/`. |
 | [priority](/reference/interfaces/basecookie/#priority) | Specifies the `string` to be the value for the [`Priority` `Set-Cookie` attribute][rfc-west-cookie-priority-00-4.1]. |
 | [sameSite](/reference/interfaces/basecookie/#samesite) | Specifies the boolean or string to be the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/draft-ietf-httpbis-rfc6265bis-03#section-4.1.2.7\|`SameSite`). |
 | [secrets](/reference/interfaces/basecookie/#secrets) | Secret key for signing cookie |
@@ -185,7 +185,7 @@ optional path?: string;
 Defined in: elysia/dist/cookie/types.d.ts:47
 
 Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4|`Path`).
-By default, the path is considered the "default path".
+Defaults to `/`.
 
 #### Inherited from
 

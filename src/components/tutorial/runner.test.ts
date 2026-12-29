@@ -58,8 +58,8 @@ import { t } from 'elysia/type';
 import Old from 'elysia@1.4.0';
 import Cookie from 'elysia@1.4.0/cookies';
 import Remote from 'https://esm.sh/elysia@1.4.0';`);
-	expect(code).toContain(`https://esm.sh/elysia@${dependencies.elysia}?alias=typebox:https://raw.esm.sh/typebox@1.3.30&deps=typebox@1.3.30'`);
-	expect(code).toContain(`https://esm.sh/elysia@${dependencies.elysia}/type?alias=typebox:https://raw.esm.sh/typebox@1.3.30&deps=typebox@1.3.30'`);
+	expect(code).toContain(`https://esm.sh/elysia@${dependencies.elysia}?alias=typebox:https://raw.esm.sh/typebox@1.4.13&deps=typebox@1.4.13'`);
+	expect(code).toContain(`https://esm.sh/elysia@${dependencies.elysia}/type?alias=typebox:https://raw.esm.sh/typebox@1.4.13&deps=typebox@1.4.13'`);
 	expect(code).toContain("https://esm.sh/elysia@1.4.0'");
 	expect(code).toContain("https://esm.sh/elysia@1.4.0/cookies'");
 	expect(code).not.toContain('https://esm.sh/https://');
@@ -72,8 +72,8 @@ test('worker uses an OpenAPI plugin compatible with its Elysia runtime without c
 import Helper from '@elysia/openapi/helper';
 import Old from '@elysia/openapi@1.4.16';
 import Remote from 'https://esm.sh/@elysia/openapi@1.4.16';`);
-	expect(code).toContain(`https://esm.sh/@elysia/openapi@2.0.0-beta.4?deps=elysia@${dependencies.elysia},typebox@1.3.30&alias=typebox:https://raw.esm.sh/typebox@1.3.30'`);
-	expect(code).toContain(`https://esm.sh/@elysia/openapi@2.0.0-beta.4/helper?deps=elysia@${dependencies.elysia},typebox@1.3.30&alias=typebox:https://raw.esm.sh/typebox@1.3.30'`);
+	expect(code).toContain(`https://esm.sh/@elysia/openapi@rc?deps=elysia@${dependencies.elysia},typebox@1.4.13&alias=typebox:https://raw.esm.sh/typebox@1.4.13'`);
+	expect(code).toContain(`https://esm.sh/@elysia/openapi@rc/helper?deps=elysia@${dependencies.elysia},typebox@1.4.13&alias=typebox:https://raw.esm.sh/typebox@1.4.13'`);
 	expect(code).toContain("https://esm.sh/@elysia/openapi@1.4.16'");
 	expect(code).not.toContain('https://esm.sh/https://');
 });
@@ -85,10 +85,28 @@ test('worker pins bare Eden imports to the matching Elysia v2 client without cha
 import Treaty from '@elysia/eden/treaty';
 import Old from '@elysia/eden@1.4.10';
 import Remote from 'https://esm.sh/@elysia/eden@1.4.10';`);
-	expect(code).toContain(`https://esm.sh/@elysia/eden@2.0.0-beta.6?deps=elysia@${dependencies.elysia},typebox@1.3.30&alias=typebox:https://raw.esm.sh/typebox@1.3.30'`);
-	expect(code).toContain(`https://esm.sh/@elysia/eden@2.0.0-beta.6/treaty?deps=elysia@${dependencies.elysia},typebox@1.3.30&alias=typebox:https://raw.esm.sh/typebox@1.3.30'`);
+	expect(code).toContain(`https://esm.sh/@elysia/eden@rc?deps=elysia@${dependencies.elysia},typebox@1.4.13&alias=typebox:https://raw.esm.sh/typebox@1.4.13'`);
+	expect(code).toContain(`https://esm.sh/@elysia/eden@rc/treaty?deps=elysia@${dependencies.elysia},typebox@1.4.13&alias=typebox:https://raw.esm.sh/typebox@1.4.13'`);
 	expect(code).toContain("https://esm.sh/@elysia/eden@1.4.10'");
 	expect(code).not.toContain('https://esm.sh/https://');
+});
+
+test('all unversioned @elysia plugins follow rc, including multiline imports and side effects', async () => {
+	const { elysiaWebWorker } = await import('./runner');
+	const { dependencies } = await import('../../../package.json');
+	const code = elysiaWebWorker(`import {
+		cors
+	} from '@elysia/cors';
+import '@elysia/cors/setup';
+import Pinned from '@elysia/cors@1.0.0/setup';
+import Other from '@elysiajs/cors';
+import Remote from 'https://example.com/@elysia/cors';`);
+	const query = `?deps=elysia@${dependencies.elysia},typebox@1.4.13&alias=typebox:https://raw.esm.sh/typebox@1.4.13`;
+	expect(code).toContain(`from 'https://esm.sh/@elysia/cors@rc${query}'`);
+	expect(code).toContain(`import 'https://esm.sh/@elysia/cors@rc/setup${query}'`);
+	expect(code).toContain("from 'https://esm.sh/@elysia/cors@1.0.0/setup'");
+	expect(code).toContain("from 'https://esm.sh/@elysiajs/cors'");
+	expect(code).toContain("from 'https://example.com/@elysia/cors'");
 });
 
 // Use the installed version, so removing or changing a framework API breaks this bridge check.

@@ -24,7 +24,7 @@ import "../../../../styles/routing.css";
 | [context](/reference/interfaces/macrotypelambda/#context) | The call-site schema and accumulated singleton context, excluding output from macros selected at the same call site |
 | [input](/reference/interfaces/macrotypelambda/#input) | - |
 
-Defined in: elysia/dist/types.d.ts:813
+Defined in: elysia/dist/types.d.ts:905
 
 Type-level lambda applied to a macro's per call site hook value
 
@@ -34,6 +34,13 @@ Return type as `$type: macroType<Lambda>()`
 A function-form macro may also compute `option` from `this['context']`.
 The hook value is then typed as `option` per route, guard, group and ws,
 replacing the macro's declared parameter
+
+`body`, `headers`, `query`, `params`, `cookie` and `response` replace the
+macro's returned schema of the same name. TypeScript types a generic
+macro's return with its type parameter at the constraint, so this is how
+`<T extends AnySchema>(schema: T) => ({ response: wrap(schema) })` gets the
+schema of each call site:
+`response: ReturnType<typeof wrap<Extract<this['input'], AnySchema>>>`
 
 `this` is not allowed in a nested type literal
 
@@ -57,7 +64,7 @@ new Elysia().macro({
 context: unknown;
 ```
 
-Defined in: elysia/dist/types.d.ts:819
+Defined in: elysia/dist/types.d.ts:911
 
 The call-site schema and accumulated singleton context, excluding output
 from macros selected at the same call site
@@ -70,7 +77,7 @@ from macros selected at the same call site
 input: unknown;
 ```
 
-Defined in: elysia/dist/types.d.ts:814
+Defined in: elysia/dist/types.d.ts:906
 
 </div>
 </InteractiveDocLayout>

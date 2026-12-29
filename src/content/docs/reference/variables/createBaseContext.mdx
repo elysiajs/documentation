@@ -16,7 +16,7 @@ import "../../../../styles/routing.css";
 <h1 id="_top">createBaseContext</h1>
 
 ```ts
-function createBaseContext(app): any;
+const createBaseContext: (app) => (request, headers) => object;
 ```
 
 Defined in: elysia/dist/context.d.ts:11
@@ -29,7 +29,7 @@ Defined in: elysia/dist/context.d.ts:11
 
 ## Returns
 
-`any`
+(`request`, `headers`) => `object`
 
 </div>
 </InteractiveDocLayout>

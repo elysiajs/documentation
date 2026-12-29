@@ -4,7 +4,26 @@ import { renderToString } from 'react-dom/server';
 import { fromHtml } from 'hast-util-from-html';
 import { select } from 'hast-util-select';
 import { toString } from 'hast-util-to-string';
-import Result, { requestPaths } from './result';
+import Result, { RequestFields, requestPaths } from './result';
+
+test('standalone request fields replace the settings trigger only in the expanded playground', () => {
+	const input = { path: '/', method: 'POST', body: 'Hello', headers: [['X-Test', 'yes']], cookie: [['theme', 'dark']] };
+	const props = {
+		input, routes: [], onInputChange() {}, onResultTabChange() {},
+		response: { body: null, status: null, headers: {} },
+		result: { console: [], error: null, isHTML: false }
+	};
+	const trigger = 'button[aria-label="Request settings"]';
+	expect(select(trigger, fromHtml(renderToString(<Result {...props} resultTab="preview" />)))).toBeDefined();
+	expect(select(trigger, fromHtml(renderToString(<Result {...props} resultTab="preview" hideRequestSettings />)))).toBeUndefined();
+
+	const fields = (tab: string) => fromHtml(renderToString(
+		<RequestFields input={input} onInputChange={props.onInputChange} tab={tab} onTabChange={() => {}} />
+	));
+	expect(toString(select('textarea[aria-label="Request body"]', fields('body'))!)).toBe('Hello');
+	expect(select('input[aria-label="Header 1 value"]', fields('headers'))?.properties.value).toBe('yes');
+	expect(select('input[aria-label="Cookie 1 value"]', fields('cookie'))?.properties.value).toBe('dark');
+});
 
 test('request suggestions match the method and keep distinct registered templates in order', () => {
 	expect(requestPaths([

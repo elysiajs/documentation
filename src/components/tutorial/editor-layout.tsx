@@ -1,38 +1,56 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconFolder, IconX } from '@tabler/icons-react';
 import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels';
 import { cn } from '../../lib/cn';
-import { Button } from '../ui/button';
 import { IconButton } from '../ui/icon-button';
 import { FileExplorer } from './file-explorer';
 import { reorderOpenTab, type ExplorerState } from './file-operations';
+import { ResetButton } from './reset-button';
 
 const tabDragType = 'application/x-elysia-tutorial-tab';
-const treeMinWidth = 150;
+const playgroundTreeMinWidth = 190;
+
+function savedTree(key?: string) {
+	if (!key) return;
+	try {
+		const { open, width } = JSON.parse(localStorage.getItem(key) ?? '{}');
+		if (typeof open === 'boolean' && Number.isFinite(width))
+			return { open, width: Math.max(playgroundTreeMinWidth, width) };
+	} catch {
+		// Ignore unavailable storage or malformed preferences.
+	}
+	return { open: true, width: playgroundTreeMinWidth };
+}
 
 interface EditorLayoutProps extends ExplorerState {
 	onFilesChange(update: (current: ExplorerState) => ExplorerState): void;
-	onReset(): void;
+	treeStorageKey?: string;
+	treeDivider?: string;
+	onReset?(): void;
 	children: ReactNode;
 }
 
-export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset, children }: EditorLayoutProps) {
-	const [showTree, setShowTree] = useState(false);
-	const [confirmReset, setConfirmReset] = useState(false);
+export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset, treeStorageKey, treeDivider, children }: EditorLayoutProps) {
+	const treeMinWidth = treeStorageKey ? playgroundTreeMinWidth : 150;
+	const initialTree = useMemo(() => savedTree(treeStorageKey), [treeStorageKey]);
+	const [showTree, setShowTree] = useState(initialTree?.open ?? false);
 	const [resetGeneration, setResetGeneration] = useState(0);
 	const treePanel = usePanelRef();
 	const treeTransition = useRef(false);
 	const treeTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const treeOpen = useRef(false);
+	const treeOpen = useRef(showTree);
 	const draggedTab = useRef<string | null>(null);
 	const [tabDrop, setTabDrop] = useState<{ file: string; side: 'before' | 'after' } | null>(null);
 	const group = useRef<HTMLDivElement>(null);
+	const separator = useRef<HTMLDivElement>(null);
 	const treeId = useId();
+
 	useEffect(() => {
-		if (!confirmReset) return;
-		const timer = setTimeout(() => setConfirmReset(false), 3000);
-		return () => clearTimeout(timer);
-	}, [confirmReset]);
+		// The outer split settles after the explorer's initial size is measured.
+		if (!initialTree?.open) return;
+		const frame = requestAnimationFrame(() => treePanel.current?.resize(initialTree.width));
+		return () => cancelAnimationFrame(frame);
+	}, [initialTree, treePanel]);
 
 	useEffect(() => () => {
 		if (treeTransitionTimer.current) clearTimeout(treeTransitionTimer.current);
@@ -43,6 +61,17 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 		treeTransitionTimer.current = null;
 		treeTransition.current = false;
 		group.current?.removeAttribute('data-toggle-animation');
+	}
+
+	function rememberTree(open: boolean, width: number) {
+		if (!treeStorageKey) return;
+		try {
+			// A collapsed panel reports zero. Keep its previous width for the next toggle.
+			if (!open) width = savedTree(treeStorageKey)?.width ?? treeMinWidth;
+			localStorage.setItem(treeStorageKey, JSON.stringify({ open, width: Math.max(treeMinWidth, Math.round(width)) }));
+		} catch {
+			// Resizing still works when storage is unavailable.
+		}
 	}
 
 	function toggleTree(pointer: boolean) {
@@ -58,9 +87,10 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 			// A rapid toggle can leave the layout unchanged, without a transitionend.
 			treeTransitionTimer.current = setTimeout(finishTreeTransition, 210);
 		} else finishTreeTransition();
-		open
-			? treePanel.current?.resize(treeMinWidth + (group.current?.clientWidth ?? 0) * 0.025)
-			: treePanel.current?.collapse();
+		const width = savedTree(treeStorageKey)?.width ?? treeMinWidth + (group.current?.clientWidth ?? 0) * 0.025;
+		if (open) treePanel.current?.resize(width);
+		else treePanel.current?.collapse();
+		rememberTree(open, width);
 	}
 
 	function beginTreeResize() {
@@ -70,8 +100,8 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 	}
 
 	return (
-		<div className="spica-surface flex h-full min-h-0 flex-col bg-base text-ink">
-			<header className="flex shrink-0 items-center gap-1 border-0 bg-base p-1">
+		<div className="spica-surface flex h-full min-h-0 flex-col text-ink">
+			<header className="flex shrink-0 items-center gap-1 border-0 p-1">
 				<IconButton label="Toggle file explorer" size="sm" variant='ghost' active={showTree} aria-expanded={showTree} aria-controls={treeId} onClick={(event) => toggleTree(event.detail > 0)}><IconFolder size={18} stroke={1.5} /></IconButton>
 				<nav aria-label="Open files" className="-m-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1" onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setTabDrop(null); }}>
 					{tabs.files.map((file, index) => (
@@ -114,23 +144,32 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 						</div>
 					))}
 				</nav>
-				<Button variant="ghost" size="sm" className={cn(confirmReset && 'bg-danger-soft text-danger-deep hover:bg-danger-soft')} onClick={() => { if (confirmReset) { setConfirmReset(false); setResetGeneration((value) => value + 1); onReset(); } else setConfirmReset(true); }}>{confirmReset ? 'Confirm reset' : 'Reset'}</Button>
+				{onReset && <ResetButton onReset={() => {
+					setResetGeneration((value) => value + 1);
+					onReset();
+				}} />}
 			</header>
 			<Group elementRef={group} orientation="horizontal"
+				onLayoutChanged={(layout, { isUserInteraction }) => {
+					if (!treeStorageKey || !isUserInteraction || !group.current || !separator.current) return;
+					const percent = layout[treeStorageKey];
+					// Keyboard changes fire before the panel DOM updates. Exclude the separator.
+					rememberTree(percent > 0, percent * (group.current.clientWidth - separator.current.offsetWidth) / 100);
+				}}
 				onTransitionEnd={(event) => {
 					if (event.propertyName === 'flex-grow' && (event.target as HTMLElement).parentElement === group.current)
 						finishTreeTransition();
 				}}
 				className="min-h-0 flex-1 [&[data-toggle-animation]>[data-panel]]:transition-[flex-grow] [&[data-toggle-animation]>[data-panel]]:duration-[160ms] [&[data-toggle-animation]>[data-panel]]:ease-out motion-reduce:[&[data-toggle-animation]>[data-panel]]:transition-none">
-				<Panel panelRef={treePanel} defaultSize="0%" minSize={`${treeMinWidth}px`} maxSize="65%" collapsible onResize={(size) => {
+				<Panel id={treeStorageKey} panelRef={treePanel} groupResizeBehavior={treeStorageKey ? 'preserve-pixel-size' : undefined} defaultSize={initialTree?.open ? initialTree.width : '0%'} minSize={`${treeMinWidth}px`} maxSize={treeStorageKey ? '70%' : '65%'} collapsible onResize={(size) => {
 					if (treeTransition.current) return;
 					treeOpen.current = size.asPercentage > 0;
 					setShowTree(treeOpen.current);
-				}} className="h-full min-h-0 bg-base" style={showTree ? undefined : { overflow: 'hidden' }}>
-					<div id={treeId} inert={!showTree} aria-hidden={!showTree} className="h-full"><FileExplorer key={resetGeneration} fs={fs} folders={folders} tabs={tabs} onFilesChange={onFilesChange} /></div>
+				}} className="h-full min-h-0" style={showTree ? undefined : { overflow: 'hidden' }}>
+					<div id={treeId} inert={!showTree} aria-hidden={!showTree} className="h-full"><FileExplorer key={resetGeneration} standalone={!!treeStorageKey} fs={fs} folders={folders} tabs={tabs} onFilesChange={onFilesChange} /></div>
 				</Panel>
-				<Separator onPointerDownCapture={beginTreeResize} onKeyDownCapture={beginTreeResize} className="relative my-1 w-px shrink-0 cursor-col-resize aria-[valuenow=0]:ml-1 bg-transparent focus-ring hover:bg-primary focus:bg-primary active:bg-primary" aria-label="Resize file explorer and editor" />
-				<Panel defaultSize="100%" minSize="25%" className="h-full min-h-0 bg-base">{children}</Panel>
+				<Separator elementRef={separator} onPointerDownCapture={beginTreeResize} onKeyDownCapture={beginTreeResize} className={treeDivider ?? 'relative my-1 w-px shrink-0 cursor-col-resize bg-transparent focus-ring hover:bg-primary focus:bg-primary active:bg-primary aria-[valuenow=0]:ml-1'} aria-label="Resize file explorer and editor" />
+				<Panel minSize="25%" className="h-full min-h-0">{children}</Panel>
 			</Group>
 		</div>
 	);

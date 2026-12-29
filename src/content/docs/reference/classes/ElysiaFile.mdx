@@ -35,8 +35,9 @@ import "../../../../styles/routing.css";
 
 | Method | Description |
 | ------ | ------ |
+| [read](/reference/classes/elysiafile/#read) | - |
 | [slice](/reference/classes/elysiafile/#slice) | - |
-| [isElysiaFile](/reference/classes/elysiafile/#iselysiafile) | Brand check on the private field: true for subclasses, and unlike `instanceof` it never walks the prototype chain, so no user trap runs |
+| [isElysiaFile](/reference/classes/elysiafile/#iselysiafile) | Brand check on the WeakSet: true for subclasses, and unlike `instanceof` it never walks the prototype chain, so no user trap runs |
 
 Defined in: elysia/dist/universal/file.d.ts:44
 
@@ -96,7 +97,7 @@ Defined in: elysia/dist/universal/file.d.ts:53
 get type(): any;
 ```
 
-Defined in: elysia/dist/universal/file.d.ts:56
+Defined in: elysia/dist/universal/file.d.ts:57
 
 ##### Returns
 
@@ -120,13 +121,27 @@ Defined in: elysia/dist/universal/file.d.ts:54
 
 ## Methods
 
+### read()
+
+```ts
+read(): Promise<File>;
+```
+
+Defined in: elysia/dist/universal/file.d.ts:55
+
+#### Returns
+
+`Promise`\<`File`\>
+
+***
+
 ### slice()
 
 ```ts
 slice(start, end): BunFile | ReadStream;
 ```
 
-Defined in: elysia/dist/universal/file.d.ts:55
+Defined in: elysia/dist/universal/file.d.ts:56
 
 #### Parameters
 
@@ -149,7 +164,7 @@ static isElysiaFile(value): value is ElysiaFile;
 
 Defined in: elysia/dist/universal/file.d.ts:52
 
-Brand check on the private field: true for subclasses, and unlike
+Brand check on the WeakSet: true for subclasses, and unlike
 `instanceof` it never walks the prototype chain, so no user trap runs
 
 #### Parameters

@@ -12,6 +12,7 @@ import { dedupeCodeStyles } from './dedupeCodeStyles'
 import { productOf } from '../lib/product'
 
 import SearchDialog from '../components/search-dialog.astro'
+import PlayButtons from '../components/playground/play-buttons.astro'
 import Aurora from '../components/aurora.astro'
 import Assistant from '../components/assistant/assistant'
 import { HangingStars } from '../components/hanging-stars'
@@ -194,6 +195,7 @@ const contentAnimation = {
 				<Fragment set:html={content} />
 			</div>
 			<SearchDialog />
+			<PlayButtons />
 		</div>
 	) : (
 		<PageFrame>

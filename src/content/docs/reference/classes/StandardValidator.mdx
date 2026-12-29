@@ -73,7 +73,7 @@ Defined in: elysia/dist/validator/index.d.ts:47
 ### Clean
 
 ```ts
-Clean: (value) => unknown;
+Clean: (value, encodeContext?) => unknown;
 ```
 
 Defined in: elysia/dist/validator/index.d.ts:37
@@ -83,6 +83,7 @@ Defined in: elysia/dist/validator/index.d.ts:37
 | Parameter | Type |
 | ------ | ------ |
 | `value` | `unknown` |
+| `encodeContext?` | \{ \} |
 
 #### Returns
 
@@ -149,7 +150,11 @@ Defined in: elysia/dist/validator/index.d.ts:48
 ### EncodeFrom()
 
 ```ts
-EncodeFrom(value): unknown;
+EncodeFrom(
+   value, 
+   type?, 
+   allowAsync?
+): unknown;
 ```
 
 Defined in: elysia/dist/validator/index.d.ts:50
@@ -159,6 +164,8 @@ Defined in: elysia/dist/validator/index.d.ts:50
 | Parameter | Type |
 | ------ | ------ |
 | `value` | `unknown` |
+| `type?` | `string` |
+| `allowAsync?` | `boolean` |
 
 #### Returns
 

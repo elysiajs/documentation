@@ -132,7 +132,7 @@ function ActionMenu<T extends string>({
 }
 
 const requestCard =
-	'min-w-0 cursor-text select-text rounded-2xl border border-border bg-surface-raised px-4 py-3 [overflow-wrap:anywhere]'
+	'min-w-0 cursor-text select-text rounded-2xl border border-border bg-surface-raised px-4 py-3 [overflow-wrap:anywhere] dark:border-border-strong dark:bg-surface'
 
 const statusText: Record<number, string> = {
 	200: 'OK',
@@ -607,7 +607,7 @@ export function LifecyclePlayground() {
 									(entry.kind === 'hook' ||
 										entry.kind === 'builtin') &&
 										'text-[0.8125rem] font-medium text-ink-soft',
-									selectedEvent && 'text-ink',
+									selectedEvent && 'text-ink dark:text-primary-ink',
 									skipped && 'text-ink-muted line-through',
 									'leading-[1.3]'
 								)}
@@ -903,7 +903,7 @@ export function LifecyclePlayground() {
 											aria-hidden
 											initial={false}
 											className={cn(
-												'pointer-events-none absolute left-7 right-6 h-8 rounded-xl bg-primary-soft',
+												'pointer-events-none absolute left-7 right-6 h-8 rounded-xl bg-primary-soft dark:border dark:border-primary-line',
 												above ? 'bottom-5' : 'top-5'
 											)}
 											animate={{

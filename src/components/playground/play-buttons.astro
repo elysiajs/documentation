@@ -1,0 +1,185 @@
+---
+import { IconPlayerPlay } from '@tabler/icons-react'
+---
+
+<template id="code-play-button">
+	<button
+		type="button"
+		title="Open in playground"
+		aria-label="Open in playground"
+		aria-haspopup="dialog"
+		class="code-play focus-ring ms-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-primary-soft p-0 text-primary-deep hover:bg-primary-line disabled:cursor-progress print:hidden [&[hidden]]:hidden"
+	>
+		<IconPlayerPlay size={18} stroke={1.75} aria-hidden="true" />
+	</button>
+</template>
+
+<script>
+	import type { ISelection } from 'monaco-editor'
+	import { draftKey } from './example-draft'
+	import { bufferEdit, editCommand, type InitialEdit } from './initial-edit'
+	import { playableExample } from './playable-example'
+
+	let opening = false
+	const edits = new WeakMap<HTMLButtonElement, InitialEdit>()
+	const loadDialog = () => import('./code-dialog')
+	let preload: Promise<typeof import('./code-dialog') | undefined> | undefined
+
+	function preloadPlayground() {
+		preload ??= loadDialog().catch(() => {
+			preload = undefined
+			return undefined
+		})
+		// Warm the module cache only. Editor prepares Monaco after the opening transition.
+		void import('../tutorial/playground-monaco').catch(() => {})
+	}
+
+	function codeSelection(pre: HTMLElement): ISelection {
+		const tokens = pre.querySelector('[data-code-tokens]')
+		const lines = pre.querySelectorAll('.ec-line > .code')
+		function position(node: Node | null, offset: number) {
+			if (!node || !pre.contains(node)) return { line: 1, column: 1 }
+			const range = document.createRange()
+			if (tokens) {
+				range.selectNodeContents(tokens)
+				const side = range.comparePoint(node, offset)
+				if (side < 0) return { line: 1, column: 1 }
+				if (!side) range.setEnd(node, offset)
+				const prefix = range.cloneContents()
+				for (const br of prefix.querySelectorAll('br')) br.replaceWith('\n')
+				const rows = prefix.textContent!.split('\n')
+				return { line: rows.length, column: rows.at(-1)!.length + 1 }
+			}
+			for (const [index, line] of lines.entries()) {
+				range.selectNodeContents(line)
+				const side = range.comparePoint(node, offset)
+				if (side > 0 && index + 1 < lines.length) continue
+				if (!side) range.setEnd(node, offset)
+				// Expressive Code renders a newline as the placeholder for a blank row.
+				const length = side < 0 || line.textContent === '\n' ? 0 : range.toString().length
+				return { line: index + 1, column: length + 1 }
+			}
+			return { line: 1, column: 1 }
+		}
+		const selection = window.getSelection()
+		const anchor = position(selection?.anchorNode ?? null, selection?.anchorOffset ?? 0)
+		const focus = position(selection?.focusNode ?? null, selection?.focusOffset ?? 0)
+		return {
+			selectionStartLineNumber: anchor.line, selectionStartColumn: anchor.column,
+			positionLineNumber: focus.line, positionColumn: focus.column
+		}
+	}
+
+	function editInPlayground(pre: HTMLElement, play: HTMLButtonElement) {
+		const edit = (event: Event) => {
+			event.preventDefault()
+			let command: InitialEdit['command']
+			if (event instanceof InputEvent && !event.isComposing)
+				command = editCommand(event.inputType, event.data ?? event.dataTransfer?.getData('text/plain'))
+			else if (event instanceof ClipboardEvent)
+				command = editCommand('insertFromPaste', event.clipboardData?.getData('text/plain'))
+			else if (event instanceof DragEvent)
+				command = editCommand('insertFromDrop', event.dataTransfer?.getData('text/plain'))
+			edits.set(play, { selection: codeSelection(pre), command })
+			// End IME composition before its non-cancelable input can change the example.
+			pre.blur()
+			play.click()
+			edits.delete(play)
+		}
+		pre.contentEditable = 'true'
+		pre.spellcheck = false
+		pre.addEventListener('focus', preloadPlayground)
+		// Native cut copies the selection before dispatching deleteByCut.
+		const events = ['beforeinput', 'paste', 'drop', 'compositionstart']
+		for (const type of events) pre.addEventListener(type, edit)
+		return () => {
+			pre.removeEventListener('focus', preloadPlayground)
+			for (const type of events) pre.removeEventListener(type, edit)
+			pre.removeAttribute('contenteditable')
+			pre.removeAttribute('spellcheck')
+		}
+	}
+
+	document.addEventListener('astro:page-load', () => {
+		const template = document.querySelector<HTMLTemplateElement>('#code-play-button')
+		if (!template || document.querySelector('.main-frame .code-play')) return
+		const button = () => {
+			const play = template.content.firstElementChild!.cloneNode(true) as HTMLButtonElement
+			play.onpointerenter = play.onpointerdown = play.onfocus = preloadPlayground
+			return play
+		}
+
+		const copies = document.querySelectorAll<HTMLButtonElement>(
+			'.main-frame .expressive-code .copy button[data-code]'
+		)
+		const occurrences = new Map<string, number>()
+		for (const copy of copies) {
+			// Expressive Code encodes line breaks as DEL in the copy payload.
+			const example = playableExample(copy.dataset.code!.replaceAll('\x7f', '\n'))
+			if (!example) continue
+			const index = occurrences.get(example.code) ?? 0
+			occurrences.set(example.code, index + 1)
+			const key = draftKey(location.pathname, example.code, index)
+			const play = button()
+			play.onclick = async (event) => {
+				if (opening) return
+				opening = true
+				const trigger = event.currentTarget as HTMLButtonElement
+				const first = edits.get(trigger)
+				const edit = first && bufferEdit(first)
+				trigger.disabled = true
+				try {
+					const { openPlayground } = await preload ?? await loadDialog()
+					if (!trigger.isConnected) return edit?.dispose()
+					const preview = copy.closest('.frame')?.querySelectorAll('.ec-line > .code')
+					openPlayground({ ...example, preview, edit }, trigger, key)
+				} catch (error) {
+					edit?.dispose()
+					console.error(error)
+					alert('Could not open the playground. Please try again.')
+				} finally {
+					opening = false
+					trigger.disabled = false
+				}
+			}
+			copy.parentElement!.after(play)
+			const pre = copy.closest('.frame')?.querySelector('pre')
+			if (pre) editInPlayground(pre, play)
+		}
+
+		for (const doc of document.querySelectorAll('[data-interactive-doc]')) {
+			const play = button()
+			const pane = doc.querySelector<HTMLElement>('[data-code-pane]')
+			let disableEditing: (() => void) | undefined
+			doc.querySelector('[data-code-progress]')?.parentElement?.append(play)
+			const sync = () => {
+				const active = doc.querySelector<HTMLButtonElement>(
+					'[data-code-step][data-active] [data-code-fallback] .code-play'
+				)
+				play.hidden = !active
+				play.onclick = active?.onclick ?? null
+				if (active && pane) disableEditing ??= editInPlayground(pane, play)
+				else {
+					disableEditing?.()
+					disableEditing = undefined
+				}
+			}
+			doc.addEventListener('interactive-doc:step-change', sync)
+			sync()
+		}
+	})
+</script>
+
+<style>
+	:global(.expressive-code .frame) > .code-play {
+		position: absolute;
+		inset-block-start: calc(var(--ec-brdWd) + var(--button-spacing));
+		inset-inline-end: calc(var(--ec-brdWd) + var(--ec-uiPadInl) / 2);
+	}
+	:global(.expressive-code .copy):has(+ .code-play) {
+		margin-inline-end: 2.25rem;
+	}
+	:global(.expressive-code .frame):has(> .code-play) :global(.ec-line:first-child .code) {
+		padding-inline-end: calc(4.75rem + var(--ec-codePadInl));
+	}
+</style>

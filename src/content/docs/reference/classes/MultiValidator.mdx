@@ -24,6 +24,7 @@ import "../../../../styles/routing.css";
 | [Clean](/reference/classes/multivalidator/#clean) | - |
 | [isAsync](/reference/classes/multivalidator/#isasync) | - |
 | [mayReturnPromise](/reference/classes/multivalidator/#mayreturnpromise) | - |
+| [schema](/reference/classes/multivalidator/#schema) | - |
 
 ### Methods
 
@@ -52,7 +53,7 @@ Defined in: elysia/dist/validator/index.d.ts:53
 new MultiValidator(schema, options): MultiValidator;
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:56
+Defined in: elysia/dist/validator/index.d.ts:58
 
 #### Parameters
 
@@ -74,7 +75,7 @@ Defined in: elysia/dist/validator/index.d.ts:56
 ### Clean
 
 ```ts
-Clean: (value) => unknown;
+Clean: (value, encodeContext?) => unknown;
 ```
 
 Defined in: elysia/dist/validator/index.d.ts:37
@@ -84,6 +85,7 @@ Defined in: elysia/dist/validator/index.d.ts:37
 | Parameter | Type |
 | ------ | ------ |
 | `value` | `unknown` |
+| `encodeContext?` | \{ \} |
 
 #### Returns
 
@@ -101,9 +103,9 @@ Defined in: elysia/dist/validator/index.d.ts:37
 isAsync: boolean;
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:55
+Defined in: elysia/dist/validator/index.d.ts:31
 
-#### Overrides
+#### Inherited from
 
 [`Validator`](/reference/classes/validator/).[`isAsync`](/reference/classes/validator/#isasync)
 
@@ -121,6 +123,22 @@ Defined in: elysia/dist/validator/index.d.ts:32
 
 [`Validator`](/reference/classes/validator/).[`mayReturnPromise`](/reference/classes/validator/#mayreturnpromise)
 
+***
+
+### schema?
+
+```ts
+optional schema?: object;
+```
+
+Defined in: elysia/dist/validator/index.d.ts:55
+
+#### allOf
+
+```ts
+allOf: TSchema[];
+```
+
 ## Methods
 
 ### Check()
@@ -129,7 +147,7 @@ Defined in: elysia/dist/validator/index.d.ts:32
 Check(value): boolean;
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:57
+Defined in: elysia/dist/validator/index.d.ts:59
 
 #### Parameters
 
@@ -150,16 +168,22 @@ Defined in: elysia/dist/validator/index.d.ts:57
 ### EncodeFrom()
 
 ```ts
-EncodeFrom(value): unknown;
+EncodeFrom(
+   value, 
+   type?, 
+   allowAsync?
+): unknown;
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:59
+Defined in: elysia/dist/validator/index.d.ts:61
 
 #### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
 | `value` | `unknown` |
+| `type?` | `string` |
+| `allowAsync?` | `boolean` |
 
 #### Returns
 
@@ -173,7 +197,7 @@ Defined in: elysia/dist/validator/index.d.ts:59
 Errors(value): TLocalizedValidationError[];
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:58
+Defined in: elysia/dist/validator/index.d.ts:60
 
 #### Parameters
 
@@ -201,7 +225,7 @@ From(
 ): unknown;
 ```
 
-Defined in: elysia/dist/validator/index.d.ts:60
+Defined in: elysia/dist/validator/index.d.ts:62
 
 #### Parameters
 

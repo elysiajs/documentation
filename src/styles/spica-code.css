@@ -34,6 +34,29 @@
 		var(--color-surface);
 }
 
+[data-playground-transition] {
+	view-transition-name: lifecycle-playground;
+}
+
+html:has([data-playground-transition]) :is([data-astro-transition-scope], .docs-ask-bar) {
+	view-transition-name: none !important;
+}
+
+::view-transition-group(lifecycle-playground) {
+	z-index: 2;
+	animation-duration: var(--dur-slow);
+	animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(lifecycle-playground),
+::view-transition-new(lifecycle-playground) {
+	height: 100%;
+}
+
+html:has([data-playground-transition='open'])::view-transition-new(root) {
+	display: none;
+}
+
 .spica-code-frame,
 .expressive-code .frame {
 	border: 1px solid var(--color-border);
@@ -82,7 +105,7 @@
 	color: var(--color-ink-muted);
 }
 
-.expressive-code .frame:has(> pre:focus-visible),
+.expressive-code .frame:has(> pre:focus-visible:not([contenteditable=true])),
 .expressive-code .frame .copy button {
 	@apply focus-ring;
 }

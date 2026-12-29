@@ -1,0 +1,32 @@
+---
+template: "splash"
+description: "Elysia API reference for TMaybeEmpty."
+editUrl: false
+next: false
+prev: false
+title: "TMaybeEmpty"
+---
+
+import InteractiveDocLayout from "../../../../components/interactive-code/layout.astro";
+import "../../../../styles/routing.css";
+
+<div class="essential-page">
+<InteractiveDocLayout>
+<div class="content-layout">
+<h1 id="_top">TMaybeEmpty</h1>
+
+```ts
+type TMaybeEmpty<T> = TOptional<TUnion<[T, TNull, TUndefined]>> & object;
+```
+
+Defined in: elysia/dist/type/elysia/primitives.d.ts:22
+
+## Type Parameters
+
+| Type Parameter |
+| ------ |
+| `T` *extends* `TSchema` |
+
+</div>
+</InteractiveDocLayout>
+</div>
