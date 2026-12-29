@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import {
 	IconAlertTriangle,
@@ -6,12 +7,16 @@ import {
 	IconArrowUp,
 	IconCheck,
 	IconCornerUpRight,
+	IconFocus2,
+	IconMaximize,
+	IconMinimize,
 	IconPlayerSkipForward,
 	IconPlus,
 	IconRotate,
 	IconX
 } from '@tabler/icons-react'
 import { cn } from '../../lib/cn'
+import { StoryText } from '../plugin-tree/primitives'
 import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
 import { PlaybackLabel } from '../ui/playback-label'
@@ -163,6 +168,12 @@ export function LifecyclePlayground() {
 	const meter = useRef<HTMLSpanElement>(null)
 	const clock = useRef<Animation | null>(null)
 	const railRoot = useRef<HTMLOListElement>(null)
+	const [expanded, setExpanded] = useState(false)
+	const playground = useRef<HTMLDivElement>(null)
+	const expandButton = useRef<HTMLButtonElement>(null)
+	const inline = useRef<{ cursor: number; left: number; top: number } | null>(
+		null
+	)
 	const addButtons = useRef<
 		Partial<Record<HookStage, HTMLButtonElement | null>>
 	>({})
@@ -201,6 +212,31 @@ export function LifecyclePlayground() {
 					step.index <= inspected.index
 			)
 		)
+	}
+
+	const { body, validated, responseValue, headers, sent, error } = inspected.snapshot
+	const values = {
+		body: body
+			? JSON.stringify(body)
+			: failed('bodyParser')
+				? 'Failed to parse'
+				: 'Not parsed yet',
+		validation: validated
+			? 'Passed'
+			: failed('validation')
+				? 'Failed'
+				: 'Not run yet',
+		responseValue:
+			responseValue === null
+				? sent
+					? 'Not available'
+					: 'Not returned yet'
+				: typeof responseValue === 'object' &&
+					  responseValue.kind === 'Response'
+					? `Response { status: ${responseValue.status}, body: ${JSON.stringify(responseValue.response)} }`
+					: JSON.stringify(responseValue),
+		headers: JSON.stringify(headers),
+		error
 	}
 
 	function clearClock() {
@@ -397,6 +433,73 @@ export function LifecyclePlayground() {
 			animation.onfinish = null
 		}
 	}, [playing, cursor, trace])
+
+	function toggleExpanded() {
+		if (!expanded)
+			inline.current = {
+				cursor,
+				left: railRoot.current!.parentElement!.scrollLeft,
+				top: window.scrollY
+			}
+		if (reducedMotion || !document.startViewTransition) {
+			setExpanded(!expanded)
+			return
+		}
+
+		const root = playground.current!
+		const direction = expanded ? 'close' : 'open'
+		root.dataset.playgroundTransition = direction
+		const transition = document.startViewTransition(() => {
+			flushSync(() => setExpanded(!expanded))
+		})
+		void transition.finished.then(() => {
+			if (root.dataset.playgroundTransition === direction)
+				delete root.dataset.playgroundTransition
+		})
+	}
+
+	useLayoutEffect(() => {
+		if (!expanded) {
+			if (!inline.current) return
+			if (inline.current.cursor === cursor)
+				railRoot.current!.parentElement!.scrollLeft =
+					inline.current.left
+			window.scrollTo({ top: inline.current.top, behavior: 'instant' })
+			inline.current = null
+			expandButton.current!.focus({ preventScroll: true })
+			return
+		}
+
+		// Keep body-portaled menus and tooltips available above the playground.
+		const root = playground.current!
+		const background: Element[] = []
+		let node: Element = root
+		while (node !== document.body) {
+			const parent = node.parentElement!
+			for (const sibling of parent.children) {
+				if (sibling === node || sibling.hasAttribute('inert')) continue
+				sibling.setAttribute('inert', '')
+				background.push(sibling)
+			}
+			node = parent
+		}
+		expandButton.current!.focus({ preventScroll: true })
+		function dismiss(event: KeyboardEvent) {
+			if (
+				event.key === 'Escape' &&
+				!event.defaultPrevented &&
+				!root.querySelector(
+					'[aria-haspopup="menu"][aria-expanded="true"]'
+				)
+			)
+				toggleExpanded()
+		}
+		document.addEventListener('keydown', dismiss)
+		return () => {
+			document.removeEventListener('keydown', dismiss)
+			for (const sibling of background) sibling.removeAttribute('inert')
+		}
+	}, [expanded])
 
 	function renderEvent(entry: TraceStep, above: boolean) {
 		const revealed = isRevealed(entry, active)
@@ -636,13 +739,18 @@ export function LifecyclePlayground() {
 	const canContinue = active >= 0 && !complete
 	const playLabel = playing ? 'Pause' : canContinue ? 'Continue' : 'Request'
 	const controlLabel = showFollow
-		? '@max-[27rem]/lifecycle:sr-only'
-		: '@max-[19rem]/lifecycle:sr-only'
+		? '@max-[30rem]/lifecycle:sr-only'
+		: '@max-[22rem]/lifecycle:sr-only'
+	const ExpandIcon = expanded ? IconMinimize : IconMaximize
 
 	return (
 		<div
 			className="spica-surface not-content @container/lifecycle my-6 w-full min-w-0 font-sans text-sm leading-[1.5] text-ink [&_:is(code,pre)]:whitespace-pre-wrap [&_:is(code,pre)]:font-mono [&_:is(code,pre)]:text-xs [&_:is(code,pre)]:leading-[1.6] [&_:is(code,pre)]:[overflow-wrap:anywhere] motion-reduce:[&_*]:[animation:none] motion-reduce:[&_*]:[scale:none] motion-reduce:[&_*]:[transition:none] motion-reduce:[&_*::after]:[animation:none] motion-reduce:[&_*::after]:[scale:none] motion-reduce:[&_*::after]:[transition:none] motion-reduce:[&_*::before]:[animation:none] motion-reduce:[&_*::before]:[scale:none] motion-reduce:[&_*::before]:[transition:none]"
 			data-playground
+			ref={playground}
+			role={expanded ? 'dialog' : undefined}
+			aria-modal={expanded || undefined}
+			aria-label={expanded ? 'Request lifecycle playground' : undefined}
 		>
 			<div className="spica-code-frame min-w-0 font-sans!">
 				<RequestTrack
@@ -656,12 +764,12 @@ export function LifecyclePlayground() {
 				>
 					<div
 						data-lg-ignore=""
-						className="sticky left-0 flex w-full justify-end px-2.5 pt-2.5"
+						className="sticky top-0 left-0 z-20 flex w-full justify-end px-2.5 pt-2.5"
 					>
 						<div
 							role="group"
 							aria-label="Request playback"
-							className="inline-flex gap-1 rounded-full border border-border bg-base p-1 [&>button]:min-h-9 [&>button]:px-2 [&>button:disabled]:bg-transparent @min-[20rem]/lifecycle:[&>button]:px-2.5"
+							className="inline-flex gap-1 rounded-full border border-border bg-base p-1 [&>button]:min-h-9 [&>button]:px-1.5 [&>button:disabled]:bg-transparent @min-[20rem]/lifecycle:[&>button]:px-2.5"
 						>
 							<Button
 								variant="secondary"
@@ -716,15 +824,32 @@ export function LifecyclePlayground() {
 									size="sm"
 									onClick={() => setFollowing(true)}
 								>
-									<span>
+									<IconFocus2
+										size={15}
+										className="@min-[22rem]/lifecycle:hidden"
+										aria-hidden
+									/>
+									<span className="@max-[22rem]/lifecycle:sr-only">
 										Follow
-										<span className="@max-[22rem]/lifecycle:sr-only">
+										<span className="@max-[25rem]/lifecycle:sr-only">
 											{' '}
 											request
 										</span>
 									</span>
 								</Button>
 							) : null}
+							<IconButton
+								ref={expandButton}
+								className="rounded-full px-0!"
+								label={
+									expanded
+										? 'Exit full screen'
+										: 'Expand playground'
+								}
+								onClick={toggleExpanded}
+							>
+								<ExpandIcon size={16} aria-hidden />
+							</IconButton>
 						</div>
 					</div>
 					{/* Each side needs a 1.25rem gap plus four 2rem rows for the stage, two hooks and a built-in. */}
@@ -862,46 +987,21 @@ export function LifecyclePlayground() {
 									<dt>body</dt>
 									<dd>
 										<code>
-											{inspected.snapshot.body
-												? JSON.stringify(
-														inspected.snapshot.body
-													)
-												: failed('bodyParser')
-													? 'Failed to parse'
-													: 'Not parsed yet'}
+											<StoryText instant>{values.body}</StoryText>
 										</code>
 									</dd>
 								</div>
 								<div>
 									<dt>Request validation</dt>
 									<dd>
-										{inspected.snapshot.validated
-											? 'Passed'
-											: failed('validation')
-												? 'Failed'
-												: 'Not run yet'}
+										<StoryText instant>{values.validation}</StoryText>
 									</dd>
 								</div>
 								<div>
 									<dt>responseValue</dt>
 									<dd>
 										<code>
-											{inspected.snapshot
-												.responseValue === null
-												? inspected.snapshot.sent
-													? 'Not available'
-													: 'Not returned yet'
-												: typeof inspected.snapshot
-															.responseValue ===
-															'object' &&
-													  inspected.snapshot
-															.responseValue
-															.kind === 'Response'
-													? `Response { status: ${inspected.snapshot.responseValue.status}, body: ${JSON.stringify(inspected.snapshot.responseValue.response)} }`
-													: JSON.stringify(
-															inspected.snapshot
-																.responseValue
-														)}
+											<StoryText instant>{values.responseValue}</StoryText>
 										</code>
 									</dd>
 								</div>
@@ -909,18 +1009,16 @@ export function LifecyclePlayground() {
 									<dt>set.headers</dt>
 									<dd>
 										<code>
-											{JSON.stringify(
-												inspected.snapshot.headers
-											)}
+											<StoryText instant>{values.headers}</StoryText>
 										</code>
 									</dd>
 								</div>
-								{inspected.snapshot.error ? (
+								{values.error ? (
 									<div>
 										<dt>error</dt>
 										<dd>
 											<code>
-												{inspected.snapshot.error}
+												<StoryText instant highlightOnMount>{values.error}</StoryText>
 											</code>
 										</dd>
 									</div>
@@ -938,20 +1036,24 @@ export function LifecyclePlayground() {
 										: 'mt-1.5 text-[0.8125rem] text-ink-soft'
 								}
 							>
-								{response
-									? `${response.status} ${statusText[response.status]}`
-									: 'No response yet.'}
+								<StoryText instant>
+									{response
+										? `${response.status} ${statusText[response.status]}`
+										: 'No response yet.'}
+								</StoryText>
 							</div>
 							{response && (
 								<pre className="m-0">
-									{response.headers['content-type'] ===
-									'application/problem+json'
-										? JSON.stringify(
-												JSON.parse(response.body),
-												null,
-												2
-											)
-										: response.body}
+									<StoryText instant highlightOnMount>
+										{response.headers['content-type'] ===
+										'application/problem+json'
+											? JSON.stringify(
+													JSON.parse(response.body),
+													null,
+													2
+												)
+											: response.body}
+									</StoryText>
 								</pre>
 							)}
 						</div>

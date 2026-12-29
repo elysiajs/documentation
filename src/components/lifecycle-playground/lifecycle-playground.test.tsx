@@ -43,6 +43,7 @@ test('the idle timeline shows the request snapshot without selecting a pending e
 		expect(event).not.toMatch(/\sdisabled(?:\s|=|>)/)
 	}
 	expect(html).toContain('No response yet.')
+	expect(html).not.toContain('plugin-story__text--changed')
 	expect(html).not.toContain('data-selected=')
 	expect(html).toContain(buildTrace([])[0].log)
 	expect(html).toContain('Not parsed yet')
