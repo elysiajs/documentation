@@ -311,7 +311,7 @@ h3 {
 	.expressive-code {
 		--ec-tm-insBg: var(--color-success-soft);
 		--ec-tm-delBg: var(--color-danger-soft);
-		--ec-tm-lineMarkerAccentWd: 0px;
+		--ec-tm-lineMarkerAccentWd: var(--ec-gtrBrdWd);
 	}
 
 	[data-code-highlights] > span {
@@ -329,8 +329,21 @@ h3 {
 
 	.expressive-code .ec-line:is(.mark, .ins, .del) {
 		border-radius: var(--interactive-highlight-radius);
-		margin-inline: 0.375rem;
-		overflow: clip;
+		background: none;
+		isolation: isolate;
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: 0 0.375rem;
+			z-index: -1;
+			border-radius: inherit;
+			background: var(--tmLineBgCol);
+		}
+
+		& > .code {
+			border-inline-start-color: transparent;
+		}
 	}
 
 	.expressive-code

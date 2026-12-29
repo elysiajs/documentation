@@ -1,12 +1,8 @@
 ---
-// The full document for one tutorial lesson. `<!doctype html>` has to be the very first thing
-// this component emits and `<head>` has to be literal markup — that is the only shape Astro
-// injects its bundled CSS, the island runtime and the Expressive Code assets into.
-//
-// global.css declares the `@layer` order on its first line, so it is imported first.
 import '../../styles/global.css'
 import './tutorial.css'
 import '../ui/ripple.css'
+
 // Vite injects Monaco's lazy styles in dev, but Astro omits them from the production build.
 import monacoCss from '../../../node_modules/monaco-editor/min/vs/editor/editor.main.css?url'
 
@@ -21,6 +17,7 @@ import { generatedOgSize, ogImagePath } from '../../lib/og'
 interface Props {
 	title: string
 	description: string
+
 	/** interdoc path shown in the docs tab. */
 	doc?: string
 }
@@ -29,13 +26,10 @@ const { title, description, doc = '/' } = Astro.props
 
 const found = findLesson(Astro.url.pathname)
 const pageId = Astro.url.pathname.replace(/^\/+|\/+$/g, '')
-const id =
-	found?.id ?? (pageId || 'index')
+const id = found?.id ?? (pageId || 'index')
 const fullTitle = `${title} - Elysia tutorial`
 const ogImage = new URL(ogImagePath(pageId), Astro.site)
 
-// Testcase predicates are functions, and Astro serialises island props as JSON — only the two
-// display strings may cross into the island. `playground.tsx` loads the executable module itself.
 const data = import.meta.glob<{
 	testcases?: { title: string; description: string }[]
 }>('/src/pages/tutorial/**/_data.ts', { eager: true })
@@ -52,10 +46,17 @@ const content = dedupeCodeStyles(await Astro.slots.render('default'))
 const answer = Astro.slots.has('answer')
 	? dedupeCodeStyles(await Astro.slots.render('answer'))
 	: null
-// Astro's React renderer strips resource links, so emit those outside the answer island.
-const answerLinks = answer?.match(/<link\s[^>]*rel="(?:preload|modulepreload|stylesheet|preconnect|dns-prefetch)"[^>]*>/g) ?? []
-const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), answer ?? '')
 
+// Astro's React renderer strips resource links, so emit those outside the answer island.
+const answerLinks =
+	answer?.match(
+		/<link\s[^>]*rel="(?:preload|modulepreload|stylesheet|preconnect|dns-prefetch)"[^>]*>/g
+	) ?? []
+
+const answerHtml = answerLinks.reduce(
+	(html, link) => html.replace(link, ''),
+	answer ?? ''
+)
 ---
 
 <!doctype html>
@@ -63,14 +64,23 @@ const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), an
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+		/>
 		<title>{fullTitle}</title>
 		<meta name="description" content={description} />
 		<meta property="og:title" content={fullTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:width" content={String(generatedOgSize.width)} />
-		<meta property="og:image:height" content={String(generatedOgSize.height)} />
+		<meta
+			property="og:image:width"
+			content={String(generatedOgSize.width)}
+		/>
+		<meta
+			property="og:image:height"
+			content={String(generatedOgSize.height)}
+		/>
 		<meta property="og:image:type" content="image/jpeg" />
 		<meta property="og:image:alt" content={fullTitle} />
 		<meta name="twitter:card" content="summary_large_image" />
@@ -140,20 +150,53 @@ const answerHtml = answerLinks.reduce((html, link) => html.replace(link, ''), an
 					</article>
 
 					<div class="mt-6 flex flex-col gap-6">
-						{rows.length > 0 && <TaskList client:load testcases={rows} />}
-						{answer && <>
-							<Fragment set:html={answerLinks.join('')} />
-							<Answer client:load html={answerHtml} />
-						</>}
-						<nav class="tutorial-lesson-nav grid items-start gap-4 border-t border-border pt-6" aria-label="Lessons">
-							{found?.prev && <a href={found.prev.href} class="min-w-0 rounded-lg text-ink no-underline focus-ring hover:text-primary-ink">
-								<span class="block text-xs text-ink-soft">← Previous</span>
-								<span class="mt-1 block font-display text-lg">{found.prev.title}</span>
-							</a>}
-							{found?.next && <a href={found.next.href} class="col-start-2 min-w-0 rounded-lg text-right text-ink no-underline focus-ring hover:text-primary-ink">
-								<span class="block text-xs text-ink-soft">Next →</span>
-								<span class="mt-1 block font-display text-lg">{found.next.title}</span>
-							</a>}
+						{
+							rows.length > 0 && (
+								<TaskList client:load testcases={rows} />
+							)
+						}
+						{
+							answer && (
+								<>
+									<Fragment set:html={answerLinks.join('')} />
+									<Answer client:load html={answerHtml} />
+								</>
+							)
+						}
+						<nav
+							class="tutorial-lesson-nav grid items-start gap-4 border-t border-border pt-6"
+							aria-label="Lessons"
+						>
+							{
+								found?.prev && (
+									<a
+										href={found.prev.href}
+										class="min-w-0 rounded-lg text-ink no-underline focus-ring hover:text-primary-ink"
+									>
+										<span class="block text-xs text-ink-soft">
+											← Previous
+										</span>
+										<span class="mt-1 block font-display text-lg">
+											{found.prev.title}
+										</span>
+									</a>
+								)
+							}
+							{
+								found?.next && (
+									<a
+										href={found.next.href}
+										class="col-start-2 min-w-0 rounded-lg text-right text-ink no-underline focus-ring hover:text-primary-ink"
+									>
+										<span class="block text-xs text-ink-soft">
+											Next →
+										</span>
+										<span class="mt-1 block font-display text-lg">
+											{found.next.title}
+										</span>
+									</a>
+								)
+							}
 						</nav>
 					</div>
 				</div>

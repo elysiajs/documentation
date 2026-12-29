@@ -27,7 +27,9 @@ Then use it:
 import { Elysia } from 'elysia'
 import { cors } from '@elysia/cors'
 
-new Elysia().use(cors()).listen(3000)
+new Elysia()
+    .use(cors())
+    .listen(3000)
 ```
 
 This will set Elysia to accept requests from any origin.

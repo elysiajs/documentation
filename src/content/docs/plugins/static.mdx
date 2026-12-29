@@ -5,6 +5,7 @@ template: splash
 ---
 
 import InteractiveDocLayout from '../../../components/interactive-code/layout.astro';
+import { FileTree } from '../../../components/ui/file-tree';
 import '../../../styles/routing.css';
 
 <div class="essential-page">
@@ -33,14 +34,36 @@ new Elysia()
 By default, the static plugin's folder is `public`, and it is registered with the `/public` prefix.
 
 Suppose your project structure is:
-```text
-| - src
-  | - index.ts
-| - public
-  | - takodachi.png
-  | - nested
-    | - takodachi.png
-```
+
+<FileTree
+    client:load
+    variant="card"
+    mono
+    dense
+    nodes={[
+        {
+            id: 'src',
+            name: 'src',
+            children: [{ id: 'src/index.ts', name: 'index.ts' }]
+        },
+        {
+            id: 'public',
+            name: 'public',
+            children: [
+                { id: 'public/takodachi.png', name: 'takodachi.png' },
+                {
+                    id: 'public/nested',
+                    name: 'nested',
+                    children: [
+                        { id: 'public/nested/takodachi.png', name: 'takodachi.png' }
+                    ]
+                }
+            ]
+        }
+    ]}
+    defaultExpanded={['src', 'public', 'public/nested']}
+    className="not-content my-6"
+/>
 
 The available paths will become:
 - /public/takodachi.png

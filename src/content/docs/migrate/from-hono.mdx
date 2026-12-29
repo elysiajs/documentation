@@ -15,12 +15,6 @@ import '../../../styles/comparison.css';
 
 <h1 id="_top">From Hono to Elysia</h1>
 
-:::note[Elysia v2]
-
-The Elysia examples use v2: route options precede the handler, lifecycle methods use their event names, and request-derived values use `derive`. The other framework examples show a typical setup for that framework; they are migration examples rather than a survey of every current capability. Framework integrations have their own release compatibility; check those packages when migrating an application.
-
-:::
-
 This guide is for Hono users who want to see the differences from Elysia including syntax, and how to migrate your application from Hono to Elysia by example.
 
 **Hono** is a fast and lightweight web framework built on Web Standard. It has broad compatibility with multiple runtimes like Deno, Bun, Cloudflare Workers, and Node.js.
@@ -51,6 +45,36 @@ Here's a TLDR comparison between Hono and Elysia to help you decide:
 There is a huge **difference between being compatible and specifically built for** something.
 
 If you decide to use Elysia on Cloudflare Workers, you might miss some of the Cloudflare-specific features that Hono provides out of the box. Similarly, if you use Hono on Bun, you might not get the best performance possible compared to using Elysia.
+
+## Use Interchangably
+
+You can use Hono and Elysia interchangeably in the same project.
+
+Both frameworks are built on Web Standard, so they can be used together.
+
+```ts title="index.ts"
+import { Elysia } from 'elysia'
+import { Hono } from 'hono'
+import { mount } from 'hono/mount'
+
+const subHono = new Hono()
+hono.get('/', (c) => c.text('From sub Hono'))
+
+const subElysia = new Elysia()
+	.mount('/sub-hono', subHono.fetch)
+	.get('/sub-elysia', 'From sub Elysia')
+
+const hono = new Hono()
+hono.use('/sub-elysia', mount(subElysia.fetch))
+hono.get('/', (c) => c.text('From Hono'))
+
+const main = new Elysia()
+	.mount('/hono', hono.fetch)
+	.get('/elysia', 'from elysia')
+	.listen(3000)
+```
+
+This way you can use both frameworks in the same project, or gradually migrate your application from Hono to Elysia or vice-versa.
 
 ## Performance
 Elysia has historically benchmarked faster than Hono thanks to static code analysis.
