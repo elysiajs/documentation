@@ -33,7 +33,7 @@ if (cluster.isPrimary) {
   	for (let i = 0; i < os.availableParallelism(); i++)
     	cluster.fork()
 } else {
-	server.listen({ port: 3000, reusePort: true })
+    server.listen({ port: 3000, reusePort: true })
    
   	console.log(`Worker ${process.pid} started`)
 }
