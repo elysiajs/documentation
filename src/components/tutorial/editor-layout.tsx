@@ -10,7 +10,7 @@ import { ResetButton } from './reset-button';
 const tabDragType = 'application/x-elysia-tutorial-tab';
 const playgroundTreeMinWidth = 190;
 
-function savedTree(key?: string) {
+function savedTree(key?: string, defaultOpen = true) {
 	if (!key) return;
 	try {
 		const { open, width } = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -19,20 +19,21 @@ function savedTree(key?: string) {
 	} catch {
 		// Ignore unavailable storage or malformed preferences.
 	}
-	return { open: true, width: playgroundTreeMinWidth };
+	return { open: defaultOpen, width: playgroundTreeMinWidth };
 }
 
 interface EditorLayoutProps extends ExplorerState {
 	onFilesChange(update: (current: ExplorerState) => ExplorerState): void;
 	treeStorageKey?: string;
+	defaultTreeOpen?: boolean;
 	treeDivider?: string;
 	onReset?(): void;
 	children: ReactNode;
 }
 
-export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset, treeStorageKey, treeDivider, children }: EditorLayoutProps) {
+export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset, treeStorageKey, defaultTreeOpen, treeDivider, children }: EditorLayoutProps) {
 	const treeMinWidth = treeStorageKey ? playgroundTreeMinWidth : 150;
-	const initialTree = useMemo(() => savedTree(treeStorageKey), [treeStorageKey]);
+	const initialTree = useMemo(() => savedTree(treeStorageKey, defaultTreeOpen), [treeStorageKey, defaultTreeOpen]);
 	const [showTree, setShowTree] = useState(initialTree?.open ?? false);
 	const [resetGeneration, setResetGeneration] = useState(0);
 	const treePanel = usePanelRef();
@@ -47,8 +48,11 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 
 	useEffect(() => {
 		// The outer split settles after the explorer's initial size is measured.
-		if (!initialTree?.open) return;
-		const frame = requestAnimationFrame(() => treePanel.current?.resize(initialTree.width));
+		if (!initialTree) return;
+		const frame = requestAnimationFrame(() => {
+			if (initialTree.open) treePanel.current?.resize(initialTree.width);
+			else treePanel.current?.collapse();
+		});
 		return () => cancelAnimationFrame(frame);
 	}, [initialTree, treePanel]);
 

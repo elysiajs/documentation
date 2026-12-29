@@ -179,6 +179,7 @@ function Playground({ code, method, path, preview, edit, draftKey, ready }: Exam
 					<EditorLayout
 						key={generation}
 						treeStorageKey={`elysia-playground:docs-explorer-${mode}`}
+						defaultTreeOpen={wide}
 						treeDivider={columnDivider}
 						{...files}
 						onFilesChange={(change) => {
