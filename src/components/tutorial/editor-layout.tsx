@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconFolder, IconX } from '@tabler/icons-react';
+import { Reorder } from 'motion/react';
 import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels';
 import { cn } from '../../lib/cn';
 import { IconButton } from '../ui/icon-button';
@@ -7,7 +8,6 @@ import { FileExplorer } from './file-explorer';
 import { reorderOpenTab, type ExplorerState } from './file-operations';
 import { ResetButton } from './reset-button';
 
-const tabDragType = 'application/x-elysia-tutorial-tab';
 const playgroundTreeMinWidth = 190;
 
 function savedTree(key?: string, defaultOpen = true) {
@@ -40,8 +40,6 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 	const treeTransition = useRef(false);
 	const treeTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const treeOpen = useRef(showTree);
-	const draggedTab = useRef<string | null>(null);
-	const [tabDrop, setTabDrop] = useState<{ file: string; side: 'before' | 'after' } | null>(null);
 	const group = useRef<HTMLDivElement>(null);
 	const separator = useRef<HTMLDivElement>(null);
 	const treeId = useId();
@@ -107,30 +105,17 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 		<div className="spica-surface flex h-full min-h-0 flex-col text-ink">
 			<header className="flex shrink-0 items-center gap-1 border-0 p-1">
 				<IconButton label="Toggle file explorer" size="sm" variant='ghost' active={showTree} aria-expanded={showTree} aria-controls={treeId} onClick={(event) => toggleTree(event.detail > 0)}><IconFolder size={18} stroke={1.5} /></IconButton>
-				<nav aria-label="Open files" className="-m-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1" onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setTabDrop(null); }}>
+				<Reorder.Group as="nav" aria-label="Open files" axis="x" layoutScroll values={tabs.files}
+					className="-m-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1"
+					onReorder={(files) => onFilesChange((current) => ({
+						...current,
+						tabs: { files, active: files.indexOf(current.tabs.files[current.tabs.active]) }
+					}))}
+				>
 					{tabs.files.map((file, index) => (
-						<div key={file}
+						<Reorder.Item as="div" key={file} value={file} layout="position" tabIndex={-1}
 							className={cn('relative flex shrink-0 select-none items-center rounded-lg bg-transparent hover:bg-surface-2 focus-within:bg-surface-2', index === tabs.active && 'bg-primary-soft text-primary-deep hover:bg-primary-soft focus-within:bg-primary-soft')}
-							draggable
-							onDragStart={(event) => { draggedTab.current = file; event.dataTransfer.setData(tabDragType, file); event.dataTransfer.effectAllowed = 'move'; }}
-							onDragEnd={() => { draggedTab.current = null; setTabDrop(null); }}
-							onDragOver={(event) => {
-								if (!draggedTab.current || !event.dataTransfer.types.includes(tabDragType)) return;
-								event.preventDefault(); event.dataTransfer.dropEffect = 'move';
-								const bounds = event.currentTarget.getBoundingClientRect();
-								setTabDrop(draggedTab.current === file ? null : { file, side: event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after' });
-							}}
-							onDrop={(event) => {
-								const source = draggedTab.current;
-								if (!source || !event.dataTransfer.types.includes(tabDragType)) return;
-								event.preventDefault();
-								const bounds = event.currentTarget.getBoundingClientRect();
-								const side = event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after';
-								draggedTab.current = null; setTabDrop(null);
-								onFilesChange((current) => reorderOpenTab(current, source, file, side));
-							}}
 						>
-							{tabDrop?.file === file && <span aria-hidden className={cn('pointer-events-none absolute inset-y-1 w-0.5 rounded-full bg-primary', tabDrop.side === 'before' ? 'left-0' : 'right-0')} />}
 							<button type="button" title={`${file} — Alt+←/→ to reorder`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" onKeyDown={(event) => {
 								if (!event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
 								event.preventDefault();
@@ -145,9 +130,9 @@ export default function EditorLayout({ fs, folders, tabs, onFilesChange, onReset
 								const files = current.tabs.files.filter((entry) => entry !== file);
 								return { ...current, tabs: { files, active: files.includes(activeFile) ? files.indexOf(activeFile) : Math.min(current.tabs.active, files.length - 1) } };
 							})}><IconX size={16} stroke={1.5} /></IconButton>
-						</div>
+						</Reorder.Item>
 					))}
-				</nav>
+				</Reorder.Group>
 				{onReset && <ResetButton onReset={() => {
 					setResetGeneration((value) => value + 1);
 					onReset();

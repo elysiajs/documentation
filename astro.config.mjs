@@ -49,6 +49,17 @@ function browserPathShim() {
 	return plugin
 }
 
+// Both editors load editor.main.css on demand. Global Monaco selectors slow every slider frame.
+/** @type {import('vite').Plugin} */
+const monacoCss = {
+	name: 'tutorial:monaco-css',
+	apply: 'build',
+	enforce: 'pre',
+	load(id) {
+		if (id.includes('/monaco-editor/esm/') && id.endsWith('.css')) return ''
+	}
+}
+
 // Only lifted tabs render a lens without a body. Keep the shadow's barEdge intact.
 /** @type {import('vite').Plugin} */
 const tabDispersion = {
@@ -411,6 +422,6 @@ export default defineConfig({
 				'shiki/langs/shellscript.mjs'
 			]
 		},
-		plugins: [tailwindcss(), browserPathShim(), tabDispersion]
+		plugins: [tailwindcss(), browserPathShim(), monacoCss, tabDispersion]
 	}
 })
