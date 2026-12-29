@@ -147,6 +147,7 @@ Here are some of the official plugins maintained by the Elysia team:
 ## Complementary projects:
 
 -   [prismabox](https://github.com/m1212e/prismabox) - Generator for TypeBox schemas based on your database models, works well with Elysia
+-   [ArkEnv](https://github.com/yamcodes/arkenv) - typesafe environment variables with ArkType, Zod, or Valibot ([Elysia guide](https://arkenv.js.org/docs/guides/use-with-elysia))
 
 ## Project templates:
 
