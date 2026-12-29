@@ -872,3 +872,9 @@ a[target='_blank']:not(:empty):not(:has(*))::after {
 	display: inline-block;
 	margin-inline-start: 0.125rem;
 }
+
+@media (pointer: fine) {
+	html, body {
+		overscroll-behavior: none;
+	}
+}
