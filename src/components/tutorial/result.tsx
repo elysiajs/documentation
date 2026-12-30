@@ -206,6 +206,21 @@ export function RequestFields({
 						<textarea
 							aria-label="Request body"
 							value={input.body}
+							onKeyDown={(event) => {
+								if (
+									event.key !== 'Tab' ||
+									event.shiftKey ||
+									event.ctrlKey ||
+									event.altKey ||
+									event.metaKey ||
+									event.nativeEvent.isComposing
+								) return
+
+								event.preventDefault()
+								const textarea = event.currentTarget
+								textarea.setRangeText('\t', textarea.selectionStart, textarea.selectionEnd, 'end')
+								onInputChange({ body: textarea.value })
+							}}
 							onChange={(event) =>
 								onInputChange({
 									body: event.target.value
