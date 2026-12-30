@@ -130,7 +130,7 @@ if (error?.status === 404) {
 				code: `import { Elysia, problem, HTTPError } from 'elysia'
 
 class NoBook extends HTTPError.id('NO_BOOK') {
-	constructor(public id: string) { super() }
+    constructor(public id: string) { super() }
 }
 
 const app = new Elysia()
