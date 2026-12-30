@@ -134,7 +134,7 @@ class NoBook extends HTTPError.id('NO_BOOK') {
 }
 
 const app = new Elysia()
-    .onError(NoBook, ({ error }) => problem(404, { id: error.id }))
+    .onError(NoBook, () => problem(404))
     .get('/books/:id', ({ params: { id } }) =>
         findBook(id) ?? new NoBook(id)
     )
