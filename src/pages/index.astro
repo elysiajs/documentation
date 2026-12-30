@@ -76,7 +76,9 @@ function layer([scene, name, classes, motion]: Layer) {
 	return {
 		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
-		'data-media': `not (${flatSceneMedia})`,
+		'data-media': motion?.startsWith('flower-')
+			? `not (${flatSceneMedia}), (width < 640px) and (orientation: portrait)`
+			: `not (${flatSceneMedia})`,
 		// Glass capture renders additive overlays with opaque black backgrounds.
 		'data-lg-ignore': classes.includes('mix-blend-plus-lighter')
 			? ''

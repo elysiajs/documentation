@@ -184,7 +184,7 @@ html:not([data-theme='dark']) .landing-stage [data-theme-asset='dark'] {
 	display: none;
 }
 
-/* A single scene avoids compositing a dozen full-screen layers on phones. */
+/* Phones use a flat scene with separate foreground flowers in portrait. */
 .landing-scene {
 	display: none;
 }
@@ -348,7 +348,9 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 
 @media (width < 640px) and (orientation: portrait) {
 	.greenfield:is(.flower-left, .flower-right) {
-		bottom: calc(7rem - 7vh);
+		display: block;
+		/* Keep the flowers in view when the browser bars cover part of the 100vh stage. */
+		bottom: calc(100vh + 7rem - 107dvh);
 	}
 
 	.greenfield.flower-left {
