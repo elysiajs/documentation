@@ -1,0 +1,32 @@
+---
+template: "splash"
+description: "Elysia API reference for prefix."
+editUrl: false
+next: false
+prev: false
+title: "prefix"
+---
+
+import InteractiveDocLayout from "../../../../components/interactive-code/layout.astro";
+import "../../../../styles/routing.css";
+
+<div class="essential-page">
+<InteractiveDocLayout>
+<div class="content-layout">
+<h1 id="_top">prefix</h1>
+
+```ts
+const prefix: <T, Models>(prefix, models) => { [k in keyof Models as `${T}.${k & string}`]: Models[k] } & object;
+```
+
+Defined in: elysia/dist/utils.d.ts:258
+
+## Type Declaration
+
+| Name | Type | Defined in |
+| ------ | ------ | ------ |
+| `capitalize()` | \<`T`, `Models`\>(`prefix`, `models`) => `` { [k in keyof Models as `${T}.${Capitalize<k & string>}`]: Models[k] } `` | elysia/dist/utils.d.ts:259 |
+
+</div>
+</InteractiveDocLayout>
+</div>

@@ -15,6 +15,7 @@
 }
 
 html {
+	accent-color: var(--color-primary);
 	scroll-behavior: smooth;
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in oklab, var(--color-ink-soft) 20%, transparent) transparent;
@@ -310,7 +311,7 @@ h3 {
 	.expressive-code {
 		--ec-tm-insBg: var(--color-success-soft);
 		--ec-tm-delBg: var(--color-danger-soft);
-		--ec-tm-lineMarkerAccentWd: 0px;
+		--ec-tm-lineMarkerAccentWd: var(--ec-gtrBrdWd);
 	}
 
 	[data-code-highlights] > span {
@@ -328,8 +329,21 @@ h3 {
 
 	.expressive-code .ec-line:is(.mark, .ins, .del) {
 		border-radius: var(--interactive-highlight-radius);
-		margin-inline: 0.375rem;
-		overflow: clip;
+		background: none;
+		isolation: isolate;
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: 0 0.375rem;
+			z-index: -1;
+			border-radius: inherit;
+			background: var(--tmLineBgCol);
+		}
+
+		& > .code {
+			border-inline-start-color: transparent;
+		}
 	}
 
 	.expressive-code
@@ -474,6 +488,33 @@ a.spica-card[href]:active {
 	padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 }
 
+.docs-ask-glass {
+	inset: -1px;
+	--ask-glass-tint: color-mix(in srgb, var(--color-surface) 90%, transparent);
+	background: transparent;
+
+	html[data-theme='dark'] & {
+		--ask-glass-tint: color-mix(in srgb, var(--color-surface-2) 90%, transparent);
+	}
+
+	&[data-hidden] {
+		visibility: hidden;
+		transition: visibility 0s 160ms;
+	}
+}
+
+.docs-ask-bar:has(.docs-ask-glass[data-lg-entered]:not([data-lg-fallback])) {
+	&::before {
+		display: none;
+	}
+
+	> form {
+		background: transparent;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+}
+
 .docs-page .sl-container > footer > .meta {
 	margin-block-start: 0;
 }
@@ -510,6 +551,11 @@ starlight-theme-select select {
 	}
 }
 
+.docs-floating {
+	-webkit-backdrop-filter: var(--glass-blur-small);
+	backdrop-filter: var(--glass-blur-small);
+}
+
 .docs-floating[data-sidebar-expanded] {
 	border-radius: 1.5rem;
 }
@@ -523,6 +569,28 @@ starlight-theme-select select {
 @media (scripting: enabled) and (width < 64rem) {
 	.docs-page .desktop-outline {
 		display: none;
+	}
+}
+
+@media screen and (width < 64rem) {
+	body:has(.docs-floating[data-outline-open], [data-blog-article] > .desktop-outline[data-open]) {
+		overflow: hidden;
+	}
+
+	.docs-backdrop:has(~ .docs-floating[data-outline-open]) {
+		display: block;
+	}
+
+	[data-blog-article]:has(> .desktop-outline[data-open])::before {
+		content: '';
+		position: fixed;
+		inset: 0;
+		z-index: 46;
+		background: color-mix(in oklch, var(--color-night) 8%, transparent);
+	}
+
+	[data-blog-article] > .desktop-outline[data-open] {
+		z-index: 47;
 	}
 }
 
@@ -546,13 +614,92 @@ starlight-theme-select select {
 		width: 96px;
 	}
 	/* Explicit lengths (outline ones measured in JS): interpolate-size is Chromium-only, so Safari would snap to max-content/auto. */
-	.docs-floating[data-sidebar-expanded] {
+	.docs-floating[data-sidebar-expanded],
+	.docs-nav-glass-layer[data-warming] {
 		width: calc(var(--docs-drawer-width) + 0.25rem + 2px);
 		height: calc(var(--docs-drawer-height) + 0.25rem + 2px);
 	}
 	.docs-floating[data-outline-open] {
 		width: calc(var(--outline-width) + 0.25rem + 2px);
 		height: calc(var(--outline-height) + 0.25rem + 2px);
+	}
+
+	.docs-floating:is([data-sidebar-expanded], [data-outline-open]):not([data-nav-glass]) {
+		background-color: color-mix(in oklab, var(--color-surface-raised) 96%, transparent);
+	}
+
+	.docs-nav-glass-layer {
+		--nav-glass-tint: color-mix(in srgb, var(--color-surface) var(--nav-tint-strength, 50%), transparent);
+		position: fixed;
+		inset: 0 auto auto 0;
+		z-index: 45;
+		pointer-events: none;
+		transform-origin: top left;
+		border-radius: 1.5rem;
+
+		html[data-theme='dark'] & {
+			--nav-glass-tint: color-mix(in srgb, var(--color-surface-2) var(--nav-tint-strength, 50%), transparent);
+		}
+
+		&.docs-nav-glass-trigger {
+			--nav-tint-strength: 90%;
+			border-radius: 1rem;
+
+			&::before,
+			> [data-lg-canvas] {
+				transform: var(--nav-trigger-transform, none);
+			}
+		}
+
+		&[data-warming] {
+			inset: 0.5rem auto auto 0.5rem;
+			clip-path: inset(100%);
+		}
+
+		&:not([data-lg-entered])::before,
+		&[data-lg-fallback]::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			z-index: -2;
+			border-radius: inherit;
+			background: var(--color-surface-raised);
+			box-shadow: inset 0 0 0 1px var(--color-border-strong), var(--shadow-md);
+
+			@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+				background: var(--nav-glass-tint);
+				-webkit-backdrop-filter: var(--glass-blur);
+				backdrop-filter: var(--glass-blur);
+
+				@media (prefers-reduced-transparency: reduce) {
+					background: var(--color-surface-raised);
+					-webkit-backdrop-filter: none;
+					backdrop-filter: none;
+				}
+			}
+		}
+	}
+
+	.docs-floating[data-nav-glass] {
+		transition: none;
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+
+		> * {
+			transition: none;
+		}
+
+		&[data-nav-glass='opening'][data-sidebar-expanded] .sidebar-active {
+			transition: none;
+		}
+
+		> [hidden] {
+			display: none;
+			opacity: 0;
+		}
 	}
 
 	.docs-floating > * {
@@ -590,10 +737,6 @@ starlight-theme-select select {
 	padding-inline: 1rem;
 	background-color: var(--sl-color-bg-sidebar);
 	--sidebar-fade-direction: to bottom;
-}
-
-html[data-theme='dark'] .docs-floating {
-	--sl-color-bg-sidebar: var(--color-surface-raised);
 }
 
 .docs-sidebar .top-level {
@@ -649,7 +792,7 @@ html[data-theme='dark'] .docs-floating {
 	backdrop-filter: blur(6px);
 }
 
-@media (forced-colors: active) {
+@media (forced-colors: active), (width < 80rem) {
 	.docs-sidebar-header::before,
 	.docs-sidebar-header::after,
 	.docs-sidebar > [class~='md:sl-hidden']::before,
@@ -659,7 +802,9 @@ html[data-theme='dark'] .docs-floating {
 }
 
 @media (width < 80rem) {
-	.docs-sidebar-pane {
+	.docs-sidebar-pane,
+	.docs-sidebar-header,
+	.docs-sidebar > [class~='md:sl-hidden'] {
 		background: transparent;
 	}
 }
@@ -726,4 +871,10 @@ a[target='_blank']:not(:empty):not(:has(*))::after {
 	content: '↗';
 	display: inline-block;
 	margin-inline-start: 0.125rem;
+}
+
+@media (pointer: fine) {
+	html, body {
+		overscroll-behavior: none;
+	}
 }

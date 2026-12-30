@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
 	IconAlertTriangle,
 	IconCode,
@@ -41,6 +41,7 @@ export interface ResultState {
 export type ResultTab = 'preview' | 'response' | 'console'
 
 interface ResultProps {
+	hideRequestSettings?: boolean
 	input: Input
 	routes: TutorialRoute[]
 	onInputChange(patch: Partial<Input>): void
@@ -169,12 +170,90 @@ function KeyValueRows({
 	)
 }
 
+export function RequestFields({
+	standalone,
+	input,
+	onInputChange,
+	tab,
+	onTabChange,
+	children
+}: Pick<ResultProps, 'input' | 'onInputChange'> & {
+	standalone?: boolean
+	tab: string
+	onTabChange(tab: string): void
+	children?: ReactNode
+}) {
+	return (
+		<>
+			<div className="flex shrink-0 items-center justify-between gap-2 border-0 border-b border-solid border-border p-2">
+				<Tabs
+					aria-label="Request settings fields"
+					tone="white"
+					size="sm"
+					value={tab}
+					onChange={onTabChange}
+					tabs={[
+						{ value: 'body', label: 'Body' },
+						{ value: 'headers', label: 'Headers' },
+						{ value: 'cookie', label: 'Cookie' }
+					]}
+				/>
+				{children}
+			</div>
+			<div className="min-h-0 flex-1 overflow-auto p-2">
+				{tab === 'body' ? (
+					<div className={cn('h-full rounded-xl', !standalone && 'focus-ring')}>
+						<textarea
+							aria-label="Request body"
+							value={input.body}
+							onKeyDown={(event) => {
+								if (
+									event.key !== 'Tab' ||
+									event.shiftKey ||
+									event.ctrlKey ||
+									event.altKey ||
+									event.metaKey ||
+									event.nativeEvent.isComposing
+								) return
+
+								event.preventDefault()
+								const textarea = event.currentTarget
+								textarea.setRangeText('\t', textarea.selectionStart, textarea.selectionEnd, 'end')
+								onInputChange({ body: textarea.value })
+							}}
+							onChange={(event) =>
+								onInputChange({
+									body: event.target.value
+								})
+							}
+							spellCheck={false}
+							className={cn(
+								field,
+								'h-full min-h-16 w-full resize-none align-top',
+								standalone ? 'border-transparent' : 'border-control-border light:border-transparent'
+							)}
+						/>
+					</div>
+				) : (
+					<KeyValueRows
+						key={tab}
+						label={tab === 'headers' ? 'Header' : 'Cookie'}
+						value={input[tab === 'headers' ? 'headers' : 'cookie']}
+						onChange={(value) => onInputChange({ [tab]: value })}
+					/>
+				)}
+			</div>
+		</>
+	)
+}
+
 function formatTime(time: number) {
 	const date = new Date(time)
 	return `${[date.getHours(), date.getMinutes(), date.getSeconds()].map((value) => String(value).padStart(2, '0')).join(':')}.${String(date.getMilliseconds()).padStart(3, '0')}`
 }
 
 export default function Result({
+	hideRequestSettings,
 	input,
 	routes,
 	onInputChange,
@@ -229,7 +308,11 @@ export default function Result({
 							<div className="relative min-w-0 flex-1 rounded-xl has-[>input:focus-visible]:focus-ring">
 								<Combobox.Input
 									aria-label="Request path"
-									className={cn(field, 'h-9 w-full border-control-border pr-8 light:border-transparent')}
+									className={cn(
+										field,
+										'h-9 w-full pr-8',
+										hideRequestSettings ? 'border-transparent' : 'border-control-border light:border-transparent'
+									)}
 									spellCheck={false}
 								/>
 								<Combobox.Trigger
@@ -252,34 +335,36 @@ export default function Result({
 								</Combobox.Positioner>
 							</Combobox.Portal>
 						</Combobox.Root>
-						<Popover.Trigger
-							render={
-								<IconButton
-									label="Request settings"
-									className="group"
-									active={advanced}
-								/>
-							}
-						>
-							<span aria-hidden="true" className="pointer-events-none relative size-[18px]">
-								<IconSettings
-									size={18}
-									stroke={1.5}
-									className={cn(
-										'absolute inset-0 transition-[transform,opacity] duration-(--dur-fast) ease-out group-focus-visible:transition-none motion-reduce:transform-none motion-reduce:transition-none',
-										advanced ? '[transform:rotate(45deg)_scale(.95)] opacity-0' : '[transform:rotate(0deg)_scale(1)] opacity-100'
-									)}
-								/>
-								<IconX
-									size={18}
-									stroke={1.5}
-									className={cn(
-										'absolute inset-0 transition-[transform,opacity] duration-(--dur-fast) ease-out group-focus-visible:transition-none motion-reduce:transform-none motion-reduce:transition-none',
-										advanced ? '[transform:rotate(0deg)_scale(1)] opacity-100' : '[transform:rotate(-45deg)_scale(.95)] opacity-0'
-									)}
-								/>
-							</span>
-						</Popover.Trigger>
+						{!hideRequestSettings && (
+							<Popover.Trigger
+								render={
+									<IconButton
+										label="Request settings"
+										className="group"
+										active={advanced}
+									/>
+								}
+							>
+								<span aria-hidden="true" className="pointer-events-none relative size-[18px]">
+									<IconSettings
+										size={18}
+										stroke={1.5}
+										className={cn(
+											'absolute inset-0 transition-[transform,opacity] duration-(--dur-fast) ease-out group-focus-visible:transition-none motion-reduce:transform-none motion-reduce:transition-none',
+											advanced ? '[transform:rotate(45deg)_scale(.95)] opacity-0' : '[transform:rotate(0deg)_scale(1)] opacity-100'
+										)}
+									/>
+									<IconX
+										size={18}
+										stroke={1.5}
+										className={cn(
+											'absolute inset-0 transition-[transform,opacity] duration-(--dur-fast) ease-out group-focus-visible:transition-none motion-reduce:transform-none motion-reduce:transition-none',
+											advanced ? '[transform:rotate(0deg)_scale(1)] opacity-100' : '[transform:rotate(-45deg)_scale(.95)] opacity-0'
+										)}
+									/>
+								</span>
+							</Popover.Trigger>
+						)}
 					</div>
 					<Tabs
 						aria-label="Result view"
@@ -387,86 +472,40 @@ export default function Result({
 						</>
 					)}
 				</div>
-				<Popover.Portal>
-					<Popover.Positioner
-						side="top"
-						align="end"
-						sideOffset={8}
-						collisionPadding={8}
-						className="spica-surface z-50"
-					>
-						<Popover.Popup className="spica-surface flex h-72 max-h-(--available-height) w-[min(32rem,calc(100vw-1rem))] max-w-(--available-width) flex-col overflow-hidden rounded-2xl border border-solid border-border-strong bg-glass light:bg-surface [backdrop-filter:var(--glass-blur-small)] font-sans text-ink shadow-lg focus-visible:focus-ring focus-inset [transform-origin:var(--transform-origin)] transition-[opacity,scale,translate] duration-[240ms] [transition-timing-function:var(--ease-out),var(--ease-spring),var(--ease-spring)] data-[starting-style]:scale-[.96] data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-100 data-[ending-style]:ease-out data-[instant]:transition-none motion-reduce:transition-none">
-							<Popover.Title className="sr-only">
-								Request settings
-							</Popover.Title>
-							<div className="flex shrink-0 items-center justify-between gap-2 border-0 border-b border-solid border-border p-2">
-								<Tabs
-									aria-label="Request settings fields"
-									tone="white"
-									size="sm"
-									value={advancedTab}
-									onChange={setAdvancedTab}
-									tabs={[
-										{ value: 'body', label: 'Body' },
-										{ value: 'headers', label: 'Headers' },
-										{ value: 'cookie', label: 'Cookie' }
-									]}
-								/>
-								<Popover.Close
-									render={
-										<IconButton
-											label="Close request settings"
-											size="sm"
-										/>
-									}
+				{!hideRequestSettings && (
+					<Popover.Portal>
+						<Popover.Positioner
+							side="top"
+							align="end"
+							sideOffset={8}
+							collisionPadding={8}
+							className="spica-surface z-50"
+						>
+							<Popover.Popup className="spica-surface flex h-72 max-h-(--available-height) w-[min(32rem,calc(100vw-1rem))] max-w-(--available-width) flex-col overflow-hidden rounded-2xl border border-solid border-border-strong bg-glass light:bg-surface [backdrop-filter:var(--glass-blur-small)] font-sans text-ink shadow-lg focus-visible:focus-ring focus-inset [transform-origin:var(--transform-origin)] transition-[opacity,scale,translate] duration-[240ms] [transition-timing-function:var(--ease-out),var(--ease-spring),var(--ease-spring)] data-[starting-style]:scale-[.96] data-[starting-style]:-translate-y-1 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-100 data-[ending-style]:ease-out data-[instant]:transition-none motion-reduce:transition-none">
+								<Popover.Title className="sr-only">
+									Request settings
+								</Popover.Title>
+								<RequestFields
+									input={input}
+									onInputChange={onInputChange}
+									tab={advancedTab}
+									onTabChange={setAdvancedTab}
 								>
-									<IconX size={18} stroke={1.5} />
-								</Popover.Close>
-							</div>
-							<div className="min-h-0 flex-1 overflow-auto p-2">
-								{advancedTab === 'body' ? (
-									<div className="h-full rounded-xl focus-ring">
-										<textarea
-											aria-label="Request body"
-											value={input.body}
-											onChange={(event) =>
-												onInputChange({
-													body: event.target.value
-												})
-											}
-											spellCheck={false}
-											className={cn(
-												field,
-												'h-full min-h-16 w-full resize-none align-top border-control-border light:border-transparent'
-											)}
-										/>
-									</div>
-								) : (
-									<KeyValueRows
-										key={advancedTab}
-										label={
-											advancedTab === 'headers'
-												? 'Header'
-												: 'Cookie'
+									<Popover.Close
+										render={
+											<IconButton
+												label="Close request settings"
+												size="sm"
+											/>
 										}
-										value={
-											input[
-												advancedTab === 'headers'
-													? 'headers'
-													: 'cookie'
-											]
-										}
-										onChange={(value) =>
-											onInputChange({
-												[advancedTab]: value
-											})
-										}
-									/>
-								)}
-							</div>
-						</Popover.Popup>
-					</Popover.Positioner>
-				</Popover.Portal>
+									>
+										<IconX size={18} stroke={1.5} />
+									</Popover.Close>
+								</RequestFields>
+							</Popover.Popup>
+						</Popover.Positioner>
+					</Popover.Portal>
+				)}
 			</section>
 		</Popover.Root>
 	)

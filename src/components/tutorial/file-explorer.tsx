@@ -14,6 +14,7 @@ import {
 	IconTrash
 } from '@tabler/icons-react'
 import { cn } from '../../lib/cn'
+import { ThemeTabs } from '../theme-tabs'
 import { IconButton } from '../ui/icon-button'
 import { menuPanel, menuRow, menuScroll } from '../ui/menu-styles'
 import { MenuIndicator } from '../ui/menu-indicator'
@@ -24,6 +25,7 @@ import {
 	entryKind,
 	folderPaths,
 	moveEntry,
+	openFile,
 	pasteEntry,
 	renameEntry,
 	type ClipboardEntry,
@@ -31,6 +33,7 @@ import {
 } from './file-operations'
 
 interface Props extends ExplorerState {
+	standalone?: boolean
 	onFilesChange(update: (state: ExplorerState) => ExplorerState): void
 }
 type Editing = {
@@ -44,7 +47,7 @@ const parentPath = (path: string) => path.split('/').slice(0, -1).join('/')
 const basename = (path: string) => path.split('/').at(-1) ?? ''
 const dragType = 'application/x-elysia-tutorial-entry'
 
-export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
+export function FileExplorer({ fs, folders, tabs, standalone, onFilesChange }: Props) {
 	const state = { fs, folders, tabs }
 	const allFolders = folderPaths(state)
 	const [expanded, setExpanded] = useState<string[]>(() => allFolders)
@@ -265,16 +268,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 					? current.filter((item) => item !== path)
 					: [...current, path]
 			)
-		else
-			run((current) => {
-				const files = current.tabs.files.includes(path)
-					? current.tabs.files
-					: [...current.tabs.files, path]
-				return {
-					...current,
-					tabs: { files, active: files.indexOf(path) }
-				}
-			})
+		else run((current) => openFile(current, path))
 	}
 	function keyDown(event: KeyboardEvent, path: string) {
 		if (
@@ -409,7 +403,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 		return (
 			<div
 				className="min-w-0 flex-1 py-1 pr-2"
-				style={{ paddingLeft: editing.path ? 0 : 10 + depth * 16 }}
+				style={{ paddingLeft: editing.path ? 0 : `calc(var(--explorer-inset, 10px) + ${depth * 16}px)` }}
 			>
 				<div className="flex items-center gap-1.5">
 					{editing.kind === 'folder' ? (
@@ -425,7 +419,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 							className="shrink-0 text-ink-soft"
 						/>
 					)}
-					<span className="flex min-w-0 flex-1 rounded-md focus-ring">
+					<span className={cn('flex min-w-0 flex-1 rounded-md', !standalone && 'focus-ring')}>
 						<input
 							ref={input}
 							size={12}
@@ -501,11 +495,12 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 								data-path={path}
 								title={
 									path === 'index.ts'
-										? 'index.ts — tutorial entry point'
+										? 'index.ts — entry point'
 										: path
 								}
 								className={cn(
-									'ml-1 flex min-h-8 cursor-pointer select-none items-center gap-1 rounded-md pr-2 text-xs outline-none focus-ring hover:bg-surface-2',
+									'ml-1 flex min-h-8 cursor-pointer select-none items-center gap-1 rounded-md pr-2 text-xs outline-none hover:bg-surface-2',
+									(!standalone || editing?.path !== path) && 'focus-ring',
 									folder
 										? 'font-sans font-semibold'
 										: 'font-mono',
@@ -524,7 +519,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 									dropTarget === path &&
 										'bg-primary-soft outline-solid outline-1 -outline-offset-1 outline-primary'
 								)}
-								style={{ paddingLeft: 6 + depth * 16 }}
+								style={{ paddingLeft: `calc(var(--explorer-inset, 6px) + ${depth * 16}px)` }}
 								onFocus={(event) => {
 									if (event.target === event.currentTarget)
 										setSelected(path)
@@ -592,7 +587,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 
 	return (
 		<div className="flex h-full min-h-0 flex-col text-ink [&_.focus-ring]:focus-inset">
-			<header className="flex shrink-0 items-center gap-0.5 py-1.5 pl-3">
+			<header className="flex shrink-0 items-center gap-0.5 py-1.5 pl-[var(--explorer-inset,0.75rem)]">
 				<span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink-soft">
 					Files
 				</span>
@@ -616,7 +611,8 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 			}}>
 				<ContextMenu.Trigger
 					className={cn(
-						'min-h-12 flex-1 overflow-auto pb-8',
+						'flex-1 overflow-auto pb-8',
+						standalone ? 'min-h-0' : 'min-h-12',
 						dropTarget === '' &&
 							'bg-primary-soft outline-solid outline-1 -outline-offset-1 outline-primary'
 					)}
@@ -695,7 +691,7 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 					<div
 						ref={tree}
 						role="tree"
-						aria-label="Tutorial files"
+						aria-label="Project files"
 						className="min-w-full w-max"
 					>
 						<ul role="none" className="m-0 list-none p-0">
@@ -731,6 +727,14 @@ export function FileExplorer({ fs, folders, tabs, onFilesChange }: Props) {
 			>
 				{message}
 			</p>
+			{standalone && (
+				<footer className="flex shrink-0 items-end justify-between gap-1 px-1">
+					<img src="/assets/elysia_v.svg" alt="Elysia" width={96} height={53} className="h-auto w-24 min-w-0" />
+					<div style={{ zoom: 0.9 }}>
+						<ThemeTabs />
+					</div>
+				</footer>
+			)}
 		</div>
 	)
 }

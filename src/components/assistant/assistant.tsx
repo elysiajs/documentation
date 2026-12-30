@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Bar } from './bar'
-import { mount, takeOpener, useAssistant, wide } from './store'
+import { mount, primaryTouch, takeOpener, useAssistant, wide } from './store'
 
 const loadPanel = () => import('./panel')
 const Panel = lazy(loadPanel)
@@ -48,17 +48,31 @@ export default function Assistant() {
 	useEffect(() => {
 		if (open) setLoaded(true)
 		else if (wasOpen.current) {
-			const opener = takeOpener()
-			// the ⌘K row and shortcuts leave no visible opener, Search is the nearest entry
-			if (opener)
-				(usable(opener)
+			let opener = takeOpener()
+			if (opener) {
+				// Return to the bar without raising the touch keyboard again.
+				if (
+					opener.matches('.docs-ask-bar input') &&
+					primaryTouch() &&
+					!wide().matches
+				)
+					opener =
+						opener
+							.closest('form')
+							?.querySelector<HTMLButtonElement>(
+								'button[type="submit"]'
+							) ?? null
+
+				// the ⌘K row and shortcuts leave no visible opener, Search is the nearest entry
+				const target = usable(opener)
 					? opener
 					: [
 							...document.querySelectorAll<HTMLElement>(
 								'[data-docs-search]'
 							)
 						].find(usable)
-				)?.focus()
+				target?.focus()
+			}
 		}
 
 		wasOpen.current = open

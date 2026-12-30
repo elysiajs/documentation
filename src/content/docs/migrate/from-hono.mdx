@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../components/ui/card';
+import ComparisonChart from '../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../components/interactive-code/layout.astro';
 import '../../../styles/routing.css';
 import '../../../styles/comparison.css';
@@ -14,12 +15,6 @@ import '../../../styles/comparison.css';
 <div class="content-layout">
 
 <h1 id="_top">From Hono to Elysia</h1>
-
-:::note[Elysia v2]
-
-The Elysia examples use v2: route options precede the handler, lifecycle methods use their event names, and request-derived values use `derive`. The other framework examples show a typical setup for that framework; they are migration examples rather than a survey of every current capability. Framework integrations have their own release compatibility; check those packages when migrating an application.
-
-:::
 
 This guide is for Hono users who want to see the differences from Elysia including syntax, and how to migrate your application from Hono to Elysia by example.
 
@@ -52,15 +47,43 @@ There is a huge **difference between being compatible and specifically built for
 
 If you decide to use Elysia on Cloudflare Workers, you might miss some of the Cloudflare-specific features that Hono provides out of the box. Similarly, if you use Hono on Bun, you might not get the best performance possible compared to using Elysia.
 
+## Use Interchangably
+
+You can use Hono and Elysia interchangeably in the same project.
+
+Both frameworks are built on Web Standard, so they can be used together.
+
+```ts title="index.ts"
+import { Elysia } from 'elysia'
+import { Hono } from 'hono'
+import { mount } from 'hono/mount'
+
+const subHono = new Hono()
+hono.get('/', (c) => c.text('From sub Hono'))
+
+const subElysia = new Elysia()
+	.mount('/sub-hono', subHono.fetch)
+	.get('/sub-elysia', 'From sub Elysia')
+
+const hono = new Hono()
+hono.use('/sub-elysia', mount(subElysia.fetch))
+hono.get('/', (c) => c.text('From Hono'))
+
+const main = new Elysia()
+	.mount('/hono', hono.fetch)
+	.get('/elysia', 'from elysia')
+	.listen(3000)
+```
+
+This way you can use both frameworks in the same project, or gradually migrate your application from Hono to Elysia or vice-versa.
+
 ## Performance
-Elysia has historically benchmarked faster than Hono thanks to static code analysis.
 
-This comparison uses a historical [TechEmpower Round 23 result](https://www.techempower.com/benchmarks/#section=data-r23&test=json) from 2025-02-24 for JSON serialization. These are the recorded framework/runtime combinations, not measurements of Elysia v2.
+<ComparisonChart metric="performance" framework="Hono" />
 
-| Framework | Requests per second |
-| --- | ---: |
-| Elysia | 1,837,294 |
-| Hono | 740,451 |
+## Memory usage
+
+<ComparisonChart metric="memory" framework="Hono" />
 
 ## Routing
 

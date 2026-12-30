@@ -32,7 +32,7 @@ const integrations = [
 			<span
 				class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent"
 			>
-				Single Source of truth
+				A single source of truth
 			</span> for your entire stack
 		</h2>
 		<div class="flex flex-col xl:mt-auto">
@@ -48,7 +48,7 @@ const integrations = [
 			</div>
 
 			<p class="m-0 text-pretty text-lg font-normal text-ink-muted">
-				Elysia infer types from your schema from database to server to client like tRPC. Change one thing, everything's wrong get highlighted.
+				Like tRPC, Elysia infers types from your schema. Change one thing and TypeScript highlights type errors across your database, server, and client code.
 			</p>
 		</div>
 	</header>
@@ -211,11 +211,10 @@ const integrations = [
 		</div>
 	</div>
 	<p class="mx-auto my-0 max-w-5xl text-balance text-ink-muted">
-		Case: Mark <code class="font-mono text-primary-ink">email</code> as required
+		Mark <code class="font-mono text-primary-ink">email</code> as required
 		in your route schema. Elysia rejects requests without it, the OpenAPI plugin
-		marks it as required, and Eden catches missing fields as you type. Change
-		it and then everything warn before you ship it to production, the entire
-		stack.
+		marks it as required, and Eden catches missing fields as you type. If you
+		change the schema, you’ll see type errors across your stack before you deploy.
 	</p>
 </section>
 

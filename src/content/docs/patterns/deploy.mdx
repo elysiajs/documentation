@@ -33,7 +33,7 @@ if (cluster.isPrimary) {
   	for (let i = 0; i < os.availableParallelism(); i++)
     	cluster.fork()
 } else {
-	server.listen({ port: 3000, reusePort: true })
+    server.listen({ port: 3000, reusePort: true })
    
   	console.log(`Worker ${process.pid} started`)
 }
@@ -71,7 +71,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -99,6 +99,21 @@ Let's break the build script down:
 
 The build runs your app once to capture its routes. [Keep hooks the same at build and at runtime](/patterns/aot/#keep-hooks-the-same-at-build-and-at-runtime), and use [`inAotBuild`](/patterns/aot/#detect-aot-build) to skip work that shouldn't run during the build, such as connecting to a database.
 
+:::caution
+
+`bun compile src/index.ts` and `bun build --compile --aot src/index.ts` don't run the plugin. The binary works, but it has no JIT, so the code Elysia generates for each route at startup is interpreted and stays slower.
+
+`bun compile` runs the `compile` script from your `package.json` when there is one, so you can point it at the build script. `bun build` doesn't, run `bun run build.ts` instead:
+```json title="package.json"
+{
+	"scripts": {
+		"compile": "bun build.ts"
+	}
+}
+```
+
+:::
+
 To start our server, simply run the binary.
 ```bash
 ./server
@@ -108,6 +123,27 @@ Once the binary is compiled, you don't need `Bun` installed on the machine to ru
 
 This is great as the deployment server doesn't need to install an extra runtime to run it, making the binary portable.
 
+### Trim
+Bun 1.5’s experimental [trim](https://bun.com/docs/compiler/size) option can shrink your binary by removing Bun and Node.js APIs the compiler can prove your app never uses.
+
+To get the full size savings from `trim` in Elysia 2, you need [Elysia’s AOT plugin](/patterns/aot/) to compile your routes and schemas at build time. Bun’s `compile.aot` option alone doesn’t run the plugin.
+
+```ts title="build.ts"
+import { aot } from 'elysia/plugin/aot/bun'
+
+await Bun.build({
+	entrypoints: ['src/index.ts'],
+	compile: { outfile: 'server', aot: true, trim: true },
+	minify: { whitespace: true, syntax: true },
+	target: 'bun',
+	plugins: [aot('src/index.ts', { target: 'bun' })]
+})
+
+process.exit(0)
+```
+
+Trimmed binaries don’t load `bunfig.toml` by default. Test the binary before deploying it.
+
 ### Target
 Set a platform-specific `compile.target` value to build the binary for another platform.
 
@@ -116,7 +152,11 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { target: 'bun-linux-x64', outfile: 'server' },
+	compile: {
+		target: 'bun-linux-x64',
+		outfile: 'server',
+		aot: true
+	},
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -153,7 +193,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: true,
 	target: 'bun',
 	plugins: [aot('src/index.ts', { target: 'bun' })]
@@ -171,7 +211,7 @@ import { aot } from 'elysia/plugin/aot/bun'
 
 await Bun.build({
 	entrypoints: ['src/index.ts'],
-	compile: { outfile: 'server' },
+	compile: { outfile: 'server', aot: true },
 	minify: { whitespace: true, syntax: true },
 	target: 'bun',
 	format: 'esm',

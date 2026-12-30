@@ -11,9 +11,10 @@ export function ThemeTabs() {
 
 	useEffect(() => {
 		let cancelled = false
-		const picker = root.current
+		const local = root.current
 			?.closest('[data-theme-control]')
-			?.querySelector('starlight-theme-select')
+			?.querySelector<HTMLElement>('starlight-theme-select')
+		const picker = local ?? document.querySelector('[data-theme-control] starlight-theme-select')
 
 		const sync = () => setValue(select.current!.value)
 
@@ -26,14 +27,14 @@ export function ThemeTabs() {
 			sync()
 
 			select.current.addEventListener('change', sync)
-			picker.hidden = true
+			if (local) local.hidden = true
 			setReady(true)
 		})
 
 		return () => {
 			cancelled = true
 			select.current?.removeEventListener('change', sync)
-			if (picker instanceof HTMLElement) picker.hidden = false
+			if (local) local.hidden = false
 		}
 	}, [])
 

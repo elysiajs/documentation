@@ -19,7 +19,7 @@ import "../../../../styles/routing.css";
 type MacroToProperty<T> = Prettify<{ [K in keyof T]: T[K] extends Function ? T[K] extends (a: infer Params) => any ? MacroOptionLambda<T[K]> extends never ? Params : unknown : boolean : boolean }>;
 ```
 
-Defined in: elysia/dist/types.d.ts:707
+Defined in: elysia/dist/types.d.ts:785
 
 ## Type Parameters
 

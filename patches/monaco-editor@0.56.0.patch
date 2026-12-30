@@ -1,0 +1,72 @@
+diff --git a/esm/vs/editor/contrib/hover/browser/contentHoverWidget.js b/esm/vs/editor/contrib/hover/browser/contentHoverWidget.js
+index 2f56dcc750aaec10175cc5d36a076c83408cd661..49426bc070bc74dcc6d84f8d903c7979a2d01db2 100644
+--- a/esm/vs/editor/contrib/hover/browser/contentHoverWidget.js
++++ b/esm/vs/editor/contrib/hover/browser/contentHoverWidget.js
+@@ -240,8 +240,17 @@ let ContentHoverWidget = class ContentHoverWidget extends ResizableContentWidget
+         this._hover.onContentsChanged();
+     }
+     _updateMaxDimensions() {
+-        const height = Math.max(this._editor.getLayoutInfo().height / 4, 250, ContentHoverWidget_1._lastDimensions.height);
+-        const width = Math.max(this._editor.getLayoutInfo().width * 0.66, 750, ContentHoverWidget_1._lastDimensions.width);
++        const layout = this._editor.getLayoutInfo();
++        let height = Math.max(layout.height / 4, 250, ContentHoverWidget_1._lastDimensions.height);
++        let width = Math.max(layout.width * 0.66, 750, ContentHoverWidget_1._lastDimensions.width);
++        const position = this._renderedHover?.showAtPosition;
++        if (position && !this._editor.getOption(4 /* EditorOption.allowOverflow */)) {
++            const above = this._availableVerticalSpaceAbove(position) ?? 0;
++            const below = this._availableVerticalSpaceBelow(position) ?? 0;
++            // The resizable hover has a 1px content-box border on each side.
++            height = Math.min(height, Math.max(2, above, below) - 2);
++            width = Math.min(width, Math.max(2, layout.contentWidth) - 2);
++        }
+         this._resizableNode.maxSize = new Dimension(width, height);
+         this._setHoverWidgetMaxDimensions(width, height);
+     }
+diff --git a/esm/vs/editor/contrib/hover/browser/resizableContentWidget.js b/esm/vs/editor/contrib/hover/browser/resizableContentWidget.js
+index ecf40c17ef92c35faa07a3f90ca4780a3034563a..a6d883c3748731ee3d660eddc86b5c14a784e501 100644
+--- a/esm/vs/editor/contrib/hover/browser/resizableContentWidget.js
++++ b/esm/vs/editor/contrib/hover/browser/resizableContentWidget.js
+@@ -50,6 +50,9 @@ class ResizableContentWidget extends Disposable {
+         if (!editorDomNode || !mouseBox) {
+             return;
+         }
++        if (!this._editor.getOption(4 /* EditorOption.allowOverflow */)) {
++            return mouseBox.top;
++        }
+         const editorBox = getDomNodePagePosition(editorDomNode);
+         return editorBox.top + mouseBox.top - TOP_HEIGHT;
+     }
+@@ -59,6 +62,9 @@ class ResizableContentWidget extends Disposable {
+         if (!editorDomNode || !mouseBox) {
+             return;
+         }
++        if (!this._editor.getOption(4 /* EditorOption.allowOverflow */)) {
++            return this._editor.getLayoutInfo().height - mouseBox.top - mouseBox.height;
++        }
+         const editorBox = getDomNodePagePosition(editorDomNode);
+         const bodyBox = getClientArea(editorDomNode.ownerDocument.body);
+         const mouseBottom = editorBox.top + mouseBox.top + mouseBox.height;
+diff --git a/esm/vs/editor/contrib/suggest/browser/suggestWidget.js b/esm/vs/editor/contrib/suggest/browser/suggestWidget.js
+index 4a3871f96733421ef8931884414a71e2f360dece..18ac7e77896149962725688facb2a327a4d48436 100644
+--- a/esm/vs/editor/contrib/suggest/browser/suggestWidget.js
++++ b/esm/vs/editor/contrib/suggest/browser/suggestWidget.js
+@@ -702,7 +702,9 @@ let SuggestWidget = class SuggestWidget {
+             // happens when running tests
+             return;
+         }
+-        const bodyBox = getClientArea(this.element.domNode.ownerDocument.body);
++        const allowOverflow = this.editor.getOption(4 /* EditorOption.allowOverflow */);
++        const layout = this.editor.getLayoutInfo();
++        const bodyBox = allowOverflow ? getClientArea(this.element.domNode.ownerDocument.body) : { width: layout.contentWidth, height: layout.height };
+         const info = this.getLayoutInfo();
+         if (!size) {
+             size = info.defaultSize;
+@@ -730,7 +732,7 @@ let SuggestWidget = class SuggestWidget {
+             // height math
+             const fullHeight = info.statusBarHeight + this._list.contentHeight + info.borderHeight;
+             const minHeight = info.itemHeight + info.statusBarHeight;
+-            const editorBox = getDomNodePagePosition(this.editor.getDomNode());
++            const editorBox = allowOverflow ? getDomNodePagePosition(this.editor.getDomNode()) : { top: 0 };
+             const cursorBox = this.editor.getScrolledVisiblePosition(this.editor.getPosition());
+             const cursorBottom = editorBox.top + cursorBox.top + cursorBox.height;
+             const maxHeightBelow = Math.min(bodyBox.height - cursorBottom - info.verticalPadding, fullHeight);

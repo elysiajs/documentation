@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../components/ui/card';
+import ComparisonChart from '../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../components/interactive-code/layout.astro';
 import '../../../styles/routing.css';
 import '../../../styles/comparison.css';
@@ -15,12 +16,6 @@ import '../../../styles/comparison.css';
 
 <h1 id="_top">From Fastify to Elysia</h1>
 
-:::note[Elysia v2]
-
-The Elysia examples use v2: route options precede the handler, lifecycle methods use their event names, and request-derived values use `derive`. The other framework examples show a typical setup for that framework; they are migration examples rather than a survey of every current capability. Framework integrations have their own release compatibility; check those packages when migrating an application.
-
-:::
-
 This guide is for Fastify users who want to see the differences from Fastify including syntax, and how to migrate your application from Fastify to Elysia by example.
 
 **Fastify** is a fast and low overhead web framework for Node.js, designed to be simple and easy to use. It is built on top of the HTTP module and provides a set of features that make it easy to build web applications.
@@ -28,14 +23,12 @@ This guide is for Fastify users who want to see the differences from Fastify inc
 **Elysia** is an ergonomic web framework for Bun, Node.js, and runtimes that support Web Standard API. Designed to be ergonomic and developer-friendly with a focus on **sound type safety** and performance.
 
 ## Performance
-Elysia has significant performance improvements over Fastify thanks to native Bun implementation, and static code analysis.
 
-This comparison uses a historical [TechEmpower Round 22 result](https://www.techempower.com/benchmarks/#hw=ph&test=plaintext&section=data-r22) from 2023-10-17 for Plaintext. These are the recorded framework/runtime combinations, not measurements of Elysia v2.
+<ComparisonChart metric="performance" framework="Fastify" />
 
-| Framework | Requests per second |
-| --- | ---: |
-| Elysia | 2,454,631 |
-| Fastify | 415,600 |
+## Memory usage
+
+<ComparisonChart metric="memory" framework="Fastify" />
 
 ## Routing
 

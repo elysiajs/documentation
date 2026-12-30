@@ -1,8 +1,10 @@
 import type { StarlightRouteData } from '@astrojs/starlight/route-data'
+import { useRef } from 'react'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { cn } from '../lib/cn'
 import { Button } from './ui/button'
 import { Dropdown, type DropdownItem } from './ui/dropdown'
+import { useTouchMenuWarmup } from './ui/menu-glass'
 
 type Sidebar = StarlightRouteData['sidebar']
 
@@ -55,9 +57,13 @@ export default function Breadcrumb({
 	className?: string
 }) {
 	const path = breadcrumbItems(sidebar)
+	const nav = useRef<HTMLElement>(null)
+	const first = path.findIndex((entry) => entry.items.length > 0)
+	const warmMenu = useTouchMenuWarmup(nav, first >= 0)
 
 	return (
 		<nav
+			ref={nav}
 			aria-label="Breadcrumb"
 			data-breadcrumb
 			className={cn(
@@ -73,7 +79,7 @@ export default function Breadcrumb({
 					<li className="m-0">
 						<a
 							href={root.href}
-							className="rounded-sm text-inherit no-underline hover:text-(--sl-color-text-accent) focus-underline"
+							className="rounded-sm text-inherit no-underline hover:text-primary focus-underline"
 						>
 							{root.label}
 						</a>
@@ -97,7 +103,9 @@ export default function Breadcrumb({
 						)}
 						{entry.items.length ? (
 							<Dropdown
+								{...warmMenu(index, index === first || entry.current)}
 								className="min-w-0"
+								maxHeight={Infinity}
 								trigger={
 									<Button
 										variant="ghost"

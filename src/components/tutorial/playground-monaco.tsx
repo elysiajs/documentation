@@ -2,11 +2,15 @@ import * as monaco from 'monaco-editor';
 // Monaco 0.56 exports these paths to esm/vs/editor and esm/vs/language/typescript.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker?worker';
-import { AutoTypings, LocalStorageCache, UnpkgSourceResolver } from 'monaco-editor-auto-typings';
+import { createTypeResolver } from './type-resolver';
 import { shikiToMonaco } from '@shikijs/monaco';
 import { createHighlighter } from 'shiki';
 import { spicaLight, spicaDark } from '../../spica/code-themes.mjs';
 import type { VirtualFS } from './testcases';
+import type { EditCommand, InitialEdit } from '../playground/initial-edit';
+
+// Astro replaces the head on navigation, but Vite and Monaco reuse the original style nodes.
+const editorStyles = new Set(document.head.querySelectorAll('style[data-vite-dev-id*="/monaco-editor/"]'));
 
 self.MonacoEnvironment = {
 	getWorker(_workerId, label) {
@@ -14,28 +18,12 @@ self.MonacoEnvironment = {
 	},
 };
 
-class Resolver extends UnpkgSourceResolver {
-	override async resolvePackageJson(packageName: string, version: string | undefined, subPath: string | undefined) {
-		if (packageName === 'elysia') return;
-		return super.resolvePackageJson(packageName, version, subPath);
-	}
-
-	override async resolveSourceFile(packageName: string, version: string | undefined, path: string): Promise<string | undefined> {
-		const cached = monaco.editor.getModel(monaco.Uri.parse(`file:///node_modules/${packageName}/${path}`))?.getValue();
-		if (cached) return cached;
-		if (packageName === 'bun') return super.resolveSourceFile('@types/bun', version, 'index.d.ts');
-		if (packageName === 'fs') return super.resolveSourceFile('@types/node', '24.5.2', 'files/fs.d.ts');
-		if (packageName === 'zod' && ['..d.ts', 'dist.d.ts', 'index.d.cts.d.ts'].includes(path)) path = 'index.d.ts';
-		return super.resolveSourceFile(packageName, version, path);
-	}
-}
-
 let ready: Promise<void> | undefined;
 export function prepare() {
 	return ready ??= (async () => {
 		const highlighter = await createHighlighter({
 			langs: ['typescript', 'json'],
-			themes: [spicaLight, spicaDark].map((theme) => {
+			themes: [spicaLight, spicaDark, { ...spicaDark, name: 'spica-playground-dark' }].map((theme) => {
 				const dark = theme.type === 'dark';
 				return { ...theme, colors: {
 					...theme.colors,
@@ -55,16 +43,31 @@ export function prepare() {
 					'editorSuggestWidget.background': dark ? '#141A36' : '#FAF9FA',
 					'editorSuggestWidget.border': dark ? '#585563' : '#E6DBE2',
 					'editorSuggestWidget.selectedBackground': dark ? '#7E5BA866' : '#E4E8FA',
+					'editorSuggestWidget.selectedForeground': theme.colors['editor.foreground'],
+					'editorSuggestWidget.selectedIconForeground': theme.colors['editor.foreground'],
+					'editorSuggestWidget.focusHighlightForeground': dark ? '#A8CDF0' : '#365B86',
+					...(theme.name === 'spica-playground-dark' && {
+						'editorBracketHighlight.foreground1': '#CFB4E8',
+						'editorBracketHighlight.foreground2': '#A8CDF0',
+						'editorBracketHighlight.foreground3': '#F6BCD6',
+						'editorOverviewRuler.border': '#00000000',
+						'scrollbarSlider.background': '#A7AEDC1A',
+						'scrollbarSlider.hoverBackground': '#A7AEDC40',
+						'scrollbarSlider.activeBackground': '#A7AEDC66',
+					}),
 				} };
 			}),
 		});
 		shikiToMonaco(highlighter, monaco);
 		// Resolve the starter import before Monaco's first diagnostics run.
-		const elysia = import.meta.glob<string>('/node_modules/elysia/{package.json,dist/**/*.d.ts}', {
+		const declarations = import.meta.glob<string>([
+			'/node_modules/elysia/{package.json,dist/**/*.d.ts}',
+			'/node_modules/typebox/{package.json,build/**/*.d.mts}',
+		], {
 			query: '?raw', import: 'default', eager: true,
 		});
 		monaco.typescript.typescriptDefaults.setExtraLibs(
-			Object.entries(elysia).map(([path, content]) => ({ filePath: `file://${path}`, content }))
+			Object.entries(declarations).map(([path, content]) => ({ filePath: `file://${path}`, content }))
 		);
 		monaco.typescript.typescriptDefaults.setCompilerOptions({
 			strict: true,
@@ -78,19 +81,34 @@ export function prepare() {
 	})();
 }
 
-export function createEditor(element: HTMLElement, initialFS: VirtualFS, initialFile: string, onChange: (value: string, file: string) => void) {
+let playgroundId = 0;
+
+export function createEditor(element: HTMLElement, initialFS: VirtualFS, initialFile: string, onChange: (value: string, file: string) => void, standalone = false) {
+	for (const style of editorStyles) if (!style.isConnected) document.head.append(style);
+	// Monaco caches diagnostics by URI and version, which restarts for each example.
+	const root = standalone ? `/playground-${++playgroundId}/` : '';
 	let fs = initialFS;
 	let active = initialFile;
 	let disposed = false;
 	let syncing = false;
 	let pending: { file: string; value: string } | undefined;
 	let changeTimer: ReturnType<typeof setTimeout> | undefined;
+	const libraries: monaco.IDisposable[] = [];
+	const resolveTypes = createTypeResolver(monaco.Uri, standalone, (source, path) => {
+		if (!disposed) libraries.push(monaco.typescript.typescriptDefaults.addExtraLib(source, path));
+	});
+	const loadTypes = (model: monaco.editor.ITextModel) => {
+		if (model.getLanguageId() === 'typescript')
+			void resolveTypes(model.getValue(), model.uri.path).catch(console.warn);
+	};
 	const models = new Map<string, monaco.editor.ITextModel>();
 	const getModel = (file: string) => {
 		let model = models.get(file);
 		if (!model) {
-			model = monaco.editor.createModel(fs[file] ?? '', file.endsWith('.json') ? 'json' : 'typescript', monaco.Uri.parse(`file:///${file}`));
+			const uri = root ? monaco.Uri.file(root + file) : monaco.Uri.parse(`file:///${file}`);
+			model = monaco.editor.createModel(fs[file] ?? '', file.endsWith('.json') ? 'json' : 'typescript', uri);
 			models.set(file, model);
+			loadTypes(model);
 		}
 		return model;
 	};
@@ -101,6 +119,8 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 		minimap: { enabled: false },
 		wordWrap: 'off',
 		renderWhitespace: 'none',
+		renderLineHighlight: standalone ? 'none' : 'line',
+		allowOverflow: !standalone,
 		automaticLayout: true,
 		fontFamily: 'var(--font-mono)',
 		fontLigatures: true,
@@ -124,42 +144,38 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 	});
 	const blurListener = editor.onDidBlurEditorWidget(flush);
 	window.addEventListener('beforeunload', flush, true);
-	const updateTheme = () => monaco.editor.setTheme(document.documentElement.dataset.theme === 'dark' ? 'spica-dark' : 'spica-light');
+	const updateTheme = () => {
+		const dark = document.documentElement.dataset.theme === 'dark';
+		if (standalone) editor.updateOptions({ hideCursorInOverviewRuler: dark });
+		monaco.editor.setTheme(dark ? (standalone ? 'spica-playground-dark' : 'spica-dark') : 'spica-light');
+	};
 	updateTheme();
+	const themeStyle = document.head.querySelector('style.monaco-colors');
+	if (themeStyle) editorStyles.add(themeStyle);
+	if (standalone) {
+		// Tokenize the visible lines before replacing the highlighted preview.
+		monaco.editor.colorizeModelLine(getModel(active), editor.getVisibleRanges().at(-1)?.endLineNumber ?? 1);
+		editor.render();
+	}
 	const observer = new MutationObserver(updateTheme);
 	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-	let typings: Awaited<ReturnType<typeof AutoTypings.create>> | undefined;
-	let resolveTimer: ReturnType<typeof setTimeout> | undefined;
-	let resolvedPackage = false;
-	void AutoTypings.create(editor, {
-		monaco,
-		// AutoTypings otherwise uses the removed monaco.languages.typescript API.
-		dontAdaptEditorOptions: true,
-		dontRefreshModelValueAfterResolvement: true,
-		sourceCache: new LocalStorageCache(),
-		sourceResolver: new Resolver(),
-		fileRootPath: 'file:///',
-		versions: { typebox: '1.3.30', '@elysia/eden': '2.0.0-beta.6', '@elysia/openapi': '2.0.0-beta.4' },
-		preloadPackages: true,
-		onUpdate() {
-			if (disposed || resolvedPackage) return;
-			clearTimeout(resolveTimer);
-			resolveTimer = setTimeout(() => {
-				resolvedPackage = true;
-				const model = editor.getModel();
-				if (!model) return;
-				syncing = true;
-				try { model.setValue(model.getValue()); }
-				finally { syncing = false; }
-			}, 2000);
-		},
-	}).then((instance) => {
-		if (disposed) instance.dispose();
-		else typings = instance;
-	}).catch((error: unknown) => console.error('Unable to load editor typings', error));
 
 	return {
 		flush,
+		applyEdit({ selection, command }: InitialEdit, buffered: EditCommand[], focus: boolean) {
+			editor.setSelection(selection);
+			if (focus) editor.focus();
+			if (command) {
+				editor.pushUndoStop();
+				for (const { id, text } of [command, ...buffered]) {
+					// Monaco cuts the entire line for an empty selection.
+					if (id === 'cut' && editor.getSelection()!.isEmpty()) continue;
+					editor.trigger('keyboard', id, { text });
+				}
+				editor.pushUndoStop();
+			}
+			editor.revealPositionInCenterIfOutsideViewport(editor.getPosition()!);
+		},
 		update(nextFS: VirtualFS, nextFile: string) {
 			if (active !== nextFile) flush();
 			const previousFS = fs;
@@ -172,7 +188,10 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 				}
 				for (const [file, model] of models) {
 					if (!(file in fs)) { model.dispose(); models.delete(file); }
-					else if (fs[file] !== previousFS[file] && pending?.file !== file && model.getValue() !== fs[file]) model.setValue(fs[file]);
+					else if (fs[file] !== previousFS[file] && pending?.file !== file) {
+						if (model.getValue() !== fs[file]) model.setValue(fs[file]);
+						loadTypes(model);
+					}
 				}
 				for (const file of Object.keys(fs)) if (!(file in previousFS)) getModel(file);
 			} finally { syncing = false; }
@@ -180,12 +199,11 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 		dispose() {
 			disposed = true;
 			flush();
-			clearTimeout(resolveTimer);
 			window.removeEventListener('beforeunload', flush, true);
 			contentListener.dispose();
 			blurListener.dispose();
 			observer.disconnect();
-			typings?.dispose();
+			for (const lib of libraries) lib.dispose();
 			editor.dispose();
 			for (const model of models.values()) model.dispose();
 			models.clear();

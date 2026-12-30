@@ -89,7 +89,7 @@ const serializedSteps = JSON.stringify(
 			aria-label="Interactive code"
 		>
 			<div
-				class="relative min-w-0 has-[>pre:focus-visible]:focus-ring focus-inset doc-enhanced:sticky doc-enhanced:[--interactive-code-height:min(70dvh,40rem,calc(100dvh-var(--sl-nav-height,4rem)))] doc-enhanced:[max-block-size:var(--interactive-code-height)] doc-enhanced:[inset-block-start:calc(var(--sl-nav-height,4rem)+(100dvh-var(--sl-nav-height,4rem)-var(--interactive-code-height))/2)] doc-enhanced:[display:flex] doc-enhanced:flex-col"
+				class="relative min-w-0 has-[>pre:focus-visible:not([contenteditable=true])]:focus-ring focus-inset doc-enhanced:sticky doc-enhanced:[--interactive-code-height:min(70dvh,40rem,calc(100dvh-var(--sl-nav-height,4rem)))] doc-enhanced:[max-block-size:var(--interactive-code-height)] doc-enhanced:[inset-block-start:calc(var(--sl-nav-height,4rem)+(100dvh-var(--sl-nav-height,4rem)-var(--interactive-code-height))/2)] doc-enhanced:[display:flex] doc-enhanced:flex-col"
 			>
 				<div
 					class="relative z-10 flex shrink-0 items-center justify-start px-[clamp(0.375rem,1.25cqi,0.875rem)] pt-4 text-[0.6875rem] leading-[1.25] text-[var(--interactive-code-muted)]"
@@ -142,35 +142,7 @@ const serializedSteps = JSON.stringify(
 
 	.interactive-doc__code {
 		border: 1px solid var(--color-border);
-		background:
-			radial-gradient(
-					circle,
-					color-mix(in oklab, var(--color-ink-muted) 30%, transparent)
-						0.8px,
-					transparent 0.8px
-				)
-				0 0 / 20px 20px,
-			radial-gradient(
-				58% 50% at 2% 0%,
-				rgba(255, 116, 156, 0.12) 0%,
-				rgba(255, 116, 156, 0) 68%
-			),
-			radial-gradient(
-				52% 46% at 100% 6%,
-				rgba(168, 205, 240, 0.16) 0%,
-				rgba(168, 205, 240, 0) 70%
-			),
-			radial-gradient(
-				60% 55% at 94% 100%,
-				rgba(207, 180, 232, 0.15) 0%,
-				rgba(207, 180, 232, 0) 70%
-			),
-			radial-gradient(
-				50% 46% at 4% 96%,
-				rgba(201, 210, 242, 0.14) 0%,
-				rgba(201, 210, 242, 0) 70%
-			),
-			var(--color-surface);
+		background: var(--spica-code-dotted-wash);
 	}
 
 	@media (width >= 64rem) {

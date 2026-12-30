@@ -32,7 +32,7 @@ export default function TitleNavigation({ labels }: { labels: string[] }) {
 				</Button>
 			}
 			items={labels.map((label, index) => ({
-				label: <span aria-current={index === active ? 'location' : undefined} className="aria-[current=location]:font-semibold aria-[current=location]:text-primary">{label}</span>,
+				label: <span aria-current={index === active ? 'location' : undefined} className="aria-[current=location]:font-bold aria-[current=location]:text-primary-deep">{label}</span>,
 				onSelect: () => {
 					const root = container.current?.closest<HTMLElement>('[data-interactive-doc]');
 					const heading = root?.querySelector<HTMLElement>(`[data-code-step="${index}"] :is(h2, h3)[id]`);

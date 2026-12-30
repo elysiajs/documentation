@@ -27,7 +27,7 @@ class LRUCache<K, V> {
 const fileCache = new LRUCache<string, string>(25);
 const fsCache = new LRUCache<string, string>(4);
 let rollupCache: RollupCache | undefined;
-const typeboxVersion = '1.3.30';
+const typeboxVersion = '1.4.13';
 const typeboxAlias = `typebox:https://raw.esm.sh/typebox@${typeboxVersion}`;
 
 function getBalancedBracketIndex(input: string, startAt: number) {
@@ -180,16 +180,15 @@ function __webEnv__(app) {
 
 export function elysiaWebWorker(code: string) {
 	let parsed = code.replace(
-		/import\s+([^\n]+?)\s+from\s+['"]([^'"]+)['"]/g,
-		(_, specifiers, moduleName: string) => {
-			const pinned = /^@elysia\/openapi(?=\/|$)/.test(moduleName)
-				? moduleName.replace('@elysia/openapi', '@elysia/openapi@2.0.0-beta.4') + `?deps=elysia@${dependencies.elysia},typebox@${typeboxVersion}&alias=${typeboxAlias}`
-				: /^@elysia\/eden(?=\/|$)/.test(moduleName)
-					? moduleName.replace('@elysia/eden', '@elysia/eden@2.0.0-beta.6') + `?deps=elysia@${dependencies.elysia},typebox@${typeboxVersion}&alias=${typeboxAlias}`
-					: /^elysia(?=\/|$)/.test(moduleName)
-						? moduleName.replace(/^elysia/, `elysia@${dependencies.elysia}`) + `?alias=${typeboxAlias}&deps=typebox@${typeboxVersion}`
-						: moduleName;
-			return `import ${specifiers} from '${/^https?:\/\//.test(pinned) ? pinned : `https://esm.sh/${pinned}`}'`;
+		/\b(import\s+(?:[^'";]+?\s+from\s*)?)['"]([^'"]+)['"]/g,
+		(_, prefix, moduleName: string) => {
+			const plugin = /^@elysia\/[^/@?#]+(?=\/|$)/;
+			const pinned = plugin.test(moduleName)
+				? moduleName.replace(plugin, '$&@rc') + `?deps=elysia@${dependencies.elysia},typebox@${typeboxVersion}&alias=${typeboxAlias}`
+				: /^elysia(?=\/|$)/.test(moduleName)
+					? moduleName.replace(/^elysia/, `elysia@${dependencies.elysia}`) + `?alias=${typeboxAlias}&deps=typebox@${typeboxVersion}`
+					: moduleName;
+			return `${prefix}'${/^https?:\/\//.test(pinned) ? pinned : `https://esm.sh/${pinned}`}'`;
 		}
 	);
 

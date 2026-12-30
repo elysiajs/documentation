@@ -19,7 +19,7 @@ import "../../../../styles/routing.css";
 type UnwrapModels<T, Iteration> = Iteration["length"] extends 8 ? T : { [K in keyof T]: T[K] extends AnySchema ? UnwrapSchema<T[K]> : T[K] extends Record<string, unknown> ? UnwrapModels<T[K], [...Iteration, 0]> : T[K] };
 ```
 
-Defined in: elysia/dist/types.d.ts:706
+Defined in: elysia/dist/types.d.ts:784
 
 ## Type Parameters
 

@@ -1,0 +1,53 @@
+---
+import Chart from './blog/chart.astro'
+import { inHouseSource, ownMemory, techEmpowerRound23, techEmpowerSource } from '../lib/benchmarks'
+import '../styles/benchmark.css'
+
+interface Props {
+	metric: 'performance' | 'memory'
+	framework?: 'Express' | 'Fastify' | 'Hono'
+}
+
+const { metric, framework } = Astro.props
+const peers = framework ? [framework] : ['Express', 'Fastify', 'Hono']
+const memory = metric === 'memory'
+const { lang } = Astro.locals.starlightRoute
+const spanish = lang === 'es'
+const format = new Intl.NumberFormat(lang)
+const items = (memory ? ownMemory : techEmpowerRound23)
+	.filter(({ label }) => label === 'Elysia' || peers.includes(label))
+	.map(({ label, detail, value }) => ({
+		label,
+		detail: detail === 'Node' ? 'Node.js' : detail,
+		value,
+		display: `${format.format(value)} ${memory ? 'MB' : 'req/s'}`,
+		highlight: label === 'Elysia'
+	}))
+---
+
+{memory && (spanish ? (
+	<p>
+		En una <a href={inHouseSource}>prueba de carga propia</a>, medimos la memoria física que usaba el servidor (RSS) al terminar la última ejecución.
+		Compara los resultados del mismo runtime. Cuanto más bajo sea el valor, mejor.
+	</p>
+) : (
+	<p>
+		In a separate <a href={inHouseSource}>in-house load test</a>, we measured how much physical memory the server used (RSS) after the final trial.
+		Compare results on the same runtime. Lower is better.
+	</p>
+))}
+{!memory && (spanish ? (
+	<p>
+		La <a href={techEmpowerSource}>ronda 23 de TechEmpower</a> midió las peticiones por segundo al serializar JSON.
+		Los resultados se publicaron en febrero de 2025, antes de Elysia v2. Cuanto más alto sea el valor, mejor.
+	</p>
+) : (
+	<p>
+		<a href={techEmpowerSource}>TechEmpower Round 23</a> measured requests per second for JSON serialization.
+		The results were published in February 2025, before Elysia v2. Higher is better.
+	</p>
+))}
+
+<div class="benchmark not-content">
+	<Chart {items} />
+</div>

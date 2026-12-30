@@ -26,7 +26,7 @@ import "../../../../styles/routing.css";
 | [httpOnly](/reference/interfaces/cookie/#httponly) | Specifies the boolean value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.6\|`HttpOnly`). When truthy, the `HttpOnly` attribute is set, otherwise it is not. By default, the `HttpOnly` attribute is not set. |
 | [maxAge](/reference/interfaces/cookie/#maxage) | Specifies the number (in seconds) to be the value for the `Max-Age` `Set-Cookie` attribute. The given number will be converted to an integer by rounding down. By default, no maximum age is set. |
 | [partitioned](/reference/interfaces/cookie/#partitioned) | Specifies the `boolean` value for the [`Partitioned` `Set-Cookie`](rfc-cutler-httpbis-partitioned-cookies) attribute. When truthy, the `Partitioned` attribute is set, otherwise it is not. By default, the `Partitioned` attribute is not set. |
-| [path](/reference/interfaces/cookie/#path) | Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4\|`Path`). By default, the path is considered the "default path". |
+| [path](/reference/interfaces/cookie/#path) | Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4\|`Path`). Defaults to `/`. |
 | [priority](/reference/interfaces/cookie/#priority) | Specifies the `string` to be the value for the [`Priority` `Set-Cookie` attribute][rfc-west-cookie-priority-00-4.1]. |
 | [sameSite](/reference/interfaces/cookie/#samesite) | Specifies the boolean or string to be the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/draft-ietf-httpbis-rfc6265bis-03#section-4.1.2.7\|`SameSite`). |
 | [secure](/reference/interfaces/cookie/#secure) | Specifies the boolean value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.5\|`Secure`). When truthy, the `Secure` attribute is set, otherwise it is not. By default, the `Secure` attribute is not set. |
@@ -183,7 +183,7 @@ optional path?: string;
 Defined in: elysia/dist/cookie/types.d.ts:47
 
 Specifies the value for the [\`Set-Cookie\` attribute](https://tools.ietf.org/html/rfc6265#section-5.2.4|`Path`).
-By default, the path is considered the "default path".
+Defaults to `/`.
 
 #### Inherited from
 
@@ -310,7 +310,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:18
 get value(): T;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:20
+Defined in: elysia/dist/cookie/cookie.d.ts:19
 
 ##### Returns
 
@@ -322,7 +322,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:20
 set value(value): void;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:21
+Defined in: elysia/dist/cookie/cookie.d.ts:20
 
 ##### Parameters
 
@@ -342,7 +342,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:21
 remove(): Cookie<T>;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:24
+Defined in: elysia/dist/cookie/cookie.d.ts:23
 
 #### Returns
 
@@ -356,7 +356,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:24
 set(config): this;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:23
+Defined in: elysia/dist/cookie/cookie.d.ts:22
 
 #### Parameters
 
@@ -376,7 +376,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:23
 toJSON(): T;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:25
+Defined in: elysia/dist/cookie/cookie.d.ts:24
 
 #### Returns
 
@@ -390,7 +390,7 @@ Defined in: elysia/dist/cookie/cookie.d.ts:25
 toString(): string;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:26
+Defined in: elysia/dist/cookie/cookie.d.ts:25
 
 Returns a string representation of an object.
 
@@ -406,7 +406,7 @@ Returns a string representation of an object.
 update(config): this;
 ```
 
-Defined in: elysia/dist/cookie/cookie.d.ts:22
+Defined in: elysia/dist/cookie/cookie.d.ts:21
 
 #### Parameters
 

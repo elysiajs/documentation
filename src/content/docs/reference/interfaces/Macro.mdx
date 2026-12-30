@@ -15,7 +15,7 @@ import "../../../../styles/routing.css";
 <div class="content-layout">
 <h1 id="_top">Macro</h1>
 
-Defined in: elysia/dist/types.d.ts:529
+Defined in: elysia/dist/types.d.ts:603
 
 ## Type Parameters
 
@@ -30,7 +30,7 @@ Defined in: elysia/dist/types.d.ts:529
 ## Indexable
 
 ```ts
-[K: string | number | symbol]: MaybeValueOrVoidFunction<Input & Macro & object>
+[K: string | number | symbol]: MaybeValueOrVoidFunction<Input & Macro & object & WSLifecycleHooks<TypedRoute, Singleton>>
 ```
 
 </div>

@@ -18,13 +18,15 @@ import { ScopeStory } from '../../../components/plugin-tree/scope';
 export const pluginDemo = new Elysia()
     .use(new Elysia()
         .decorate('plugin', 'hi')
-        .get('/plugin', ({ plugin }) => plugin))
+        .get('/plugin', ({ plugin }) => plugin)
+    )
     .get('/', ({ plugin }) => plugin);
 
 export const callbackDemo = new Elysia()
     .use((app) => app
         .state('counter', 0)
-        .get('/plugin', () => 'Hi'))
+        .get('/plugin', () => 'Hi')
+    )
     .get('/counter', ({ store: { counter } }) => counter);
 
 export const scopeSteps = [
@@ -48,7 +50,8 @@ const parent = new Elysia()
 
 const main = new Elysia()
     .use(parent)
-    .get('/main', 'hi')`,
+    .get('/main', 'hi')
+    .listen(3000)`,
         highlight: [4, 7, 11],
     },
     {
@@ -71,7 +74,8 @@ const parent = new Elysia()
 
 const main = new Elysia()
     .use(parent)
-    .get('/main', 'hi')`,
+    .get('/main', 'hi')
+    .listen(3000)`,
         highlight: [4, 7, 11, 15],
     },
     {
@@ -94,7 +98,8 @@ const parent = new Elysia()
 
 const main = new Elysia()
     .use(parent)
-    .get('/main', 'hi')`,
+    .get('/main', 'hi')
+    .listen(3000)`,
         highlight: [4, 7, 11, 15, 19],
     },
 ];
@@ -195,6 +200,7 @@ const router2 = new Elysia()
 const server = new Elysia()
     .use(router1)
     .use(router2)
+    .listen(3000)
 ```
 
 `'global'` shares the hook with every instance that uses the plugin, directly or through another plugin; see [scope](#scope). The shared `ip` hook runs once per request, even though both routers use it. `requestIP` is available when a supporting server adapter supplies `server`; otherwise `ip` is `undefined`.
@@ -477,6 +483,7 @@ const plugin = new Elysia()
 const main = new Elysia()
     .use(plugin)
     .get('/parent', ({ hi }) => hi)
+    .listen(3000)
 ```
 
 The derived `hi` property is available to both routes. This form changes only this hook's scope.
@@ -500,6 +507,7 @@ const plugin = new Elysia()
 const main = new Elysia()
     .use(plugin)
     .get('/parent', 'hello')
+    .listen(3000)
 ```
 
 The response schema and hook apply to both routes. For a typed derived property, use `.derive('plugin', callback)` instead of putting it in this guard.
@@ -519,6 +527,7 @@ const plugin = new Elysia()
 const main = new Elysia()
     .use(plugin)
     .get('/parent', ({ hi }) => hi)
+    .listen(3000)
 ```
 
 The `plugin` scope reaches only one parent. To carry it another level, promote the parent instance as well.
@@ -540,6 +549,7 @@ const instance = new Elysia()
 const parent = new Elysia()
     .use(instance)
     .get('/grandparent', 'also ok')
+    .listen(3000)
 ```
 
 Now the string response schema reaches `/grandparent`. Returning a number from any of these routes violates the schema; TypeScript will point it out, and response validation checks it at runtime.
@@ -558,7 +568,7 @@ A deferred module is an async plugin. This example waits for your file list befo
 import { Elysia, file } from 'elysia'
 import { loadAllFiles } from './files'
 
-export const loadStatic = async (app: Elysia) => {
+export async function loadStatic(app: Elysia) {
     const files = await loadAllFiles()
 
     for (const asset of files) {

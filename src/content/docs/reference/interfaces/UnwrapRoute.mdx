@@ -28,7 +28,7 @@ import "../../../../styles/routing.css";
 | [query](/reference/interfaces/unwraproute/#query) | - |
 | [response](/reference/interfaces/unwraproute/#response) | - |
 
-Defined in: elysia/dist/types.d.ts:691
+Defined in: elysia/dist/types.d.ts:768
 
 ## Type Parameters
 
@@ -46,7 +46,7 @@ Defined in: elysia/dist/types.d.ts:691
 body: UnwrapBodySchema<Schema["body"], Definitions>;
 ```
 
-Defined in: elysia/dist/types.d.ts:692
+Defined in: elysia/dist/types.d.ts:769
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: elysia/dist/types.d.ts:692
 cookie: UnwrapSchema<Schema["cookie"], Definitions>;
 ```
 
-Defined in: elysia/dist/types.d.ts:696
+Defined in: elysia/dist/types.d.ts:773
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: elysia/dist/types.d.ts:696
 headers: UnwrapSchema<Schema["headers"], Definitions>;
 ```
 
-Defined in: elysia/dist/types.d.ts:693
+Defined in: elysia/dist/types.d.ts:770
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: elysia/dist/types.d.ts:693
 params: object extends Schema["params"] ? ResolvePath<Path> : object extends Schema ? ResolvePath<Path> : UnwrapSchema<Schema["params"], Definitions, "output">;
 ```
 
-Defined in: elysia/dist/types.d.ts:695
+Defined in: elysia/dist/types.d.ts:772
 
 ***
 
@@ -86,7 +86,7 @@ Defined in: elysia/dist/types.d.ts:695
 query: UnwrapSchema<Schema["query"], Definitions>;
 ```
 
-Defined in: elysia/dist/types.d.ts:694
+Defined in: elysia/dist/types.d.ts:771
 
 ***
 
@@ -96,7 +96,7 @@ Defined in: elysia/dist/types.d.ts:694
 response: Schema["response"] extends string | AnySchema ? object : Schema["response"] extends object ? { [k in string | number | symbol]: UnwrapResponseSchema<any[any][k], Definitions> extends A ? A extends File ? File | ElysiaFile : A : unknown } : unknown;
 ```
 
-Defined in: elysia/dist/types.d.ts:702
+Defined in: elysia/dist/types.d.ts:780
 
 </div>
 </InteractiveDocLayout>

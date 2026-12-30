@@ -10,7 +10,9 @@ import {
 import Ripple from '../components/ui/ripple.astro'
 import InstallCommand from '../components/landing/install-command.astro'
 import ProjectStats from '../components/landing/project-stats.astro'
+import TrustedBy from '../components/landing/trusted-by.astro'
 import FeatureCard from '../components/landing/feature-card.astro'
+import FeatureGrid from '../components/landing/feature-grid'
 import Syntax from '../components/landing/syntax.astro'
 import Benchmark from '../components/landing/benchmark.astro'
 import Stack from '../components/landing/stack.astro'
@@ -27,9 +29,36 @@ import '../styles/landing.css'
 
 const title = 'Elysia - Ergonomic Framework for Humans'
 const description =
-	'Elysia is an ergonomic framework for Humans. End-to-end type safety, error type soundness with formidable speed and exceptional DX across JavaScript runtime.'
+	'Elysia is a TypeScript backend framework for building APIs with end-to-end type safety on Bun, Node.js, and Deno.'
 
+const canonical = new URL('/', Astro.site).href
 const ogImage = new URL('/assets/cover.webp', Astro.site)
+const structuredData = {
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	'@id': `${canonical}#webpage`,
+	url: canonical,
+	name: title,
+	description,
+	image: ogImage.href,
+	inLanguage: 'en',
+	isPartOf: {
+		'@type': 'WebSite',
+		'@id': `${canonical}#website`,
+		name: 'Elysia',
+		alternateName: 'ElysiaJS',
+		url: canonical
+	},
+	mainEntity: {
+		'@type': 'SoftwareSourceCode',
+		'@id': `${canonical}#framework`,
+		name: 'Elysia',
+		description,
+		programmingLanguage: 'TypeScript',
+		codeRepository: 'https://github.com/elysiajs/elysia',
+		sameAs: 'https://www.npmjs.com/package/elysia'
+	}
+}
 
 type Layer = [
 	scene: 'day' | 'night',
@@ -38,6 +67,8 @@ type Layer = [
 	motion?: string
 ]
 
+const flatSceneMedia =
+	'(pointer: coarse) and ((width < 640px) or (height < 640px) or (prefers-reduced-motion: reduce))'
 const layerClass =
 	'greenfield pointer-events-none absolute scale-110 will-change-transform select-none'
 
@@ -45,6 +76,13 @@ function layer([scene, name, classes, motion]: Layer) {
 	return {
 		class: `${layerClass} ${classes}`,
 		'data-theme-asset': scene === 'night' ? 'dark' : 'light',
+		'data-media': motion?.startsWith('flower-')
+			? `not (${flatSceneMedia}), (width < 640px) and (orientation: portrait)`
+			: `not (${flatSceneMedia})`,
+		// Glass capture renders additive overlays with opaque black backgrounds.
+		'data-lg-ignore': classes.includes('mix-blend-plus-lighter')
+			? ''
+			: undefined,
 		'data-layer': motion ?? `${scene}_${name}`,
 		src: `/field-graded/${scene}/${scene}_${name}.webp`
 	}
@@ -61,9 +99,22 @@ const background: Layer[] = [
 	['day', 'mt_back', 'z-6 [clip-path:inset(30%_58%_38%_0)]'],
 	['night', 'sky', 'z-1'],
 	// PSD layers: back 159, color 157, front 158 + 158 Copy.
-	['night', 'stars_back', 'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'],
-	['night', 'stars_color', 'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'],
-	['night', 'stars_front', 'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'],
+	[
+		'night',
+		'stars_back',
+		'z-2 mix-blend-plus-lighter [clip-path:inset(0_0_47%)]'
+	],
+	[
+		'night',
+		'stars_color',
+		'z-3 mix-blend-plus-lighter [clip-path:inset(10%_0_66%)]'
+	],
+	[
+		'night',
+		'stars_front',
+		'z-4 mix-blend-plus-lighter [clip-path:inset(0_0_57%)]'
+	],
+	['night', 'clouds', 'z-4'],
 	['night', 'lake', 'z-5 [clip-path:inset(34%_0_0)]'],
 	['night', 'reflection', 'z-5 mix-blend-plus-lighter'],
 	['night', 'hills', 'z-6 [clip-path:inset(30%_58%_38%_0)]']
@@ -106,11 +157,17 @@ const foreground: Layer[] = [
 	<head>
 		<meta charset="utf-8" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
 		<ThemeInit />
 		<script is:inline>
 			;(() => {
-				if (new URLSearchParams(location.search).get('intro') === '0') {
+				if (
+					new URLSearchParams(location.search).get('intro') === '0' ||
+					(location.hash && !['#main', '#top'].includes(location.hash))
+				) {
 					document.documentElement.dataset.skipLandingIntro = 'true'
 					return
 				}
@@ -142,6 +199,10 @@ const foreground: Layer[] = [
 		</script>
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Elysia" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
@@ -152,6 +213,11 @@ const foreground: Layer[] = [
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />
 		<meta name="twitter:image:alt" content={title} />
+		<script
+			is:inline
+			type="application/ld+json"
+			set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')}
+		/>
 		<link rel="icon" href="/favicon.svg" />
 		<link
 			rel="stylesheet"
@@ -174,11 +240,7 @@ const foreground: Layer[] = [
 					href="/"
 					class="focus-ring gap-1.5 text-lg/[normal] font-bold px-2"
 				>
-					<img
-						src="/assets/elysia.svg"
-						alt=""
-						class="size-6.5"
-					/>
+					<img src="/assets/elysia.svg" alt="" class="size-6.5" />
 					<span class="max-[360px]:sr-only">ElysiaJS</span>
 				</a>
 				<nav
@@ -213,9 +275,24 @@ const foreground: Layer[] = [
 					height="534"
 				/>
 			</div>
-			<div
+			<section
+				aria-labelledby="landing-title"
 				class="landing-stage relative isolate w-full h-[calc(100vh+7rem)] overflow-hidden"
 			>
+				{
+					['day', 'night'].map((scene) => (
+						<img
+							class="landing-scene pointer-events-none absolute inset-0 size-full object-cover select-none"
+							data-theme-asset={
+								scene === 'night' ? 'dark' : 'light'
+							}
+							data-media={flatSceneMedia}
+							src={`/illust/ely/greenfield/greenfield_${scene}.webp`}
+							loading="lazy"
+							alt=""
+						/>
+					))
+				}
 				{
 					background.map((item) => (
 						<img {...layer(item)} loading="lazy" alt="" />
@@ -227,22 +304,23 @@ const foreground: Layer[] = [
 					class="absolute top-18 right-4 bottom-[calc(7rem+4vh)] left-4 z-13 flex flex-col justify-center gap-2 max-[640px]:mx-auto max-[640px]:max-w-xl max-[640px]:text-center min-[640px]:right-6 min-[640px]:left-[48%] min-[1024px]:inset-x-0 min-[1024px]:top-0 min-[1024px]:bottom-28 min-[1024px]:z-auto min-[1024px]:gap-[clamp(0.5rem,1.5vh,1rem)]"
 				>
 					<div
-						class="landing-wordmark z-6 text-white/80 min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
+						class="landing-wordmark z-6 text-white min-[1024px]:relative min-[1024px]:grid min-[1024px]:w-full min-[1024px]:place-items-center"
 					>
 						<h1
+							id="landing-title"
 							class="m-0 font-display text-[clamp(4rem,30vw,8rem)] leading-none font-light min-[640px]:text-[5rem] min-[868px]:text-[clamp(4rem,10vw,6rem)] min-[1024px]:text-[min(28.5vw,50vh)] min-[1024px]:leading-[0.7]"
 						>
 							<span>Elysia</span>
 						</h1>
 					</div>
 
-					<section
+					<div
 						class="landing-intro z-13 text-white min-[640px]:max-[1024px]:text-left min-[1024px]:relative min-[1024px]:mr-6 min-[1024px]:ml-[50%] min-[1024px]:max-w-xl dark:text-[#e3e5ff]"
 					>
 						<p
 							class="m-0 mb-4 font-sans text-[clamp(1.25rem,2.7vw,1.5rem)] leading-tight font-medium max-[640px]:mx-auto max-[1024px]:portrait:max-w-[25rem] min-[640px]:max-[868px]:text-[1.5rem] min-[1024px]:text-[clamp(1.5rem,2.1vw,1.875rem)]"
 						>
-							Ergonomic Framework for humans
+							Ergonomic Framework for Humans
 						</p>
 
 						<div
@@ -268,7 +346,7 @@ const foreground: Layer[] = [
 
 							<InstallCommand />
 						</div>
-					</section>
+					</div>
 				</div>
 
 				{
@@ -302,34 +380,36 @@ const foreground: Layer[] = [
 					<span></span>
 					<span></span>
 				</div>
-			</div>
+			</section>
 
 			<ProjectStats />
+			<TrustedBy />
 
 			<section
+				aria-labelledby="overview"
 				class="grid grid-cols-1 md:grid-cols-3 md:gap-12 w-full max-w-7xl mt-24 px-4 2xl:px-0 font-sans mx-auto"
 			>
 				<h2
+					id="overview"
 					class="text-4xl lg:text-5xl font-display col-span-2 font-normal text-ink leading-tight mt-2.5 mb-0"
 				>
-					Elysia is a backend framework for{' '}
+					Elysia is a backend framework that keeps your types{' '}
 					<span
 						class="bg-linear-to-r from-harmony-left to-harmony-right font-bold inline-block text-transparent bg-clip-text"
 					>
 						safe and sound
-					</span> typed server while being{' '}
+					</span> and makes building servers{' '}
 					<span
 						class="bg-linear-to-r from-harmony-left to-harmony-right font-bold inline-block text-transparent bg-clip-text"
 					>
 						enjoyable
-					</span> at the same time.
+					</span>.
 				</h2>
 				<div class="flex flex-col xl:mt-auto">
 					<p class="text-lg font-normal text-ink-muted mb-0">
-						Designed to bring full features of type inference.
-						Elysia can infer and guarantee type safety like a <b
-							>strong type language</b
-						>. Making sure your server have a full type integrity.
+						Elysia takes full advantage of type inference to give you
+						the safety of a <b>strongly typed language</b> throughout
+						your server code.
 					</p>
 					<div class="flex items-center gap-2 mt-2">
 						<IconSparkle
@@ -346,11 +426,13 @@ const foreground: Layer[] = [
 			</section>
 
 			<section
+				aria-labelledby="features"
 				class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-8 w-full max-w-7xl px-4 2xl:px-0 mt-12 font-sans mx-auto"
 			>
+				<h2 id="features" class="sr-only">Elysia features</h2>
 				<FeatureCard
-					title="Performance"
-					description="Top performing with low footprint and fast startup time. Elysia speed up your server with JIT, Suitable for both long running and serverless."
+					title="It's fast"
+					description="Elysia uses JIT compilation to speed up your server. Its small footprint and fast startup make it a good fit for both long-running servers and serverless functions."
 					class="[background:var(--surface-wash-dawn)]"
 				>
 					<IconBolt
@@ -361,8 +443,8 @@ const foreground: Layer[] = [
 				</FeatureCard>
 
 				<FeatureCard
-					title="Ergonomic DX"
-					description="Declarative, ergonomic and sensible code that even beginner can read and understand easily. A framework that feels just like JavaScript."
+					title="Lovely DX"
+					description="Elysia feels just like JavaScript. Its declarative syntax makes code easy to read and understand, even for beginners."
 					class="[background:var(--surface-wash-cool)]"
 				>
 					<IconMoodSmileBeam
@@ -374,7 +456,7 @@ const foreground: Layer[] = [
 
 				<FeatureCard
 					title="E2E Type Safety"
-					description="Designed with type safety from day 1. Elysia can infer, suggest, and prevent future error not just happy path but all possible errors as well."
+					description="Elysia was designed with type safety in mind from day one. It infers possible error types so you can handle them as you code."
 					class="[background:var(--surface-wash-iris)]"
 				>
 					<IconBrandTypescript
@@ -386,7 +468,7 @@ const foreground: Layer[] = [
 
 				<FeatureCard
 					title="Batteries Included"
-					description="Production ready from the start then add features you need later. From OpenAPI, Obseravility, tracing, type safe client. Complete toolkit."
+					description="Elysia is production-ready from the start. Add features as you need them, including OpenAPI support, observability, tracing, and a type-safe client."
 					class="[background:var(--surface-wash-rose)]"
 				>
 					<IconBatterySpark
@@ -396,6 +478,8 @@ const foreground: Layer[] = [
 					/>
 				</FeatureCard>
 			</section>
+
+			<FeatureGrid client:visible />
 
 			<div class="flex items-center gap-2 mt-8 w-full max-w-3xl mx-auto">
 				<div class="w-1 h-px bg-border-strong"></div>
@@ -420,22 +504,24 @@ const foreground: Layer[] = [
 			<TypeSafety />
 			<Benchmark />
 			<Runtimes />
-
 			<Community />
 		</main>
 		<Footer />
 		<SearchDialog />
 
 		<script>
+			import { createGlassScene, type GlassScene } from '@moerat/liquid-glass'
 			import { initSearchDialog } from '../search/dialog'
 
-			initSearchDialog(document.body)
+			let heroGlass: GlassScene | undefined
+			initSearchDialog(document.body, undefined, undefined, () => heroGlass)
 
-			const skipLandingIntro =
-				document.documentElement.dataset.skipLandingIntro === 'true'
-			const reduce = matchMedia(
-				'(prefers-reduced-motion: reduce)'
-			).matches
+			const stage = document.querySelector<HTMLElement>('.landing-stage')!
+			const data = document.documentElement.dataset
+			const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+			const flatScene = matchMedia(
+				stage.querySelector<HTMLImageElement>('.landing-scene')!.dataset.media!
+			)
 
 			const layers = [
 				...document.querySelectorAll<HTMLElement>('.greenfield')
@@ -448,6 +534,7 @@ const foreground: Layer[] = [
 					phase?: number
 					drift?: number
 					sway?: number
+					twinkle?: number
 					depth?: number
 					edgePinned?: boolean
 				}
@@ -457,9 +544,28 @@ const foreground: Layer[] = [
 				day_cloud_right: { drift: 12, period: 66 },
 				day_cloud_front: { drift: 8, period: 50 },
 				day_tulip: { sway: 0.25, period: 7 },
-				night_stars_back: { drift: 5, period: 96, phase: 0 },
-				night_stars_color: { drift: 7, period: 84, phase: Math.PI / 2 },
-				night_stars_front: { drift: 8, period: 72, phase: Math.PI, depth: 0.22 },
+				night_clouds: { drift: 12, period: 66, depth: 0.27, phase: 0 },
+				night_stars_back: {
+					drift: 1,
+					period: 96,
+					twinkle: 5.7,
+					phase: 0,
+					depth: 0.02
+				},
+				night_stars_color: {
+					drift: 1.5,
+					period: 84,
+					twinkle: 4.3,
+					phase: Math.PI / 2,
+					depth: 0.04
+				},
+				night_stars_front: {
+					drift: 2,
+					period: 72,
+					twinkle: 3.6,
+					phase: Math.PI,
+					depth: 0.06
+				},
 				// flowers: wind reads as a sideways push with a slight lean, same period so they move together
 				'flower-left': {
 					drift: 4,
@@ -501,34 +607,17 @@ const foreground: Layer[] = [
 					el.style.scale = String(1.1 * scale)
 
 			const introEase = 'cubic-bezier(0.32, 0.72, 0, 1)'
-			const introFinished: Promise<unknown>[] = []
-			const timeline =
-				!reduce &&
-				matchMedia('(pointer: coarse)').matches &&
-				'ScrollTimeline' in window &&
-				'rangeEnd' in Animation.prototype
-					? new ScrollTimeline({ source: document.documentElement })
-					: null
-
-			// Overlapping the intro's translate can keep scroll off the compositor.
-			function startScrollParallax() {
-				if (!timeline) return
-				for (const { el, depth } of items) {
-					if (depth >= 1) continue
-					// Match the JS travel over 200vh at half speed with the outer 1.1 scale.
-					el.animate(
-						[
-							{ translate: '0 0' },
-							{ translate: `0 ${110 * (1 - depth)}vh` }
-						],
-						{ timeline, rangeEnd: '200vh', fill: 'both' }
-					)
-				}
-			}
+			const introAnimations: Animation[] = []
 
 			function playIntro() {
 				if (reduce) return
-				if (!timeline) {
+				addEventListener('scroll', wake)
+				addEventListener('resize', wake)
+				wake()
+				if (flatScene.matches) return
+
+				const coarse = matchMedia('(pointer: coarse)').matches
+				if (!coarse) {
 					addEventListener('mousemove', (e: MouseEvent) => {
 						target.x = e.clientX / innerWidth - 0.5
 						target.y = e.clientY / innerHeight - 0.5
@@ -538,13 +627,10 @@ const foreground: Layer[] = [
 						target.x = target.y = 0
 						wake()
 					})
-					addEventListener('scroll', wake)
-					addEventListener('resize', wake)
-					wake()
 				}
 
 				for (const { el, depth, scale, phase, motion } of items) {
-					if (motion) {
+					if (!coarse && motion) {
 						const { drift = 0, sway = 0, period } = motion
 						const dx = drift / scale
 						const duration = period * 1000
@@ -563,8 +649,22 @@ const foreground: Layer[] = [
 								iterations: Infinity
 							}
 						)
+						if (motion.twinkle) {
+							const twinkle = motion.twinkle * 1000
+							el.animate(
+								{
+									opacity: [1, 0.76, 0.94, 0.85, 1],
+									easing: 'ease-in-out'
+								},
+								{
+									duration: twinkle,
+									delay: (-twinkle * phase) / (Math.PI * 2),
+									iterations: Infinity
+								}
+							)
+						}
 					}
-					if (skipLandingIntro) continue
+					if (data.skipLandingIntro === 'true') continue
 					// The scene rises with the sheet, without a pause before the reveal.
 					const z = zOf(el)
 					if (z < 5) continue
@@ -577,7 +677,7 @@ const foreground: Layer[] = [
 							fill: 'backwards'
 						}
 					)
-					introFinished.push(animation.finished.catch(() => {}))
+					introAnimations.push(animation)
 				}
 			}
 
@@ -587,7 +687,7 @@ const foreground: Layer[] = [
 			let last = 0
 
 			function wake() {
-				if (pending) return
+				if (pending || flatScene.matches) return
 				pending = true
 				last = performance.now()
 				requestAnimationFrame(frame)
@@ -629,10 +729,25 @@ const foreground: Layer[] = [
 
 			const loader =
 				document.querySelector<HTMLElement>('.landing-loader')!
-			if (skipLandingIntro) {
-				loader.remove()
-				startScrollParallax()
-			} else {
+			const intro = new AbortController()
+			const skipped = new Promise<void>((resolve) => {
+				function checkScroll() {
+					if (
+						data.skipLandingIntro !== 'true' &&
+						stage.getBoundingClientRect().bottom > 0
+					) return
+					intro.abort()
+					data.skipLandingIntro = 'true'
+					delete data.landingIntroActive
+					loader.remove()
+					for (const animation of introAnimations) animation.finish()
+					resolve()
+				}
+				addEventListener('scroll', checkScroll, { signal: intro.signal })
+				checkScroll()
+			})
+
+			if (!intro.signal.aborted) {
 				// Wait for decoded layers and a minimum hold so the loading screen never flickers.
 				const decoded = [
 					...document.querySelectorAll<HTMLImageElement>(
@@ -641,10 +756,12 @@ const foreground: Layer[] = [
 				]
 					.filter((img) => img.getClientRects().length > 0)
 					.map((img) => img.decode().catch(() => {}))
-				await Promise.all([
-					...decoded,
-					new Promise((r) => setTimeout(r, 800))
+				await Promise.race([
+					Promise.all([...decoded, new Promise((r) => setTimeout(r, 800))]),
+					skipped
 				])
+			}
+			if (!intro.signal.aborted) {
 				loader.addEventListener('animationend', async (e) => {
 					if (e.target !== loader) return
 					/*
@@ -656,13 +773,44 @@ const foreground: Layer[] = [
 					} catch {}
 					*/
 					loader.remove()
-					await Promise.all(introFinished)
-					delete document.documentElement.dataset.landingIntroActive
-					startScrollParallax()
+					await Promise.allSettled(
+						introAnimations.map((animation) => animation.finished)
+					)
+					intro.abort()
+					delete data.landingIntroActive
 				})
 				loader.classList.add('is-done')
 			}
 			playIntro()
+
+			const appearance = () =>
+				document.documentElement.dataset.theme === 'dark'
+					? 'dark'
+					: 'light'
+
+			const glass = createGlassScene({
+				root: stage,
+				appearance: appearance(),
+				material: 'clear',
+				adaptive: false,
+				backdrop: 'white'
+			})
+			heroGlass = glass
+
+			for (const control of stage.querySelectorAll<HTMLElement>(
+				'.landing-start, .landing-command-control'
+			))
+				glass.addSurface(control, {
+					radius: 'capsule',
+					tint: 'rgb(255 255 255 / 0.1)',
+					specular: true
+				})
+
+			new MutationObserver(() =>
+				glass.configure({ appearance: appearance() })
+			).observe(document.documentElement, {
+				attributeFilter: ['data-theme']
+			})
 		</script>
 	</body>
 </html>

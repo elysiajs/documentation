@@ -31,3 +31,4 @@ src/spica/components
 skills/*
 !skills/elysia-2/
 .audit
+card

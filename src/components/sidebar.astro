@@ -1,8 +1,16 @@
 ---
 import Sidebar from '@astrojs/starlight/components/Sidebar.astro'
 import {
-	IconRocket, IconBook, IconBook2, IconLayoutGrid, IconLeaf, IconLink,
-	IconPuzzle, IconScale, IconPlugConnected, IconCpu
+	IconRocket,
+	IconBook,
+	IconBook2,
+	IconLayoutGrid,
+	IconLeaf,
+	IconLink,
+	IconPuzzle,
+	IconScale,
+	IconPlugConnected,
+	IconCpu
 } from '@tabler/icons-react'
 
 const chapterIcons = {
@@ -21,11 +29,18 @@ const chapterIcons = {
 
 <spica-sidebar class="docs-sidebar spica-surface">
 	<Sidebar />
-	{Object.entries(chapterIcons).map(([label, Icon]) => (
-		<template data-sidebar-chapter={label}>
-			<Icon size={18} stroke={1.5} aria-hidden="true" className="chapter-icon" />
-		</template>
-	))}
+	{
+		Object.entries(chapterIcons).map(([label, Icon]) => (
+			<template data-sidebar-chapter={label}>
+				<Icon
+					size={18}
+					stroke={1.5}
+					aria-hidden="true"
+					className="chapter-icon"
+				/>
+			</template>
+		))
+	}
 </spica-sidebar>
 
 <script>
@@ -34,7 +49,12 @@ const chapterIcons = {
 		private activeObserver?: MutationObserver
 		private layoutObserver?: ResizeObserver
 		private activeRow: HTMLElement | null = null
-		private activeBounds?: { left: number; top: number; width: number; height: number }
+		private activeBounds?: {
+			left: number
+			top: number
+			width: number
+			height: number
+		}
 		private transitionReady?: Promise<void>
 		private syncActive?: () => void
 
@@ -42,7 +62,9 @@ const chapterIcons = {
 			this.hoverListeners?.abort()
 			this.activeObserver?.disconnect()
 			this.layoutObserver?.disconnect()
-			for (const item of this.querySelectorAll('sl-sidebar-state-persist a, sl-sidebar-state-persist summary')) {
+			for (const item of this.querySelectorAll(
+				'sl-sidebar-state-persist a, sl-sidebar-state-persist summary'
+			)) {
 				if (item.querySelector(':scope > spica-ripple')) continue
 				const ripple = document.createElement('spica-ripple')
 				ripple.setAttribute('aria-hidden', 'true')
@@ -51,17 +73,26 @@ const chapterIcons = {
 			}
 			for (const summary of this.querySelectorAll('summary')) {
 				if (summary.classList.contains('has-icon')) continue
-				const label = summary.querySelector('.group-label > .large')?.textContent?.trim()
-				const template = [...this.querySelectorAll<HTMLTemplateElement>('template[data-sidebar-chapter]')]
-					.find((template) => template.dataset.sidebarChapter === label)
+				const label = summary
+					.querySelector('.group-label > .large')
+					?.textContent?.trim()
+				const template = [
+					...this.querySelectorAll<HTMLTemplateElement>(
+						'template[data-sidebar-chapter]'
+					)
+				].find((template) => template.dataset.sidebarChapter === label)
 				if (!template) continue
 				summary.append(template.content.cloneNode(true))
 				summary.classList.add('has-icon')
 			}
 
-			const navigation = this.querySelector<HTMLElement>('sl-sidebar-state-persist')
+			const navigation = this.querySelector<HTMLElement>(
+				'sl-sidebar-state-persist'
+			)
 			if (!navigation) return
-			let marker = navigation.querySelector<HTMLElement>(':scope > .sidebar-hover')
+			let marker = navigation.querySelector<HTMLElement>(
+				':scope > .sidebar-hover'
+			)
 			if (!marker) {
 				marker = document.createElement('div')
 				marker.className = 'sidebar-hover'
@@ -77,7 +108,9 @@ const chapterIcons = {
 			hide()
 			this.hoverListeners = new AbortController()
 			const { signal } = this.hoverListeners
-			let activeMarker = navigation.querySelector<HTMLElement>(':scope > .sidebar-active')
+			let activeMarker = navigation.querySelector<HTMLElement>(
+				':scope > .sidebar-active'
+			)
 			if (!activeMarker) {
 				activeMarker = document.createElement('div')
 				activeMarker.className = 'sidebar-active'
@@ -86,9 +119,16 @@ const chapterIcons = {
 			}
 			const syncActive = () => {
 				if (this.transitionReady) return
-				const row = navigation.querySelector<HTMLElement>('a[aria-current="page"]')
+				const row = navigation.querySelector<HTMLElement>(
+					'a[aria-current="page"]'
+				)
 				const bounds = row?.getBoundingClientRect()
-				if (!row || row.closest('details:not([open])') || !bounds?.width || !bounds.height) {
+				if (
+					!row ||
+					row.closest('details:not([open])') ||
+					!bounds?.width ||
+					!bounds.height
+				) {
 					activeMarker.removeAttribute('data-visible')
 					activeMarker.removeAttribute('data-moving')
 					navigation.removeAttribute('data-active-marker')
@@ -96,12 +136,31 @@ const chapterIcons = {
 					return
 				}
 				const origin = navigation.getBoundingClientRect()
-				const position = { left: bounds.left - origin.left, top: bounds.top - origin.top, width: bounds.width, height: bounds.height }
+				const position = {
+					left: bounds.left - origin.left,
+					top: bounds.top - origin.top + navigation.scrollTop,
+					width: bounds.width,
+					height: bounds.height
+				}
 				const previous = this.activeBounds
-				if (!previous || previous.left !== position.left || previous.top !== position.top || previous.width !== position.width || previous.height !== position.height) {
+				if (
+					!previous ||
+					previous.left !== position.left ||
+					previous.top !== position.top ||
+					previous.width !== position.width ||
+					previous.height !== position.height
+				) {
 					activeMarker.getBoundingClientRect()
-					const moving = this.activeRow !== null && (this.activeRow !== row || activeMarker.hasAttribute('data-moving'))
-					activeMarker.toggleAttribute('data-moving', moving && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+					const moving =
+						this.activeRow !== null &&
+						(this.activeRow !== row ||
+							activeMarker.hasAttribute('data-moving'))
+					activeMarker.toggleAttribute(
+						'data-moving',
+						moving &&
+							!matchMedia('(prefers-reduced-motion: reduce)')
+								.matches
+					)
 					activeMarker.style.width = `${position.width}px`
 					activeMarker.style.height = `${position.height}px`
 					activeMarker.style.transform = `translate(${position.left}px, ${position.top}px)`
@@ -113,50 +172,89 @@ const chapterIcons = {
 			}
 			this.syncActive = syncActive
 			syncActive()
-			document.addEventListener('astro:before-swap', (event) => {
-				const ready = event.viewTransition.ready
-				this.transitionReady = ready
-				const resume = () => {
-					if (this.transitionReady !== ready) return
-					this.transitionReady = undefined
-					this.syncActive?.()
-				}
-				// Preserve the previous position while Astro snapshots and reconnects the shell.
-				void ready.then(resume, resume)
-			}, { signal })
+			document.addEventListener(
+				'astro:before-swap',
+				(event) => {
+					const ready = event.viewTransition.ready
+					this.transitionReady = ready
+					const resume = () => {
+						if (this.transitionReady !== ready) return
+						this.transitionReady = undefined
+						this.syncActive?.()
+					}
+					// Preserve the previous position while Astro snapshots and reconnects the shell.
+					void ready.then(resume, resume)
+				},
+				{ signal }
+			)
 			this.activeObserver = new MutationObserver(syncActive)
-			this.activeObserver.observe(navigation, { subtree: true, attributes: true, attributeFilter: ['aria-current'] })
+			this.activeObserver.observe(navigation, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: ['aria-current']
+			})
 			this.layoutObserver = new ResizeObserver(syncActive)
 			this.layoutObserver.observe(navigation)
-			navigation.addEventListener('toggle', syncActive, { capture: true, signal })
-			document.fonts?.addEventListener('loadingdone', syncActive, { signal })
-			activeMarker.addEventListener('transitionend', (event) => {
-				if (event.propertyName === 'transform') activeMarker.removeAttribute('data-moving')
-			}, { signal })
-			navigation.addEventListener('pointermove', (event) => {
-				if (event.pointerType === 'touch' || !matchMedia('(hover: hover) and (pointer: fine)').matches) {
-					hide()
-					return
-				}
-				const row = event.target instanceof Element
-					? event.target.closest<HTMLElement>('a, summary')
-					: null
-				if (!row || !navigation.contains(row) || row === hovered) return
-				const bounds = row.getBoundingClientRect()
-				const origin = navigation.getBoundingClientRect()
-				marker.toggleAttribute('data-moving', hovered !== null)
-				marker.style.width = `${bounds.width}px`
-				marker.style.height = `${bounds.height}px`
-				marker.style.transform = `translate(${bounds.left - origin.left}px, ${bounds.top - origin.top}px)`
-				if (!hovered) marker.getBoundingClientRect()
-				marker.setAttribute('data-visible', '')
-				hovered = row
-			}, { signal })
+			const list = navigation.querySelector(':scope > .top-level')
+			if (list) this.layoutObserver.observe(list)
+			navigation.addEventListener('toggle', syncActive, {
+				capture: true,
+				signal
+			})
+			document.fonts?.addEventListener('loadingdone', syncActive, {
+				signal
+			})
+			activeMarker.addEventListener(
+				'transitionend',
+				(event) => {
+					if (event.propertyName === 'transform')
+						activeMarker.removeAttribute('data-moving')
+				},
+				{ signal }
+			)
+			navigation.addEventListener(
+				'pointermove',
+				(event) => {
+					if (
+						event.pointerType === 'touch' ||
+						!matchMedia('(hover: hover) and (pointer: fine)')
+							.matches
+					) {
+						hide()
+						return
+					}
+					const row =
+						event.target instanceof Element
+							? event.target.closest<HTMLElement>('a, summary')
+							: null
+					if (!row || !navigation.contains(row) || row === hovered)
+						return
+					const bounds = row.getBoundingClientRect()
+					const origin = navigation.getBoundingClientRect()
+					marker.toggleAttribute('data-moving', hovered !== null)
+					marker.style.width = `${bounds.width}px`
+					marker.style.height = `${bounds.height}px`
+					marker.style.transform = `translate(${bounds.left - origin.left}px, ${bounds.top - origin.top + navigation.scrollTop}px)`
+					if (!hovered) marker.getBoundingClientRect()
+					marker.setAttribute('data-visible', '')
+					hovered = row
+				},
+				{ signal }
+			)
 			navigation.addEventListener('pointerleave', hide, { signal })
 			navigation.addEventListener('focusin', hide, { signal })
-			navigation.addEventListener('toggle', hide, { capture: true, signal })
-			document.addEventListener('scroll', hide, { capture: true, passive: true, signal })
-			document.addEventListener('astro:before-preparation', hide, { signal })
+			navigation.addEventListener('toggle', hide, {
+				capture: true,
+				signal
+			})
+			document.addEventListener('scroll', hide, {
+				capture: true,
+				passive: true,
+				signal
+			})
+			document.addEventListener('astro:before-preparation', hide, {
+				signal
+			})
 			window.addEventListener('resize', hide, { signal })
 		}
 
@@ -181,10 +279,30 @@ const chapterIcons = {
 	}
 
 	.docs-sidebar > :global([class~='md:sl-hidden']) {
-		position: sticky;
+		flex: none;
 		inset-block-end: 0;
 		z-index: 1;
 		margin-block-start: auto;
+	}
+
+	@media (width >= 80rem) {
+		.docs-sidebar > :global([class~='md:sl-hidden']) {
+			position: sticky;
+		}
+	}
+	@media (width < 80rem) {
+		.docs-sidebar {
+			min-height: 0;
+		}
+		.docs-sidebar :global(sl-sidebar-state-persist) {
+			overflow-x: hidden;
+			overflow-y: auto;
+			touch-action: pan-y pinch-zoom;
+			overscroll-behavior: contain;
+		}
+		.docs-sidebar :global(.top-level) {
+			overflow-x: clip;
+		}
 	}
 
 	.docs-sidebar :global(sl-sidebar-state-persist) {
@@ -326,10 +444,13 @@ const chapterIcons = {
 		background: var(--color-primary-soft);
 		font-weight: 700;
 	}
-	:global(html[data-theme='dark']) .docs-sidebar :global(sl-sidebar-state-persist a[aria-current='page']) {
+	:global(html[data-theme='dark'])
+		.docs-sidebar
+		:global(sl-sidebar-state-persist a[aria-current='page']) {
 		background: var(--color-primary-tint);
 	}
-	.docs-sidebar :global(sl-sidebar-state-persist a[aria-current='page']::before),
+	.docs-sidebar
+		:global(sl-sidebar-state-persist a[aria-current='page']::before),
 	.docs-sidebar :global(.sidebar-active::before) {
 		content: '';
 		position: absolute;
@@ -340,11 +461,22 @@ const chapterIcons = {
 		background: var(--color-primary);
 		pointer-events: none;
 	}
-	.docs-sidebar :global(sl-sidebar-state-persist[data-active-marker] a[aria-current='page']),
-	:global(html[data-theme='dark']) .docs-sidebar :global(sl-sidebar-state-persist[data-active-marker] a[aria-current='page']) {
+	.docs-sidebar
+		:global(
+			sl-sidebar-state-persist[data-active-marker] a[aria-current='page']
+		),
+	:global(html[data-theme='dark'])
+		.docs-sidebar
+		:global(
+			sl-sidebar-state-persist[data-active-marker] a[aria-current='page']
+		) {
 		background: transparent;
 	}
-	.docs-sidebar :global(sl-sidebar-state-persist[data-active-marker] a[aria-current='page']::before) {
+	.docs-sidebar
+		:global(
+			sl-sidebar-state-persist[data-active-marker]
+				a[aria-current='page']::before
+		) {
 		display: none;
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -1,16 +1,18 @@
 import { useState } from 'react';
+import type { Input } from '../tutorial/result';
 import { SelectMenu } from '../ui/select-menu';
 
 export interface PlaygroundExample {
 	method: string;
 	displayPath: string;
 	response: string;
+	request?: Input;
 }
 
 export function RouteRunner({ routes }: { routes: PlaygroundExample[] }) {
 	const [selected, setSelected] = useState('0');
 	const options = routes.map(({ method, displayPath }, index) => ({ value: String(index), label: `${method} ${displayPath}` }));
-	return <div className="spica-surface not-content playground mt-1.5 min-w-0 text-ink [--preview-surface:var(--color-base)]" data-playground aria-label="Route playground" role="region">
+	return <div className="spica-surface not-content playground mt-1.5 min-w-0 text-ink [--preview-surface:var(--color-base)]" data-playground data-playground-request={JSON.stringify(routes[Number(selected)].request)} aria-label="Route playground" role="region">
 		<header className="flex items-end p-0">
 			<div className="playground__tab relative z-1 -mb-px max-w-[calc(100%-1rem-1px)] rounded-t-[0.875rem] border border-b-0 border-border bg-(--preview-surface) p-0.5">
 				<SelectMenu aria-label="Route" variant="ghost" value={selected} onChange={value => { if (value !== null) setSelected(value); }} options={options} style={{ width: `${Math.max(...options.map(option => option.label.length)) + 6}ch`, maxWidth: '100%' }} />

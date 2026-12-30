@@ -43,7 +43,6 @@ Defined in: elysia/dist/validator/index.d.ts:30
 
 - [`MultiValidator`](/reference/classes/multivalidator/)
 - [`StandardValidator`](/reference/classes/standardvalidator/)
-- [`TypeBoxValidator`](/reference/classes/typeboxvalidator/)
 
 ## Constructors
 
@@ -62,7 +61,7 @@ new Validator(): Validator;
 ### Clean
 
 ```ts
-Clean: (value) => unknown;
+Clean: (value, encodeContext?) => unknown;
 ```
 
 Defined in: elysia/dist/validator/index.d.ts:37
@@ -72,6 +71,7 @@ Defined in: elysia/dist/validator/index.d.ts:37
 | Parameter | Type |
 | ------ | ------ |
 | `value` | `unknown` |
+| `encodeContext?` | \{ \} |
 
 #### Returns
 

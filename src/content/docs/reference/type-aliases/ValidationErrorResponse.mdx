@@ -19,7 +19,7 @@ import "../../../../styles/routing.css";
 type ValidationErrorResponse = object;
 ```
 
-Defined in: elysia/dist/error.d.ts:165
+Defined in: elysia/dist/error.d.ts:185
 
 Request validation problem. Diagnostic fields are development-only.
 
@@ -31,7 +31,7 @@ Request validation problem. Diagnostic fields are development-only.
 code: "validation";
 ```
 
-Defined in: elysia/dist/error.d.ts:167
+Defined in: elysia/dist/error.d.ts:187
 
 ***
 
@@ -41,17 +41,39 @@ Defined in: elysia/dist/error.d.ts:167
 optional detail?: string;
 ```
 
-Defined in: elysia/dist/error.d.ts:170
+Defined in: elysia/dist/error.d.ts:190
+
+***
+
+### errors?
+
+```ts
+optional errors?: object[];
+```
+
+Defined in: elysia/dist/error.d.ts:195
+
+#### Index Signature
+
+```ts
+[key: string]: unknown
+```
+
+#### message?
+
+```ts
+optional message?: string;
+```
 
 ***
 
 ### expected?
 
 ```ts
-optional expected?: string;
+optional expected?: unknown;
 ```
 
-Defined in: elysia/dist/error.d.ts:174
+Defined in: elysia/dist/error.d.ts:194
 
 ***
 
@@ -61,7 +83,7 @@ Defined in: elysia/dist/error.d.ts:174
 optional found?: unknown;
 ```
 
-Defined in: elysia/dist/error.d.ts:172
+Defined in: elysia/dist/error.d.ts:192
 
 ***
 
@@ -71,7 +93,7 @@ Defined in: elysia/dist/error.d.ts:172
 on: string;
 ```
 
-Defined in: elysia/dist/error.d.ts:171
+Defined in: elysia/dist/error.d.ts:191
 
 ***
 
@@ -81,7 +103,7 @@ Defined in: elysia/dist/error.d.ts:171
 optional property?: string;
 ```
 
-Defined in: elysia/dist/error.d.ts:173
+Defined in: elysia/dist/error.d.ts:193
 
 ***
 
@@ -91,7 +113,7 @@ Defined in: elysia/dist/error.d.ts:173
 status: 422;
 ```
 
-Defined in: elysia/dist/error.d.ts:169
+Defined in: elysia/dist/error.d.ts:189
 
 ***
 
@@ -101,7 +123,7 @@ Defined in: elysia/dist/error.d.ts:169
 title: "Validation Error";
 ```
 
-Defined in: elysia/dist/error.d.ts:168
+Defined in: elysia/dist/error.d.ts:188
 
 ***
 
@@ -111,7 +133,7 @@ Defined in: elysia/dist/error.d.ts:168
 type: "validation";
 ```
 
-Defined in: elysia/dist/error.d.ts:166
+Defined in: elysia/dist/error.d.ts:186
 
 </div>
 </InteractiveDocLayout>

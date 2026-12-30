@@ -337,7 +337,14 @@ export default function Panel() {
 			presenting.current = true
 			try {
 				if (media.matches) element.show()
-				else element.showModal()
+				else {
+					// Keep typing available until showModal captures its return target.
+					if (primaryTouch())
+						document
+							.querySelector<HTMLInputElement>('.docs-ask-bar input:focus')
+							?.blur()
+					element.showModal()
+				}
 			} finally {
 				presenting.current = false
 			}

@@ -1,0 +1,183 @@
+.request-track {
+	--code-surface-wash: var(--spica-code-dots), var(--surface-wash-cool);
+
+	> ol {
+		padding-inline-start: clamp(1rem, 4vw, 4rem);
+	}
+}
+
+html:has([data-playground][aria-modal]) {
+	overflow: hidden;
+}
+
+.main-frame:has([data-playground][aria-modal]) {
+	position: relative;
+	z-index: 49;
+}
+
+[data-playground][aria-modal] {
+	position: fixed;
+	inset: 0;
+	z-index: 49;
+	margin: 0;
+	background: var(--color-base);
+
+	.spica-code-frame,
+	.request-track {
+		height: 100%;
+	}
+
+	.request-track {
+		display: flex;
+		flex-direction: column;
+		overscroll-behavior: contain;
+
+		> * {
+			flex-shrink: 0;
+		}
+
+		> ol {
+			margin: auto;
+		}
+
+		> ol + div {
+			padding-inline: max(0.625rem, (100% - 64rem) / 2);
+		}
+	}
+}
+
+.branch-stop,
+.branch-range,
+.request-scrubber {
+	--thumb-ring: 3px solid
+		color-mix(in oklab, var(--color-border-strong) 35%, transparent);
+}
+
+@media (forced-colors: none) {
+	html[data-theme='dark'] {
+		.branch-stop,
+		.branch-range,
+		.request-scrubber {
+			--thumb-face: var(--color-surface-raised);
+			--lg-slider-thumb: var(--thumb-face);
+			--thumb-ring: 2px solid var(--color-control-border);
+		}
+	}
+}
+
+.branch-lens[data-lg-entered]:not([data-lg-fallback]) + .branch-stop {
+	--thumb-face: transparent;
+	--thumb-ring: none;
+}
+
+.branch-lens[data-lg-fallback] {
+	visibility: hidden;
+}
+
+.branch-stop > span {
+	width: 1.125rem;
+	height: 1.625rem;
+	border-radius: 999px;
+	background: var(--thumb-face, white);
+	outline: var(--thumb-ring);
+}
+
+.branch-range [data-lg-thumb-face],
+.request-scrubber [data-lg-thumb-face] {
+	--lg-thumb-shadow: none;
+	outline: var(--thumb-ring);
+}
+
+@property --request-progress {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 0;
+}
+
+.request-scrubber [data-lg-slider] {
+	--request-progress: var(--_lg-progress);
+}
+
+.request-scrubber [data-lg-slider-thumb] {
+	--_lg-progress: var(--request-progress);
+}
+
+@property --branch-distance {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+.branch-range {
+	--branch-distance: calc(var(--branch-travel) * var(--_lg-progress) + var(--_lg-pull));
+}
+
+[data-branch='down'] .branch-range {
+	--branch-distance: calc(var(--branch-travel) * (1 - var(--_lg-progress)) - var(--_lg-pull));
+}
+
+.branch-range [data-lg-slider-thumb] {
+	bottom: calc(var(--branch-distance) - var(--_lg-half));
+}
+
+[data-branch='down'] .branch-range [data-lg-slider-thumb] {
+	top: calc(var(--branch-distance) - var(--_lg-half));
+	bottom: auto;
+}
+
+.branch-range [data-lg-slider-track] {
+	inset-block: var(--_lg-half);
+	inset-inline: calc(50% - 1px) auto;
+	margin: 0;
+	width: 2px;
+	mask: repeating-linear-gradient(
+		to bottom,
+		transparent 0 0.125rem,
+		black 0.125rem 1.875rem,
+		transparent 1.875rem 2rem
+	);
+}
+
+.branch-range [data-lg-slider-fill] {
+	height: min(var(--branch-distance), var(--branch-fill-limit, 100%));
+}
+
+[data-branch='down'] .branch-range [data-lg-slider-fill] {
+	top: 0;
+	bottom: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* Moerat owns the thumb position during drag and settling via --_lg-position. */
+	.request-scrubber:not([data-scrubbing])
+		[data-lg-slider]:not([style*='--_lg-position']) {
+		transition: --request-progress var(--dur-base) var(--ease-out);
+	}
+
+	.branch-range:not([data-scrubbing]):not([style*='--_lg-position']) {
+		transition: --branch-distance var(--dur-base) var(--ease-out);
+	}
+}
+
+.request-scrubber [data-lg-slider-track] {
+	inset-inline: var(--_lg-half);
+	top: calc(50% - 1px);
+	bottom: auto;
+	margin: 0;
+	height: 2px;
+	background:
+		var(--scrub-gaps, none),
+		linear-gradient(
+			to right,
+			var(--color-primary) calc(var(--request-progress) * 100%),
+			var(--color-control-border) 0
+		);
+	/* Leave the stage dots visible through the rail. */
+	mask: linear-gradient(
+			to right,
+			transparent 0.1875rem,
+			black 0.1875rem calc(100% - 0.1875rem),
+			transparent 0
+		)
+		0 0 / var(--stage-width) 100% repeat-x;
+}

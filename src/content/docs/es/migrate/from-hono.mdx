@@ -5,6 +5,7 @@ template: splash
 ---
 
 import { Card, CardTitle } from '../../../../components/ui/card';
+import ComparisonChart from '../../../../components/comparison-chart.astro';
 import InteractiveDocLayout from '../../../../components/interactive-code/layout.astro';
 import '../../../../styles/routing.css';
 import '../../../../styles/comparison.css';
@@ -55,14 +56,13 @@ Si decides usar Elysia en Cloudflare Workers, puede que eches de menos algunas f
 
 <span id="performance"></span>
 ## Rendimiento
-Históricamente, Elysia ha salido más rápido que Hono en los benchmarks gracias al análisis estático del código.
 
-Esta comparación usa un [resultado histórico de la Round 23 de TechEmpower](https://www.techempower.com/benchmarks/#section=data-r23&test=json) del 2025-02-24 en la prueba de serialización JSON. Son las combinaciones de framework y runtime que se midieron entonces, no mediciones de Elysia v2.
+<ComparisonChart metric="performance" framework="Hono" />
 
-| Framework | Peticiones por segundo |
-| --- | ---: |
-| Elysia | 1.837.294 |
-| Hono | 740.451 |
+<span id="memory-usage"></span>
+## Uso de memoria
+
+<ComparisonChart metric="memory" framework="Hono" />
 
 ## Routing
 

@@ -1,0 +1,175 @@
+---
+import { IconPlayerPlay } from '@tabler/icons-react'
+import CopyIcons from '../ui/copy-icons.astro'
+---
+
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+	<filter id="code-copy-goo">
+		<feComponentTransfer>
+			<feFuncA type="linear" slope="32" intercept="-12" />
+		</feComponentTransfer>
+	</filter>
+</svg>
+<template id="code-copy-icons">
+	<CopyIcons filterId="code-copy-goo" />
+</template>
+
+<template id="code-play-button">
+	<button
+		type="button"
+		aria-label="Open in playground"
+		aria-haspopup="dialog"
+		class="code-action code-play focus-ring ms-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-ink-muted hover:text-primary/65 transition-[scale] duration-250 ease-spring motion-safe:hover:scale-110 motion-safe:focus-visible:scale-110 motion-safe:active:scale-90 active:duration-100 disabled:cursor-progress print:hidden [&[hidden]]:hidden"
+	>
+		<IconPlayerPlay size={18} stroke={1.75} aria-hidden="true" />
+		<span role="tooltip" class="pointer-events-none invisible absolute bottom-full end-0 mb-1.5 whitespace-nowrap rounded-lg border border-border-strong bg-glass px-2.5 py-1.5 font-sans text-xs leading-relaxed text-ink shadow-md [backdrop-filter:var(--glass-blur-small)] light:bg-surface/90">
+			Open in playground
+		</span>
+	</button>
+</template>
+
+<script>
+	import { editInPlayground, edits, loadPlaygroundDialog, preloadPlayground } from './edit-in-playground'
+	import { draftKey } from './example-draft'
+	import { bufferEdit } from './initial-edit'
+	import { playableExample } from './playable-example'
+
+	let opening = false
+
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape')
+			for (const action of document.querySelectorAll('.code-action:is(:hover, :focus-visible)'))
+				action.setAttribute('data-dismissed', '')
+	})
+
+	function initPlayButtons(root: Element | null) {
+		if (!root || root.querySelector('.code-action')) return
+		const template = document.querySelector<HTMLTemplateElement>('#code-play-button')
+		const icons = document.querySelector<HTMLTemplateElement>('#code-copy-icons')
+		if (!template || !icons) return
+		const button = () => {
+			const play = template.content.firstElementChild!.cloneNode(true) as HTMLButtonElement
+			let hoverTimer: number | undefined
+			play.onpointerenter = () => {
+				play.removeAttribute('data-dismissed')
+				// Let the tooltip finish fading in before Monaco loads.
+				hoverTimer = window.setTimeout(preloadPlayground, 850)
+			}
+			play.onpointerleave = () => window.clearTimeout(hoverTimer)
+			play.onpointerdown = play.onfocus = () => {
+				window.clearTimeout(hoverTimer)
+				play.removeAttribute('data-dismissed')
+				preloadPlayground()
+			}
+			return play
+		}
+
+		const copies = root.querySelectorAll<HTMLButtonElement>(
+			'.expressive-code .copy button[data-code]'
+		)
+		const occurrences = new Map<string, number>()
+		for (const copy of copies) {
+			const tooltip = template.content.querySelector('[role="tooltip"]')!.cloneNode(true) as HTMLElement
+			tooltip.textContent = copy.title
+			copy.setAttribute('aria-label', copy.title)
+			copy.removeAttribute('title')
+			copy.classList.add('code-action')
+			copy.replaceChildren(icons.content.cloneNode(true), tooltip)
+			copy.onpointerenter = copy.onfocus = () => copy.removeAttribute('data-dismissed')
+			copy.addEventListener('click', () => copy.setAttribute('data-dismissed', ''))
+
+			// Expressive Code encodes line breaks as DEL in the copy payload.
+			const example = playableExample(copy.dataset.code!.replaceAll('\x7f', '\n'))
+			if (!example) continue
+			const index = occurrences.get(example.code) ?? 0
+			occurrences.set(example.code, index + 1)
+			const key = draftKey(location.pathname, example.code, index)
+			const play = button()
+			play.onclick = async (event) => {
+				if (opening) return
+				opening = true
+				const trigger = event.currentTarget as HTMLButtonElement
+				const first = edits.get(trigger)
+				const edit = first && bufferEdit(first)
+				trigger.disabled = true
+				try {
+					const { openPlayground } = await loadPlaygroundDialog()
+					if (!trigger.isConnected) return edit?.dispose()
+					const preview = copy.closest('.frame')?.querySelectorAll('.ec-line > .code')
+					const request = copy.closest('.code-playground')?.querySelector<HTMLElement>('[data-playground-request]')?.dataset.playgroundRequest
+					openPlayground({ ...example, preview, edit, preset: request && JSON.parse(request) }, trigger, key)
+				} catch (error) {
+					edit?.dispose()
+					console.error(error)
+					alert('Could not open the playground. Please try again.')
+				} finally {
+					opening = false
+					trigger.disabled = false
+				}
+			}
+			copy.parentElement!.after(play)
+			const pre = copy.closest('.frame')?.querySelector('pre')
+			if (pre) editInPlayground(pre, play)
+		}
+
+		for (const doc of root.querySelectorAll('[data-interactive-doc]')) {
+			const play = button()
+			const pane = doc.querySelector<HTMLElement>('[data-code-pane]')
+			let disableEditing: (() => void) | undefined
+			doc.querySelector('[data-code-progress]')?.parentElement?.append(play)
+			const sync = () => {
+				const active = doc.querySelector<HTMLButtonElement>(
+					'[data-code-step][data-active] [data-code-fallback] .code-play'
+				)
+				play.hidden = !active
+				play.onclick = active?.onclick ?? null
+				if (active && pane) disableEditing ??= editInPlayground(pane, play)
+				else {
+					disableEditing?.()
+					disableEditing = undefined
+				}
+			}
+			doc.addEventListener('interactive-doc:step-change', sync)
+			sync()
+		}
+	}
+
+	initPlayButtons(document.querySelector('section[aria-labelledby="syntax"]'))
+	document.addEventListener('astro:page-load', () => initPlayButtons(document.querySelector('.main-frame')))
+</script>
+
+<style>
+	:global(.code-action) [role="tooltip"] {
+		opacity: 0;
+	}
+	:global(.code-action:not([data-dismissed], :active, :disabled)) [role="tooltip"] {
+		@media (prefers-reduced-motion: no-preference) {
+			transition: opacity 125ms var(--ease-out), visibility 0s 125ms;
+		}
+	}
+	:global(.code-action:is(:hover, :focus-visible):not([data-dismissed], :active, :disabled)) [role="tooltip"] {
+		visibility: visible;
+		opacity: 1;
+		transition: opacity 220ms ease-in-out, visibility 0s;
+		@media (prefers-reduced-motion: reduce) {
+			transition-duration: 0s;
+		}
+	}
+	:global(.code-action:hover:not(:focus-visible, [data-dismissed], :active, :disabled)) [role="tooltip"] {
+		transition-delay: 600ms;
+	}
+	:global(.copy:has(.feedback.show)) [role="tooltip"] {
+		display: none;
+	}
+	:global(.expressive-code .frame) > .code-play {
+		position: absolute;
+		inset-block-start: calc(var(--ec-brdWd) + var(--button-spacing));
+		inset-inline-end: calc(var(--ec-brdWd) + var(--ec-uiPadInl) / 2);
+	}
+	:global(.expressive-code .copy):has(+ .code-play) {
+		margin-inline-end: 2.25rem;
+	}
+	:global(.expressive-code .frame):has(> .code-play) :global(.ec-line:first-child .code) {
+		padding-inline-end: calc(4.75rem + var(--ec-codePadInl));
+	}
+</style>

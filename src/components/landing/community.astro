@@ -52,14 +52,9 @@ const notes = [
 ]
 ---
 
-<section class="community my-20 font-sans text-ink" aria-labelledby="community">
+<section class="community mt-20 mb-4 font-sans text-ink" aria-labelledby="community">
 	<div class="mx-auto max-w-7xl px-4">
-		<!-- <h2
-			id="community"
-			class="mt-2.5 mb-0 text-center font-display text-4xl font-normal leading-tight lg:text-5xl"
-		>
-			From the <span class="bg-linear-to-r from-harmony-left to-harmony-right bg-clip-text font-bold text-transparent">community</span>
-		</h2> -->
+		<h2 id="community" class="sr-only">From the community</h2>
 		<div class="notes">
 			{
 				notes.map(({ author, handle, post, avatar, text }) => {

@@ -15,17 +15,10 @@ import "../../../styles/routing.css";
 <div class="content-layout">
 <h1 id="_top">API reference</h1>
 
-## Namespaces
-
-| Namespace | Description |
-| ------ | ------ |
-| [prefix](/reference/elysia/namespaces/prefix/) | - |
-
 ## Classes
 
 | Class | Description |
 | ------ | ------ |
-| [Compiled](/reference/classes/compiled/) | - |
 | [Elysia](/reference/classes/elysia/) | - |
 | [ElysiaError](/reference/classes/elysiaerror/) | - |
 | [ElysiaFile](/reference/classes/elysiafile/) | - |
@@ -37,7 +30,6 @@ import "../../../styles/routing.css";
 | [NotFound](/reference/classes/notfound/) | - |
 | [ParseError](/reference/classes/parseerror/) | - |
 | [StandardValidator](/reference/classes/standardvalidator/) | - |
-| [TypeBoxValidator](/reference/classes/typeboxvalidator/) | - |
 | [ValidationError](/reference/classes/validationerror/) | - |
 | [Validator](/reference/classes/validator/) | - |
 
@@ -89,6 +81,8 @@ import "../../../styles/routing.css";
 | [StatusResponse](/reference/type-aliases/statusresponse/) | Default body for a status with no response. Named to keep emitted types small. |
 | [TaggedHTTPError](/reference/type-aliases/taggedhttperror/) | Class returned by [HTTPError.id](/reference/classes/httperror/#id) |
 | [TFiles](/reference/type-aliases/tfiles/) | - |
+| [TMaybeEmpty](/reference/type-aliases/tmaybeempty/) | - |
+| [TypeBoxValidator](/reference/type-aliases/typeboxvalidator/) | - |
 | [UnwrapModels](/reference/type-aliases/unwrapmodels/) | - |
 | [UnwrapSchema](/reference/type-aliases/unwrapschema/) | - |
 | [ValidationErrorResponse](/reference/type-aliases/validationerrorresponse/) | Request validation problem. Diagnostic fields are development-only. |
@@ -97,17 +91,21 @@ import "../../../styles/routing.css";
 
 | Variable | Description |
 | ------ | ------ |
+| [createBaseContext](/reference/variables/createbasecontext/) | - |
 | [env](/reference/variables/env/) | - |
 | [file](/reference/variables/file/) | Serve a file from a path as the response. |
 | [form](/reference/variables/form/) | Return a `multipart/form-data` response. |
 | [macroType](/reference/variables/macrotype/) | - |
 | [Manifest](/reference/variables/manifest/) | - |
+| [prefix](/reference/variables/prefix/) | - |
 | [redirect](/reference/variables/redirect/) | - |
+| [setupTypebox](/reference/variables/setuptypebox/) | - |
 | [sse](/reference/variables/sse/) | - |
 | [status](/reference/variables/status/) | - |
 | [StatusMap](/reference/variables/statusmap/) | - |
 | [StatusMapBack](/reference/variables/statusmapback/) | - |
 | [t](/reference/variables/t/) | - |
+| [TypeBoxValidator](/reference/variables/typeboxvalidator/) | - |
 | [TypeSystem](/reference/variables/typesystem/) | `typebox/system` is a subgraph of `typebox/type`, so a static re-export here would pin ~231 KB of the deferral back into the eager graph. The proxy also guarantees Elysia's own `Settings` default lands BEFORE the namespace is handed out, keeping a user's explicit `TypeSystem.Settings.Set(...)` last — the ordering the eager `setupTypebox()` used to provide |
 | [validationDetail](/reference/variables/validationdetail/) | Wrap a string into a TypeBox `error` callback that overrides the default validation message. Use as `t.Number({ error: validationDetail('x must be a number') })`. |
 
@@ -117,14 +115,11 @@ import "../../../styles/routing.css";
 | ------ | ------ |
 | [borrow](/reference/functions/borrow/) | - |
 | [bytes](/reference/functions/bytes/) | Certify a byte stream for direct Response body pass-through. |
-| [createBaseContext](/reference/functions/createbasecontext/) | - |
 | [createContext](/reference/functions/createcontext/) | - |
 | [fileType](/reference/functions/filetype/) | - |
 | [inAotBuild](/reference/functions/inaotbuild/) | - |
-| [prefix](/reference/functions/prefix/) | - |
 | [problem](/reference/functions/problem/) | RFC 9457 Problem Details function |
 | [setFileTypeDetector](/reference/functions/setfiletypedetector/) | - |
-| [setupTypebox](/reference/functions/setuptypebox/) | - |
 
 ## References
 

@@ -1,16 +1,11 @@
 import NumberFlow from '@number-flow/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import {
-	IconChevronLeft,
-	IconChevronRight,
-	IconPlayerPause,
-	IconPlayerPlay,
-	IconRotateClockwise
-} from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import './plugin-tree.css'
 import { ButtonGroup } from '../ui/button-group'
+import { PlaybackLabel } from '../ui/playback-label'
 
 const waveHeights = Array.from({ length: 61 }, (_, i) =>
 	Math.round(
@@ -47,6 +42,7 @@ export function Storyboard({
 	const root = useRef<HTMLDivElement>(null)
 	const last = beats.length - 1
 	const done = beat === last
+	const playbackLabel = playing ? 'Pause' : done ? 'Replay' : 'Play'
 	const duration = done ? 0 : beats[beat + 1].at - beats[beat].at
 	const stageElapsed = timing.current.beat === beat ? elapsed : 0
 	const remaining = Math.max(0, Math.ceil((duration - stageElapsed) / 1000))
@@ -162,25 +158,20 @@ export function Storyboard({
 					<Button
 						className="plugin-story__play shadow shadow-primary-ink/50"
 						variant="primary"
-						aria-label={
-							playing ? 'Pause' : done ? 'Replay' : 'Play'
-						}
+						aria-label={playbackLabel}
 						size="sm"
 						onClick={() => {
 							if (done) reset(0)
 							setPlaying(!playing)
 						}}
 					>
-						{playing ? (
-							<IconPlayerPause size={16} aria-hidden />
-						) : done ? (
-							<IconRotateClockwise size={16} aria-hidden />
-						) : (
-							<IconPlayerPlay size={16} aria-hidden />
-						)}
-						<span>
-							{playing ? 'Pause' : done ? 'Replay' : 'Play'}
-						</span>
+						<PlaybackLabel
+							label={playbackLabel}
+							playing={playing}
+							replay={done}
+							instant={instant}
+							size={16}
+						/>
 					</Button>
 				</div>
 			</header>

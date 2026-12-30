@@ -6,6 +6,11 @@ export interface ExplorerState {
 	tabs: { active: number; files: string[] };
 }
 
+export function openFile(state: ExplorerState, path: string): ExplorerState {
+	const files = state.tabs.files.includes(path) ? state.tabs.files : [...state.tabs.files, path];
+	return { ...state, tabs: { files, active: files.indexOf(path) } };
+}
+
 export interface ClipboardEntry {
 	kind: 'file' | 'folder';
 	name: string;
@@ -64,7 +69,7 @@ function destination(state: ExplorerState, parent: string, name: string) {
 
 function editable(state: ExplorerState, path: string) {
 	if (!path) throw new Error('The project root cannot be changed.');
-	if (path === 'index.ts') throw new Error('The lesson entry file index.ts cannot be moved, renamed, or deleted.');
+	if (path === 'index.ts') throw new Error('The entry file index.ts cannot be moved, renamed, or deleted.');
 	if (!entryKind(state, path)) throw new Error('This file or folder no longer exists.');
 }
 

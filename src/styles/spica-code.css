@@ -1,6 +1,60 @@
 :root {
 	--spica-code-string: #45688b;
 	--spica-code-number: #5360aa;
+	--spica-code-dots:
+		radial-gradient(
+				circle,
+				color-mix(in oklab, var(--color-ink-muted) 30%, transparent)
+					0.8px,
+				transparent 0.8px
+			)
+			0 0 / 20px 20px;
+	--spica-code-dotted-wash:
+		var(--spica-code-dots),
+		radial-gradient(
+			58% 50% at 2% 0%,
+			rgba(255, 116, 156, 0.12) 0%,
+			rgba(255, 116, 156, 0) 68%
+		),
+		radial-gradient(
+			52% 46% at 100% 6%,
+			rgba(168, 205, 240, 0.16) 0%,
+			rgba(168, 205, 240, 0) 70%
+		),
+		radial-gradient(
+			60% 55% at 94% 100%,
+			rgba(207, 180, 232, 0.15) 0%,
+			rgba(207, 180, 232, 0) 70%
+		),
+		radial-gradient(
+			50% 46% at 4% 96%,
+			rgba(201, 210, 242, 0.14) 0%,
+			rgba(201, 210, 242, 0) 70%
+		),
+		var(--color-surface);
+}
+
+[data-playground-transition] {
+	view-transition-name: lifecycle-playground;
+}
+
+html:has([data-playground-transition]) :is([data-astro-transition-scope], .docs-ask-bar) {
+	view-transition-name: none !important;
+}
+
+::view-transition-group(lifecycle-playground) {
+	z-index: 2;
+	animation-duration: var(--dur-slow);
+	animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(lifecycle-playground),
+::view-transition-new(lifecycle-playground) {
+	height: 100%;
+}
+
+html:has([data-playground-transition='open'])::view-transition-new(root) {
+	display: none;
 }
 
 .spica-code-frame,
@@ -51,7 +105,7 @@
 	color: var(--color-ink-muted);
 }
 
-.expressive-code .frame:has(> pre:focus-visible),
+.expressive-code .frame:has(> pre:focus-visible:not([contenteditable=true])),
 .expressive-code .frame .copy button {
 	@apply focus-ring;
 }
@@ -85,8 +139,30 @@
 	background: none;
 }
 
-.expressive-code .copy button:active {
-	scale: 0.98;
+.expressive-code .copy button.code-action {
+	display: grid;
+	place-items: center;
+	color: var(--color-ink-muted);
+	transition:
+		opacity var(--dur-fast) var(--ease-out),
+		scale 250ms var(--ease-spring);
+}
+
+.expressive-code .frame .copy button.code-action::before {
+	content: none;
+}
+
+.expressive-code .copy button:hover .copy-icons {
+	color: var(--color-primary);
+	opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.expressive-code .copy button.code-action:is(:hover, :focus-visible) { scale: 1.1; }
+	.expressive-code .copy button.code-action:active {
+		scale: 0.9;
+		transition-duration: var(--dur-fast), 100ms;
+	}
 }
 
 .expressive-code .frame:hover .copy button:not(:hover),
@@ -119,7 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.expressive-code .copy :is(button, .feedback) { transition: none; }
-	.expressive-code .copy button:active { scale: 1; }
+	.expressive-code .copy button.code-action { transition: none; }
 }
 
 /* The ask panel's code copy, Tabler IconCopy / IconCheck like the docs' Expressive Code button */

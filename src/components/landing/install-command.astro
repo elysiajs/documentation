@@ -1,5 +1,5 @@
 ---
-import { IconCheck, IconCopy } from '@tabler/icons-react'
+import CopyIcons from '../ui/copy-icons.astro'
 ---
 
 <div class="landing-command group relative flex max-w-full" data-install-command>
@@ -15,18 +15,14 @@ import { IconCheck, IconCopy } from '@tabler/icons-react'
 			aria-label="Copy install command"
 			hidden
 		>
-			<IconCopy
-				size={18}
-				strokeWidth={1.5}
-				className="group-data-[copied=true]:hidden"
-				aria-hidden="true"
-			/>
-			<IconCheck
-				size={18}
-				strokeWidth={1.5}
-				className="hidden group-data-[copied=true]:block"
-				aria-hidden="true"
-			/>
+			<svg width="0" height="0" class="absolute" aria-hidden="true">
+				<filter id="install-goo">
+					<feComponentTransfer>
+						<feFuncA type="linear" slope="32" intercept="-12" />
+					</feComponentTransfer>
+				</filter>
+			</svg>
+			<CopyIcons filterId="install-goo" />
 		</button>
 	</div>
 	<span

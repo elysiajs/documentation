@@ -1,0 +1,2 @@
+.plugin-story__text { width: fit-content; max-width: 100%; border-radius: .2em; background-color: transparent; transition: background-color 180ms var(--ease-out); }
+.plugin-story__text--changed { background-color: color-mix(in oklab, var(--color-primary) 18%, transparent); transition-duration: 0ms; }

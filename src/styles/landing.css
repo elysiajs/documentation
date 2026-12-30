@@ -21,6 +21,15 @@ html[data-landing-intro-active='true'] body {
 	text-shadow: 0 1px 3px rgb(38 24 35 / 0.55), 0 3px 12px rgb(38 24 35 / 0.3);
 }
 
+@media (forced-colors: none) {
+	html[data-theme='light'] .landing-wordmark h1 span {
+		color: transparent;
+		background: linear-gradient(173deg, #fffcf3 23%, #fff2f7 52%, #f5eeff 82%);
+		background-clip: text;
+		opacity: 0.8;
+	}
+}
+
 html[data-theme='dark'] {
 	.landing-header a,
 	.landing-intro > p {
@@ -44,11 +53,37 @@ html[data-theme='dark'] {
 	.landing-start {
 		background-color: rgb(14 20 53 / 0.68);
 		border-color: rgb(170 194 255 / 0.45);
-		color: #d4dfff;
+		color: var(--lg-label-light, #d4dfff);
 	}
 
 	.landing-start:not(:focus-visible) {
 		outline-color: rgb(204 192 255 / 0.66);
+	}
+}
+
+.landing-actions :is(.landing-start, .landing-command-control) {
+	--lg-label-light: white;
+	--lg-label-dark: white;
+	color: white;
+	text-shadow: 0 1px 3px rgb(38 24 35 / 0.55);
+}
+
+.landing-actions [data-lg-entered]:not([data-lg-fallback]) {
+	background: transparent;
+	backdrop-filter: none;
+
+	/* The glass canvas covers the control's own border. */
+	&::before {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		border: inherit;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	html[data-theme='light'] &::before {
+		opacity: 0.65;
 	}
 }
 
@@ -144,9 +179,46 @@ html[data-theme='dark'] {
 	);
 }
 
-html[data-theme='dark'] .greenfield[data-theme-asset='light'],
-html:not([data-theme='dark']) .greenfield[data-theme-asset='dark'] {
+html[data-theme='dark'] .landing-stage [data-theme-asset='light'],
+html:not([data-theme='dark']) .landing-stage [data-theme-asset='dark'] {
 	display: none;
+}
+
+/* Phones use a flat scene with separate foreground flowers in portrait. */
+.landing-scene {
+	display: none;
+}
+
+@media (pointer: coarse) {
+	.landing-edge-blur > span {
+		display: none;
+	}
+}
+
+@media (pointer: coarse) and ((width < 640px) or (height < 640px) or (prefers-reduced-motion: reduce)) {
+	img.greenfield {
+		display: none;
+	}
+
+	.landing-scene {
+		display: block;
+	}
+}
+
+@media (width < 640px) {
+	html[data-theme='light'] .landing-stage::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 12;
+		pointer-events: none;
+		background: linear-gradient(
+			rgb(14 20 53 / 0.05),
+			transparent 3.5rem,
+			rgb(14 20 53 / 0.075) 40% 50%,
+			transparent 100%
+		);
+	}
 }
 
 /* Size each 1920x1200 layer <img> to its centered viewport cover box. */
@@ -275,8 +347,20 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 }
 
 @media (width < 640px) and (orientation: portrait) {
+	@media (pointer: coarse) {
+		.landing-stage {
+			height: calc(100svh + 7rem);
+		}
+
+		.landing-edge-blur {
+			top: auto;
+			bottom: 0;
+		}
+	}
+
 	.greenfield:is(.flower-left, .flower-right) {
-		bottom: calc(7rem - 7vh);
+		display: block;
+		bottom: 2rem;
 	}
 
 	.greenfield.flower-left {
@@ -367,6 +451,14 @@ html[data-skip-landing-intro='true'] .landing-loader {
 
 html[data-skip-landing-intro='true'] .landing-aurora {
 	animation: none;
+}
+
+/* Keep the sheet in the hero while the browser restores scroll. */
+.landing-loader:not(.is-done) {
+	position: absolute;
+	bottom: auto;
+	height: 100dvh;
+	overflow: hidden;
 }
 
 .landing-loader::before {

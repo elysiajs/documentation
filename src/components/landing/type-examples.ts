@@ -8,7 +8,7 @@ export const examples = [
 		value: 'eden',
 		label: 'Eden Treaty',
 		description:
-			'Infer type on client from your server like tRPC. Eden Treaty enforce your request/response to match the server type, so you can catch errors at compile time instead of runtime.',
+			'Like tRPC, Eden Treaty infers client types from your server. It checks that requests and responses match the server’s types so you can catch errors at compile time.',
 		panes: [
 			{
 				file: 'server.ts',
@@ -46,7 +46,7 @@ console.log(data)`,
 		value: 'macro',
 		label: 'Macros',
 		description:
-			'Compress your logic into custom primitive and reuse it across routes. Apply your fully type-safe logic in a single line without repeating the same code.',
+			'Wrap your logic in a custom macro and reuse it across routes. Apply it in a single line with full type safety.',
 		panes: [
 			{
 				file: 'macro.ts',
@@ -58,7 +58,7 @@ export const user = new Elysia({ name: 'auth' })
             derive: async ({ cookie: { token } }) => ({
                 user: await getSession(token.value)
             })
-        })
+        }
     })`
 			},
 			{
@@ -84,7 +84,7 @@ new Elysia()
 		value: 'errors',
 		label: 'Typed Response',
 		description:
-			'Return HTTP status and Elysia will infer each response type automatically. Check the status on client, and TypeScript knows exactly what the response type is, so you can handle it accordingly.',
+			'Return an HTTP status code and Elysia infers the corresponding response type. When you check the status on the client, TypeScript narrows the response type for you.',
 		panes: [
 			{
 				file: 'server.ts',
@@ -123,20 +123,20 @@ if (error?.status === 404) {
 		value: 'on-error',
 		label: 'Typed Error',
 		description:
-			'Even custom error can be typed even from one not related to Elysia. Eden Treaty will infer the error type so you never miss a specific edge case.',
+			'Eden Treaty infers the types of custom errors, even those defined outside Elysia, so you can handle each edge case.',
 		panes: [
 			{
 				file: 'server.ts',
-				code: `import { Elysia, problem } from 'elysia'
+				code: `import { Elysia, problem, HTTPError } from 'elysia'
 
-class BookNotFound extends Error {}
+class NoBook extends HTTPError.id('NO_BOOK') {
+    constructor(public id: string) { super() }
+}
 
 const app = new Elysia()
-    .onError(BookNotFound, ({ error }) => problem(404, {
-        type: 'BOOK_NOT_FOUND'
-    }))
+    .onError(NoBook, () => problem(404))
     .get('/books/:id', ({ params: { id } }) =>
-        findBook(id) ?? new BookNotFound()
+        findBook(id) ?? new NoBook(id)
     )
     .listen(3000)
 
@@ -149,12 +149,12 @@ export type App = typeof app`
 const { error } = await api.books({ id: 3 }).get()
 
 if (error?.status === 404) {
-    const { type } = error.value
+    const { id } = error.value
 
-    console.log(type)
+    console.log(id)
 }`,
-				target: 'type',
-				type: "'BOOK_NOT_FOUND'"
+				target: 'id',
+				type: 'string'
 			}
 		]
 	},
@@ -162,7 +162,7 @@ if (error?.status === 404) {
 		value: 'openapi',
 		label: 'OpenAPI fromTypes',
 		description:
-			'Unique feature of Elysia. OpenAPI is automatically typed from TypeScript type. This means you will get full always-in-sync API specification without ever having to write it manually again.',
+			'Elysia automatically generates an OpenAPI specification from your TypeScript types. Your specification stays in sync with your code without manual updates.',
 		panes: [
 			{
 				file: 'src/index.ts',
@@ -219,6 +219,51 @@ export const app = new Elysia()
   },
   "components": { "schemas": {} }
 }`
+			}
+		]
+	},
+	{
+		value: 'test',
+		label: 'Typed Test',
+		description:
+			'Test your routes with treaty(app) without starting a server. TypeScript checks that the missing password causes a type error, and Bun verifies that the route returns 422.',
+		panes: [
+			{
+				file: 'index.ts',
+				code: `import { Elysia, t } from 'elysia'
+
+export const app = new Elysia()
+    .put(
+        '/user',
+        {
+            body: t.Object({
+                username: t.String(),
+                password: t.String()
+            })
+        },
+        ({ body: { username } }) => username
+    )`
+			},
+			{
+				file: 'index.test.ts',
+				code: `import { expect, test } from 'bun:test'
+import { treaty } from '@elysia/eden'
+import { app } from './index'
+
+const api = treaty(app)
+
+test('rejects a missing password', async () => {
+    const input = { username: 'mika' }
+
+    const { status } = await api.user.put(
+        input
+    )
+
+    expect(status).toBe(422)
+})`,
+				target: 'input',
+				diagnostic:
+					"Expected type error: Property 'password' is missing."
 			}
 		]
 	}

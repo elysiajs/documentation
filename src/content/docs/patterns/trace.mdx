@@ -28,11 +28,11 @@ import { trace } from 'elysia/trace'
 const app = new Elysia()
     .use(trace())
     .trace(async ({ onHandle }) => {
-	    onHandle(({ begin, onStop }) => {
-			onStop(({ end }) => {
-        		console.log('handle took', end - begin, 'ms')
-			})
-	    })
+        onHandle(({ begin, onStop }) => {
+            onStop(({ end }) => {
+                console.log('handle took', end - begin, 'ms')
+            })
+        })
     })
     .get('/', () => 'Hi')
     .listen(3000)
@@ -89,9 +89,7 @@ import { trace } from 'elysia/trace'
 
 const app = new Elysia()
     .use(trace())
-	// This is trace parameter
-	// hover to view the type
-	.trace((parameter) => {
+	.trace(({ id, context: { query }, onBeforeHandle }) => {
 	})
 	.get('/', () => 'Hi')
 	.listen(3000)
@@ -140,15 +138,13 @@ import { Elysia } from 'elysia'
 import { trace } from 'elysia/trace'
 
 const app = new Elysia()
-    .use(trace())
-	.trace(({ onBeforeHandle }) => {
-		// This is trace listener
-		// hover to view the type
-		onBeforeHandle((parameter) => {
+	.use(trace())
+    .trace(({ onBeforeHandle }) => {
+        onBeforeHandle(({ body }) => {
 
-		})
-	})
-	.get('/', () => 'Hi')
+        })
+    })
+    .get('/', () => 'Hi')
 	.listen(3000)
 ```
 
@@ -175,13 +171,13 @@ import { trace } from 'elysia/trace'
 
 const app = new Elysia()
     .use(trace())
-	.trace(({ onBeforeHandle, set }) => {
-		onBeforeHandle(({ onStop }) => {
-			onStop(({ elapsed }) => {
-				set.headers['X-Elapsed'] = elapsed.toString()
-			})
-		})
-	})
+    .trace(({ onBeforeHandle, set }) => {
+        onBeforeHandle(({ onStop }) => {
+            onStop(({ elapsed }) => {
+                set.headers['X-Elapsed'] = elapsed.toString()
+            })
+        })
+    })
 	.get('/', () => 'Hi')
 	.listen(3000)
 ```

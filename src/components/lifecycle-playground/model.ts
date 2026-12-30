@@ -1,6 +1,7 @@
 export const stages = [
 	{ id: 'request', label: 'Request', hook: true },
 	{ id: 'parse', label: 'Parse', hook: true },
+	{ id: 'bodyParser', label: 'Body parser', hook: false },
 	{ id: 'transform', label: 'Transform', hook: true },
 	{ id: 'validation', label: 'Validation', hook: false },
 	{ id: 'beforeHandle', label: 'Before handle', hook: true },
@@ -55,8 +56,15 @@ export type TraceStep = {
 	snapshot: Snapshot
 }
 
-export const requestBody = '{"name":"Elysia"}'
-export const eventDelay = 300
+export type StageOutcomes = Partial<
+	Record<'bodyParser' | 'validation', 'success' | 'fail'>
+>
+
+export function requestBodyFor(outcomes: StageOutcomes) {
+	return outcomes.bodyParser === 'fail' ? '{"name":}' : '{"name":"Elysia"}'
+}
+
+export const eventDelay = 2500
 export const returnEffects: Record<HookStage, string> = {
 	request: 'Return 200; skip to response mapping.',
 	parse: 'Use returned body; skip remaining parsers.',
@@ -83,7 +91,28 @@ export function nextEvent(trace: readonly TraceStep[], cursor: number) {
 	)
 }
 
-type Failure = { index: number; status: 400 | 418; message: string }
+export function remapProgress(
+	previous: { trace: TraceStep[]; cursor: number; selected: number },
+	trace: TraceStep[]
+) {
+	const byId = new Map(trace.map((step) => [step.id, step]))
+	let cursor = -1
+	for (let i = previous.cursor; i >= 0; i--) {
+		const step = byId.get(previous.trace[i].id)
+		if (step && !step.inactive && step.skippedBy === null) {
+			cursor = step.index
+			break
+		}
+	}
+	const selection = byId.get(previous.trace[previous.selected].id)
+	const selected =
+		selection && isRevealed(selection, cursor)
+			? selection.index
+			: Math.max(0, cursor)
+	return { trace, cursor, selected }
+}
+
+type Failure = { index: number; status: 400 | 418 | 422; message: string }
 type Outcome = {
 	value: ResponseValue | null
 	returnedAt: number | null
@@ -94,7 +123,8 @@ const teapotMessage = "I'm a teapot"
 
 export function buildTrace(
 	hooks: readonly Hook[],
-	handler: 'return' | 'throw' = 'return'
+	handler: 'return' | 'throw' = 'return',
+	outcomes: StageOutcomes = {}
 ): TraceStep[] {
 	const state: Snapshot = {
 		body: null,
@@ -138,13 +168,15 @@ export function buildTrace(
 	}
 
 	function fail(stage: Stage): Failure {
-		const failure: Failure = {
-			index: trace.length,
-			status: stage === 'parse' ? 400 : 418,
-			message: stage === 'parse' ? 'Bad Request' : teapotMessage
-		}
-		state.error = failure.message
-		return failure
+		const parsing = stage === 'parse' || stage === 'bodyParser'
+		const status = parsing ? 400 : stage === 'validation' ? 422 : 418
+		state.error = parsing
+			? 'Bad Request'
+			: stage === 'validation'
+				? 'must have at least 12 characters'
+				: teapotMessage
+
+		return { index: trace.length, status, message: state.error }
 	}
 
 	function runStage(
@@ -160,9 +192,24 @@ export function buildTrace(
 			log = 'Receive POST /greet. The body is not parsed yet.'
 		if (stage === 'parse')
 			log = 'Try custom parsers before the built-in JSON parser.'
-		if (stage === 'validation') {
-			if (skippedBy === null) state.validated = true
-			log = 'name is a string. Request validation passed.'
+		if (stage === 'bodyParser' && skippedBy === null) {
+			if (outcomes.bodyParser === 'fail') {
+				result.failure = fail(stage)
+				log =
+					'Invalid JSON. Enter error handling with ParseError (400).'
+			} else {
+				state.body = JSON.parse(requestBodyFor(outcomes))
+				log = 'Read the JSON body: { name: "Elysia" }.'
+			}
+		}
+		if (stage === 'validation' && skippedBy === null) {
+			if (outcomes.validation === 'fail') {
+				result.failure = fail(stage)
+				log = `name ${result.failure.message}. Pass to error handling.`
+			} else {
+				state.validated = true
+				log = 'name is a string. Request validation passed.'
+			}
 		}
 		if (stage === 'handler' && skippedBy === null) {
 			if (handler === 'throw') {
@@ -202,8 +249,7 @@ export function buildTrace(
 						'Set x-example: life-cycle; keep the response value.'
 				}
 				if (stage === 'parse')
-					hookLog =
-						'Return no value, run the next parser.'
+					hookLog = 'Return no value, run the next parser.'
 				if (stage === 'transform')
 					hookLog = `Log body.name: ${state.body!.name}; continue.`
 				if (stage === 'afterResponse')
@@ -259,47 +305,51 @@ export function buildTrace(
 				inactive
 			)
 		}
-		if (stage === 'parse') {
-			const cause =
-				skippedBy ?? result.failure?.index ?? result.returnedAt
-			if (cause === null) state.body = JSON.parse(requestBody)
-			append(
-				stage,
-				'builtin',
-				'parse-default',
-				'Body parser',
-				'Read the JSON body: { name: "Elysia" }.',
-				cause
-			)
-		}
 		return result
 	}
 
 	function errorValue(failure: Failure): ResponseValue {
+		const { status, index, message } = failure
+		if (status === 418)
+			return {
+				status,
+				response: {
+					type: 'TEAPOT',
+					code: 'TEAPOT',
+					detail: message,
+					status,
+					title: message
+				},
+				headers: problemHeaders
+			}
 		const response =
-			failure.status === 400
+			status === 400
 				? {
 						type: 'parse',
 						code: 'parse',
-						status: 400,
-						detail: teapotMessage,
-						title: 'Bad Request'
+						status,
+						detail:
+							trace[index].stage === 'bodyParser'
+								? "JSON Parse error: Unexpected token '}'"
+								: teapotMessage,
+						title: message
 					}
 				: {
-						type: 'TEAPOT',
-						code: 'TEAPOT',
-						detail: teapotMessage,
-						status: 418,
-						title: teapotMessage
+						type: 'validation',
+						code: 'validation',
+						title: 'Validation Error',
+						status,
+						detail: message,
+						on: 'body',
+						property: '/name',
+						found: state.body
 					}
-		return failure.status === 400
-			? {
-					kind: 'Response',
-					status: 400,
-					response: JSON.stringify(response),
-					headers: problemHeaders
-				}
-			: { status: 418, response, headers: problemHeaders }
+		return {
+			kind: 'Response',
+			status,
+			response: JSON.stringify(response),
+			headers: problemHeaders
+		}
 	}
 
 	function finish(value: ResponseValue, discardHeaders = false) {
@@ -361,8 +411,15 @@ export function buildTrace(
 			title: 'Internal Server Error',
 			status: 500,
 			detail: failure.message,
-			name: failure.status === 400 ? 'ParseError' : 'TEAPOT',
-			...(failure.status === 400 ? { cause: { code: 'TEAPOT' } } : {})
+			name:
+				failure.status === 400
+					? 'ParseError'
+					: failure.status === 422
+						? 'ValidationError'
+						: 'TEAPOT',
+			...(trace[failure.index].stage === 'parse'
+				? { cause: { code: 'TEAPOT' } }
+				: {})
 		}
 		finish(
 			{
@@ -421,20 +478,18 @@ export function buildTrace(
 	let pendingFailure: Failure | null = null
 	let pendingValue: ResponseValue | null = null
 	let requestEarly = false
-	let beforeReturn: number | null = null
+	let skipNext: number | null = null
 	for (const stage of [
 		'request',
 		'parse',
+		'bodyParser',
 		'transform',
 		'validation',
 		'beforeHandle',
 		'handler',
 		'afterHandle'
 	] as const) {
-		const result = runStage(
-			stage,
-			blockedBy ?? (stage === 'handler' ? beforeReturn : null)
-		)
+		const result = runStage(stage, blockedBy ?? skipNext)
 		if (result.failure) {
 			pendingFailure = result.failure
 			blockedBy = result.failure.index
@@ -444,7 +499,10 @@ export function buildTrace(
 			requestEarly = true
 			blockedBy = result.returnedAt
 		}
-		if (stage === 'beforeHandle') beforeReturn = result.returnedAt
+		skipNext =
+			stage === 'parse' || stage === 'beforeHandle'
+				? result.returnedAt
+				: null
 	}
 	if (pendingFailure)
 		handleError(

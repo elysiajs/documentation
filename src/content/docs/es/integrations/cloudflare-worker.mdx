@@ -6,6 +6,8 @@ template: splash
 
 import "../../../../styles/routing.css";
 import InteractiveDocLayout from "../../../../components/interactive-code/layout.astro";
+import FileCodeBlock from "../../../../components/interactive-code/file-code-block.astro";
+import TabItem from "../../../../components/interactive-code/tab-item.astro";
 import { FileTree } from "../../../../components/ui/file-tree";
 
 <div class="essential-page spica-surface">
@@ -87,7 +89,10 @@ await esbuild.build({
 
 4. Haz que Wrangler apunte al bundle generado. Elige JSONC o TOML:
 
-```jsonc title="wrangler.jsonc"
+<FileCodeBlock label="Configuración de Wrangler para la compilación">
+<TabItem label="wrangler.jsonc">
+
+```jsonc
 {
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "elysia-on-cloudflare",
@@ -98,7 +103,10 @@ await esbuild.build({
 }
 ```
 
-```toml title="wrangler.toml"
+</TabItem>
+<TabItem label="wrangler.toml">
+
+```toml
 name = "elysia-on-cloudflare"
 main = "dist/worker.js"
 compatibility_date = "2025-09-06"
@@ -107,6 +115,9 @@ compatibility_flags = ["nodejs_compat"]
 [build]
 command = "bun build.ts"
 ```
+
+</TabItem>
+</FileCodeBlock>
 
 La fecha de compatibilidad y el flag `nodejs_compat` coinciden con el fixture de Cloudflare de Elysia v2. Mantén el flag en esta configuración: el consejo de v1 de quitarlo no se aplica aquí.
 
@@ -148,7 +159,10 @@ Usa el [servicio de archivos estáticos integrado de Cloudflare](https://develop
 Añade esto a tu configuración de Wrangler:
 
 
-```jsonc title="wrangler.jsonc"
+<FileCodeBlock label="Configuración de Wrangler para archivos estáticos">
+<TabItem label="wrangler.jsonc">
+
+```jsonc
 {
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "elysia-on-cloudflare",
@@ -160,7 +174,10 @@ Añade esto a tu configuración de Wrangler:
 }
 ```
 
-```toml title="wrangler.toml"
+</TabItem>
+<TabItem label="wrangler.toml">
+
+```toml
 name = "elysia-on-cloudflare"
 main = "dist/worker.js"
 compatibility_date = "2025-09-06"
@@ -170,6 +187,9 @@ assets = { directory = "public" }
 [build]
 command = "bun build.ts"
 ```
+
+</TabItem>
+</FileCodeBlock>
 
 
 Crea una carpeta `public` y coloca dentro tus archivos estáticos.

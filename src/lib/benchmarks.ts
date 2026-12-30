@@ -1,3 +1,6 @@
+export const techEmpowerSource = 'https://www.techempower.com/benchmarks/#section=data-r23&test=json'
+export const inHouseSource = 'https://github.com/SaltyAom/bun-http-benchmark/tree/f9bde1cd34720a8ad382689e7740d21d4d9abc26#results'
+
 export const techEmpowerRound23 = [
 	{ label: 'Axum', detail: 'Rust', value: 2_709_794 },
 	{ label: 'Elysia', detail: 'Bun', value: 1_837_294 },
@@ -18,23 +21,41 @@ export const techEmpowerRound23 = [
 ]
 
 export const ownThroughput = [
-	{ label: 'uWebSockets.js', detail: 'Node.js', value: 266_478.303 },
-	{ label: 'Elysia', detail: 'Bun', value: 212_100.468 },
-	{ label: 'Elysia AOT', detail: 'Bun', value: 210_691.263 },
-	{ label: 'Bun', detail: 'Bun', value: 174_419.23 },
-	{ label: 'h3', detail: 'Bun', value: 173_449.213 },
-	{ label: 'Hono', detail: 'Bun', value: 168_302.713 },
-	{ label: 'ultimate-express', detail: 'Node.js', value: 168_215.955 },
-	{ label: 'Bun (Web Standard)', detail: 'Bun', value: 160_808.585 },
-	{ label: 'HyperExpress', detail: 'Node.js', value: 137_407.78 },
-	{ label: 'Fastify', detail: 'Bun', value: 125_026.418 },
-	{ label: 'Effect', detail: 'Bun', value: 115_801.143 },
-	{ label: 'Express', detail: 'Bun', value: 62_515.322 },
-	{ label: 'Koa', detail: 'Node.js', value: 42_720.14 },
-	{ label: 'AdonisJS', detail: 'Node.js', value: 37_388.928 },
-	{ label: 'NestJS', detail: 'Node.js', value: 32_285.335 },
-	{ label: 'Oak', detail: 'Deno', value: 24_109.475 },
-	{ label: 'Acorn', detail: 'Deno', value: 10_141.623 }
+	{ label: 'Bun', detail: 'Bun', value: 80_026.277 },
+	{ label: 'Elysia', detail: 'Bun', value: 78_681.93 },
+	{ label: 'Elysia AOT', detail: 'Bun', value: 78_469.659 },
+	{ label: 'Bun (Web Standard)', detail: 'Bun', value: 70_250.713 },
+	{ label: 'h3', detail: 'Bun', value: 69_843.206 },
+	{ label: 'Hono', detail: 'Bun', value: 68_973.018 },
+	{ label: 'Effect', detail: 'Bun', value: 52_855.218 },
+	{ label: 'Fastify', detail: 'Bun', value: 41_735.706 },
+	{ label: 'ultimate-express', detail: 'Node.js', value: 40_531.745 },
+	{ label: 'HyperExpress', detail: 'Node.js', value: 39_009.825 },
+	{ label: 'Express', detail: 'Bun', value: 26_636.177 },
+	{ label: 'hapi', detail: 'Node.js', value: 19_815.344 },
+	{ label: 'Koa', detail: 'Node.js', value: 15_527.959 },
+	{ label: 'AdonisJS', detail: 'Node.js', value: 14_048.232 },
+	{ label: 'NestJS', detail: 'Node.js', value: 12_873.09 },
+	{ label: 'Oak', detail: 'Deno', value: 9_613.059 },
+	{ label: 'Acorn', detail: 'Deno', value: 7_237.057 }
+]
+
+export const ownMemory = [
+	{ label: 'Elysia', detail: 'Bun', value: 40.1 },
+	{ label: 'h3', detail: 'Bun', value: 49.7 },
+	{ label: 'Hono', detail: 'Bun', value: 50.7 },
+	{ label: 'Effect', detail: 'Bun', value: 58.7 },
+	{ label: 'Express', detail: 'Bun', value: 151.1 },
+	{ label: 'Fastify', detail: 'Bun', value: 172.5 },
+	{ label: 'Elysia', detail: 'Node', value: 183.5 },
+	{ label: 'Fastify', detail: 'Node', value: 187.3 },
+	{ label: 'Hono', detail: 'Node', value: 188.6 },
+	{ label: 'h3', detail: 'Node', value: 190.2 },
+	{ label: 'Koa', detail: 'Node', value: 198.3 },
+	{ label: 'Effect', detail: 'Node', value: 201.6 },
+	{ label: 'Express', detail: 'Node', value: 213.9 },
+	{ label: 'Adonis', detail: 'Node', value: 214.9 },
+	{ label: 'Nest', detail: 'Node', value: 218.4 }
 ]
 
 export const runtimeBenchmarks = [

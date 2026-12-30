@@ -1,53 +1,50 @@
-import {
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-	type CSSProperties
-} from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { motion, useReducedMotion } from 'motion/react'
 import {
 	IconAlertTriangle,
 	IconArrowDown,
+	IconArrowUp,
+	IconCheck,
 	IconCornerUpRight,
-	IconPlayerPause,
-	IconPlayerPlay,
+	IconFocus2,
+	IconMaximize,
+	IconMinimize,
 	IconPlayerSkipForward,
 	IconPlus,
 	IconRotate,
 	IconX
 } from '@tabler/icons-react'
 import { cn } from '../../lib/cn'
+import { StoryText } from '../plugin-tree/primitives'
 import { Button } from '../ui/button'
-import { Tabs } from '../ui/tabs'
+import { IconButton } from '../ui/icon-button'
+import { PlaybackLabel } from '../ui/playback-label'
+import { Dropdown, DropdownChevron } from '../ui/dropdown'
 import { Tooltip } from '../ui/tooltip'
-import { curvedRail, type RailPoint } from '../interactive-code/curved-rail'
-import {
-	followPanelTop,
-	followScrollTarget,
-	followTailSpace
-} from './follow-request'
-import { playedRailRuns } from './played-rail'
+import { RequestTrack } from './request-track'
+import { BranchRail, RequestScrubber } from './request-scrubber'
+import { stageBranches } from './played-rail'
 import {
 	buildTrace,
 	eventDelay,
 	isRevealed,
 	nextEvent,
+	remapProgress,
 	returnEffects,
 	stages,
 	type Hook,
 	type HookStage,
 	type Stage,
+	type StageOutcomes,
 	type TraceStep
 } from './model'
-
-const railPath =
-	'fill-none stroke-surface-2 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5]'
 
 const stageDescriptions: Record<Stage, string> = {
 	request: 'Receive the request before parsing its body.',
 	parse: 'Try custom parsers before the built-in JSON body parser.',
+	bodyParser:
+		'Parse the JSON request body when no custom parser returns a value.',
 	transform:
 		'Transform the parsed request before validation. Return values are ignored.',
 	validation: 'Check the parsed request against the route schema.',
@@ -64,8 +61,6 @@ const stageDescriptions: Record<Stage, string> = {
 }
 
 const builtinDescriptions: Record<string, string> = {
-	'Body parser':
-		'Parse the JSON request body when no custom parser returns a value.',
 	'Finalize response': 'Finalize the Response and merge response headers.',
 	'Default error response':
 		'Prepare an error response when no error hook recovers.',
@@ -73,8 +68,86 @@ const builtinDescriptions: Record<string, string> = {
 		'Send the development 500 response when error handling itself fails.'
 }
 
+function ActionMenu<T extends string>({
+	label,
+	value,
+	onChange,
+	options
+}: {
+	label: string
+	value: T
+	onChange: (value: T) => void
+	options: {
+		value: T
+		label: string
+		description: string
+		icon: typeof IconArrowDown
+	}[]
+}) {
+	const selected = options.find((option) => option.value === value)!
+	return (
+		<Dropdown
+			className="flex-none"
+			trigger={
+				<Button
+					variant="ghost"
+					size="sm"
+					className="group h-7 gap-1 rounded-full bg-surface-2 px-2"
+					aria-label={`${label}, ${selected.label}`}
+				>
+					<selected.icon size={14} aria-hidden />
+					<DropdownChevron />
+				</Button>
+			}
+			items={options.map((option) => ({
+				icon: <option.icon size={20} stroke={1.5} aria-hidden />,
+				label: (
+					<span className="block max-w-[min(14rem,56vw)]">
+						<span
+							className={cn(
+								'flex items-center gap-1',
+								option === selected &&
+									'font-bold text-primary-deep'
+							)}
+						>
+							{option.label}
+							{option === selected && (
+								<>
+									<IconCheck size={14} aria-hidden />
+									<span className="sr-only">Selected</span>
+								</>
+							)}
+						</span>
+						<span className="block text-xs font-normal text-ink-soft">
+							{option.description}
+						</span>
+					</span>
+				),
+				onSelect: () => {
+					if (value !== option.value) onChange(option.value)
+				}
+			}))}
+		/>
+	)
+}
+
+const requestCard =
+	'min-w-0 cursor-text select-text rounded-2xl border border-border bg-surface-raised px-4 py-3 [overflow-wrap:anywhere] dark:border-border-strong dark:bg-surface'
+
+const statusText: Record<number, string> = {
+	200: 'OK',
+	400: 'Bad Request',
+	418: "I'm a teapot",
+	422: 'Unprocessable Content',
+	500: 'Internal Server Error'
+}
+
+export function durationMs(value: string) {
+	const time = value.trim()
+	return Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000)
+}
+
 export function LifecyclePlayground() {
-	const railClipId = useId()
 	const [hooks, setHooks] = useState<Hook[]>([
 		{ id: 'hook-1', stage: 'beforeHandle', action: 'continue' },
 		{ id: 'hook-2', stage: 'beforeHandle', action: 'continue' },
@@ -87,88 +160,128 @@ export function LifecyclePlayground() {
 	const hookAnimations = useRef(new Map<string, Animation>())
 	const [exitCount, setExitCount] = useState(0)
 	const [handler, setHandler] = useState<'return' | 'throw'>('return')
-	const [cursor, setCursor] = useState(-1)
-	const [selected, setSelected] = useState(0)
+	const [outcomes, setOutcomes] = useState<StageOutcomes>({})
+	const [previewIndex, setPreview] = useState<number | null>(null)
 	const [playing, setPlaying] = useState(false)
 	const [following, setFollowing] = useState(true)
-	const followingRef = useRef(true)
-	const pendingStepScroll = useRef(false)
 	const [announcement, setAnnouncement] = useState('')
-	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-	const railRoot = useRef<HTMLDivElement>(null)
-	const panelRoot = useRef<HTMLDivElement>(null)
-	const ownedScroll = useRef<number | null>(null)
-	const scrollIdle = useRef<ReturnType<typeof setTimeout> | undefined>(
-		undefined
+	const meter = useRef<HTMLSpanElement>(null)
+	const clock = useRef<Animation | null>(null)
+	const railRoot = useRef<HTMLOListElement>(null)
+	const [expanded, setExpanded] = useState(false)
+	const playground = useRef<HTMLDivElement>(null)
+	const expandButton = useRef<HTMLButtonElement>(null)
+	const inline = useRef<{ cursor: number; left: number; top: number } | null>(
+		null
 	)
 	const addButtons = useRef<
 		Partial<Record<HookStage, HTMLButtonElement | null>>
 	>({})
-	const [rail, setRail] = useState<{
-		points: (RailPoint & { index: number })[]
-		width: number
-		height: number
-		tailSpace: number
-		highlight?: { top: number; right: number; bottom: number; left: number }
-	}>({ points: [], width: 0, height: 0, tailSpace: 0 })
-	const trace = useMemo(() => buildTrace(hooks, handler), [hooks, handler])
-	const groups: TraceStep[][] = []
-	for (const entry of trace) {
-		if (entry.inactive && entry.kind === 'builtin') continue
-		if (entry.kind === 'stage') groups.push([entry])
-		else groups.at(-1)!.push(entry)
-	}
-	const errorVisits = groups
-		.filter((group) => group[0].stage === 'error')
-		.map((group) => group[0].visit)
-	const playedRuns = playedRailRuns(trace, rail.points)
-	const complete = cursor >= 0 && nextEvent(trace, cursor) === -1
-	const runStarted = cursor >= 0
-	const inspected = isRevealed(trace[selected], cursor)
-		? trace[selected]
-		: null
-	const response =
-		cursor >= 0 && trace[cursor].snapshot.sent
-			? trace[cursor].snapshot.response
-			: null
+	const trace = useMemo(
+		() => buildTrace(hooks, handler, outcomes),
+		[hooks, handler, outcomes]
+	)
+	const [progress, setProgress] = useState({ trace, cursor: -1, selected: 0 })
+	const position =
+		progress.trace === trace ? progress : remapProgress(progress, trace)
+	if (position !== progress) setProgress(position)
+	const { cursor, selected } = position
+	const preview =
+		previewIndex !== null && trace[previewIndex] ? previewIndex : null
+	const active = preview ?? cursor
+	const branches = stageBranches(trace, active)
+	const complete = active >= 0 && nextEvent(trace, active) === -1
+	const inspected = trace[preview ?? selected]
+	const reducedMotion = useReducedMotion()
+	const snapshot = trace[active]?.snapshot
+	const response = snapshot?.sent ? snapshot.response : null
 
-	function cancelOwnScroll() {
-		clearTimeout(scrollIdle.current)
-		if (ownedScroll.current === null) return
-		ownedScroll.current = window.scrollY
-		window.scrollTo({ top: window.scrollY, behavior: 'instant' })
-		scrollIdle.current = setTimeout(() => {
-			ownedScroll.current = null
-		}, 120)
+	const cause =
+		inspected.skippedBy != null ? trace[inspected.skippedBy] : null
+	const log = cause
+		? `Skipped by ${cause.kind === 'hook' ? `${cause.stage} ${cause.label}` : cause.label}.`
+		: inspected.log
+
+	function failed(stage: keyof StageOutcomes) {
+		return (
+			outcomes[stage] === 'fail' &&
+			trace.some(
+				(step) =>
+					step.stage === stage &&
+					step.skippedBy === null &&
+					step.index <= inspected.index
+			)
+		)
 	}
 
-	function follow() {
-		followingRef.current = true
-		setFollowing(true)
+	const { body, validated, responseValue, headers, sent, error } = inspected.snapshot
+	const values = {
+		body: body
+			? JSON.stringify(body)
+			: failed('bodyParser')
+				? 'Failed to parse'
+				: 'Not parsed yet',
+		validation: validated
+			? 'Passed'
+			: failed('validation')
+				? 'Failed'
+				: 'Not run yet',
+		responseValue:
+			responseValue === null
+				? sent
+					? 'Not available'
+					: 'Not returned yet'
+				: typeof responseValue === 'object' &&
+					  responseValue.kind === 'Response'
+					? `Response { status: ${responseValue.status}, body: ${JSON.stringify(responseValue.response)} }`
+					: JSON.stringify(responseValue),
+		headers: JSON.stringify(headers),
+		error
+	}
+
+	function clearClock() {
+		clock.current?.cancel()
+		clock.current = null
 	}
 
 	function stop() {
-		clearTimeout(timer.current)
-		cancelOwnScroll()
+		clearClock()
 		setPlaying(false)
 	}
 
 	function reset() {
 		stop()
-		pendingStepScroll.current = false
-		setCursor(-1)
-		setSelected(0)
+		setPreview(null)
+		setProgress({ trace, cursor: -1, selected: 0 })
 		setAnnouncement('Ready for a new request.')
 	}
 
-	function addHook(stage: HookStage) {
-		reset()
+	function pauseForEdit() {
+		stop()
+		setPreview(null)
+		setFollowing(false)
+		setAnnouncement('')
+	}
+
+	function addHook(stage: HookStage, button: HTMLButtonElement) {
+		pauseForEdit()
 		const id = `hook-${nextId.current++}`
 		enteringHooks.current.add(id)
 		setHooks((current) => [...current, { id, stage, action: 'continue' }])
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+			return
+		const style = getComputedStyle(button)
+		button.animate(
+			{ transform: ['scale(0.82)', 'scale(1)'] },
+			{
+				duration: durationMs(style.getPropertyValue('--dur-base')),
+				easing: style.getPropertyValue('--ease-spring').trim()
+			}
+		)
 	}
 
 	function finishRemoval(id: string) {
+		setPreview(null)
 		exitingHooks.current.delete(id)
 		setExitCount(exitingHooks.current.size)
 		setHooks((current) => current.filter((item) => item.id !== id))
@@ -189,9 +302,10 @@ export function LifecyclePlayground() {
 			return
 		}
 		const style = getComputedStyle(node)
+		const height = `${node.getBoundingClientRect().height}px`
 		const from = removing
 			? {
-					height: `${node.getBoundingClientRect().height}px`,
+					height,
 					opacity: style.opacity,
 					filter: style.filter
 				}
@@ -199,14 +313,14 @@ export function LifecyclePlayground() {
 		const to = removing
 			? { height: '0px', opacity: '0', filter: 'blur(4px)' }
 			: {
-					height: `${node.scrollHeight}px`,
+					height,
 					opacity: '1',
 					filter: 'blur(0px)'
 				}
 		hookAnimations.current.get(id)?.cancel()
 		node.style.overflow = 'hidden'
 		const animation = node.animate([from, to], {
-			duration: Number.parseFloat(style.getPropertyValue('--dur-base')),
+			duration: durationMs(style.getPropertyValue('--dur-base')),
 			easing: style.getPropertyValue('--ease-out').trim(),
 			fill: 'both'
 		})
@@ -224,7 +338,7 @@ export function LifecyclePlayground() {
 
 	function removeHook(hook: Hook) {
 		if (exitingHooks.current.has(hook.id)) return
-		reset()
+		pauseForEdit()
 		addButtons.current[hook.stage]?.focus()
 		exitingHooks.current.add(hook.id)
 		enteringHooks.current.delete(hook.id)
@@ -236,30 +350,30 @@ export function LifecyclePlayground() {
 		animateHook(hook.id, true)
 	}
 
-	function step() {
-		if (exitingHooks.current.size) return
+	function seek(index: number, follow: boolean) {
+		if (exitingHooks.current.size || !trace[index]) return
 		stop()
-		const next = nextEvent(trace, cursor)
-		if (next === -1) return
-		pendingStepScroll.current = true
-		follow()
-		setCursor(next)
-		setSelected(next)
-		setAnnouncement(`${trace[next].label}. ${trace[next].log}`)
+		setFollowing(follow)
+		setProgress({ trace, cursor: index, selected: index })
+		setAnnouncement(`${trace[index].label}. ${trace[index].log}`)
+	}
+
+	function step() {
+		seek(nextEvent(trace, cursor), true)
 	}
 
 	function play() {
 		if (exitingHooks.current.size) return
 		if (playing) {
-			stop()
+			if (complete) clearClock()
+			else clock.current?.pause()
+			setPlaying(false)
 			setAnnouncement(`Paused at ${trace[cursor].label}.`)
 			return
 		}
-		if (cursor === -1 || complete) {
-			follow()
-			setCursor(0)
-			setSelected(0)
-		}
+		setFollowing(true)
+		if (cursor === -1 || nextEvent(trace, cursor) === -1)
+			setProgress({ trace, cursor: 0, selected: 0 })
 		setPlaying(true)
 		setAnnouncement('Request running.')
 	}
@@ -278,6 +392,7 @@ export function LifecyclePlayground() {
 
 	useEffect(
 		() => () => {
+			clearClock()
 			for (const animation of hookAnimations.current.values())
 				animation.cancel()
 			hookAnimations.current.clear()
@@ -289,7 +404,20 @@ export function LifecyclePlayground() {
 
 	useEffect(() => {
 		if (!playing) return
-		timer.current = setTimeout(() => {
+		// The fill is the playback clock, so pausing preserves the remaining time.
+		const animation = (clock.current ??= meter.current!.animate(
+			{ transform: ['scaleX(0)', 'scaleX(1)'] },
+			{
+				duration: eventDelay,
+				easing: matchMedia('(prefers-reduced-motion: reduce)').matches
+					? 'steps(5, end)'
+					: 'linear',
+				fill: 'forwards'
+			}
+		))
+		animation.onfinish = () => {
+			if (clock.current !== animation) return
+			clearClock()
 			const next = nextEvent(trace, cursor)
 			if (next === -1) {
 				setPlaying(false)
@@ -298,198 +426,83 @@ export function LifecyclePlayground() {
 				)
 				return
 			}
-			setCursor(next)
-			setSelected(next)
-		}, eventDelay)
-		return () => clearTimeout(timer.current)
+			setProgress({ trace, cursor: next, selected: next })
+		}
+		animation.play()
+		return () => {
+			animation.onfinish = null
+		}
 	}, [playing, cursor, trace])
 
-	useLayoutEffect(() => {
-		const root = railRoot.current
-		if (!root) return
-		let active = true
-		let frame: number | undefined
-		const positionPanel = () => {
-			if (frame !== undefined) return
-			frame = requestAnimationFrame(() => {
-				frame = undefined
-				const panel = panelRoot.current
-				if (!active || !panel) return
-				const headerTop =
-					Number.parseFloat(
-						getComputedStyle(document.documentElement).fontSize
-					) * 4
-				const eventTop =
-					root
-						.querySelector<HTMLElement>('[data-selected]')
-						?.getBoundingClientRect().top ?? headerTop
-				const top = followPanelTop(
-					eventTop,
-					headerTop,
-					window.innerHeight,
-					panel.getBoundingClientRect().height
-				)
-				panel.style.setProperty('--lifecycle-panel-top', `${top}px`)
-			})
-		}
-		const measure = () => {
-			if (!active) return
-			const bounds = root.getBoundingClientRect()
-			const points = [
-				...root.querySelectorAll<HTMLElement>('[data-rail-marker]')
-			].map((marker) => {
-				const rect = marker.getBoundingClientRect()
-				return {
-					index: Number(marker.dataset.railMarker),
-					x: rect.left + rect.width / 2 - bounds.left,
-					y: rect.top + rect.height / 2 - bounds.top
-				}
-			})
-			const selected = root
-				.querySelector<HTMLElement>('[data-selected]')
-				?.getBoundingClientRect()
-			const highlight = selected
-				? {
-						top: selected.top - bounds.top,
-						right: selected.right - bounds.left,
-						bottom: selected.bottom - bounds.top,
-						left: selected.left - bounds.left
-					}
-				: undefined
-			const finalEvent = root
-				.querySelector<HTMLElement>(
-					`[data-event-index="${trace.at(-1)!.index}"]`
-				)
-				?.getBoundingClientRect()
-			setRail({
-				points,
-				width: bounds.width,
-				height: bounds.height,
-				tailSpace: followTailSpace(
-					panelRoot.current?.getBoundingClientRect().height ?? 0,
-					finalEvent?.height ?? 0
-				),
-				highlight
-			})
-			positionPanel()
-		}
-		measure()
-		window.addEventListener('scroll', positionPanel, { passive: true })
-		window.addEventListener('resize', positionPanel)
-		const observer = new ResizeObserver(measure)
-		observer.observe(root)
-		if (panelRoot.current) observer.observe(panelRoot.current)
-		void document.fonts.ready.then(measure)
-		return () => {
-			active = false
-			observer.disconnect()
-			window.removeEventListener('scroll', positionPanel)
-			window.removeEventListener('resize', positionPanel)
-			if (frame !== undefined) cancelAnimationFrame(frame)
-		}
-	}, [trace, inspected?.index])
-
-	useEffect(() => {
-		if (!runStarted) return
-		const detach = () => {
-			followingRef.current = false
-			setFollowing(false)
-			cancelOwnScroll()
-		}
-		const onKey = (event: KeyboardEvent) => {
-			const target = event.target
-			if (
-				target instanceof HTMLElement &&
-				(target.isContentEditable ||
-					target.closest('input, select, textarea'))
-			)
-				return
-			if (
-				event.key === ' ' &&
-				target instanceof Element &&
-				target.closest('button')
-			)
-				return
-			if (
-				[
-					'ArrowUp',
-					'ArrowDown',
-					'PageUp',
-					'PageDown',
-					'Home',
-					'End',
-					' '
-				].includes(event.key)
-			)
-				detach()
-		}
-		for (const type of ['wheel', 'touchstart', 'pointerdown'])
-			window.addEventListener(type, detach, {
-				capture: true,
-				passive: true
-			})
-		window.addEventListener('keydown', onKey, true)
-		return () => {
-			for (const type of ['wheel', 'touchstart', 'pointerdown'])
-				window.removeEventListener(type, detach, true)
-			window.removeEventListener('keydown', onKey, true)
-			cancelOwnScroll()
-			clearTimeout(scrollIdle.current)
-			ownedScroll.current = null
-		}
-	}, [runStarted])
-
-	useEffect(() => {
-		if (!playing) cancelOwnScroll()
-	}, [playing])
-
-	useEffect(() => {
-		const stepScroll = pendingStepScroll.current
-		pendingStepScroll.current = false
-		if ((!playing && !stepScroll) || !following || !followingRef.current)
+	function toggleExpanded() {
+		if (!expanded)
+			inline.current = {
+				cursor,
+				left: railRoot.current!.parentElement!.scrollLeft,
+				top: window.scrollY
+			}
+		if (reducedMotion || !document.startViewTransition) {
+			setExpanded(!expanded)
 			return
-		const event = railRoot.current?.querySelector<HTMLElement>(
-			`[data-event-index="${cursor}"]`
-		)
-		const panel = panelRoot.current
-		if (!event || !panel) return
-		const rect = event.getBoundingClientRect()
-		const stickyTop =
-			Number.parseFloat(
-				getComputedStyle(document.documentElement).fontSize
-			) * 4
-		const panelRect = panel.getBoundingClientRect()
-		const overlaps =
-			panelRect.left < rect.right && panelRect.right > rect.left
-		const safeTop = stickyTop + (overlaps ? panelRect.height : 0) + 16
-		const target = followScrollTarget(
-			rect.top,
-			rect.bottom,
-			safeTop,
-			window.innerHeight - 32,
-			window.scrollY,
-			document.documentElement.scrollHeight - window.innerHeight
-		)
-		if (
-			target === null ||
-			(ownedScroll.current !== null &&
-				Math.abs(target - ownedScroll.current) < 2)
-		)
-			return
-		clearTimeout(scrollIdle.current)
-		ownedScroll.current = target
-		window.scrollTo({
-			top: target,
-			behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-				.matches
-				? 'instant'
-				: 'smooth'
+		}
+
+		const root = playground.current!
+		const direction = expanded ? 'close' : 'open'
+		root.dataset.playgroundTransition = direction
+		const transition = document.startViewTransition(() => {
+			flushSync(() => setExpanded(!expanded))
 		})
-	}, [playing, following, cursor, rail])
+		void transition.finished.then(() => {
+			if (root.dataset.playgroundTransition === direction)
+				delete root.dataset.playgroundTransition
+		})
+	}
 
-	function renderEvent(entry: TraceStep) {
-		const eventId = `${railClipId}-event-${entry.index}`
-		const revealed = isRevealed(entry, cursor)
+	useLayoutEffect(() => {
+		if (!expanded) {
+			if (!inline.current) return
+			if (inline.current.cursor === cursor)
+				railRoot.current!.parentElement!.scrollLeft =
+					inline.current.left
+			window.scrollTo({ top: inline.current.top, behavior: 'instant' })
+			inline.current = null
+			expandButton.current!.focus({ preventScroll: true })
+			return
+		}
+
+		// Keep body-portaled menus and tooltips available above the playground.
+		const root = playground.current!
+		const background: Element[] = []
+		let node: Element = root
+		while (node !== document.body) {
+			const parent = node.parentElement!
+			for (const sibling of parent.children) {
+				if (sibling === node || sibling.hasAttribute('inert')) continue
+				sibling.setAttribute('inert', '')
+				background.push(sibling)
+			}
+			node = parent
+		}
+		expandButton.current!.focus({ preventScroll: true })
+		function dismiss(event: KeyboardEvent) {
+			if (
+				event.key === 'Escape' &&
+				!event.defaultPrevented &&
+				!root.querySelector(
+					'[aria-haspopup="menu"][aria-expanded="true"]'
+				)
+			)
+				toggleExpanded()
+		}
+		document.addEventListener('keydown', dismiss)
+		return () => {
+			document.removeEventListener('keydown', dismiss)
+			for (const sibling of background) sibling.removeAttribute('inert')
+		}
+	}, [expanded])
+
+	function renderEvent(entry: TraceStep, above: boolean) {
+		const revealed = isRevealed(entry, active)
 		const skipped = revealed && entry.skippedBy !== null
 		const status = entry.inactive
 			? 'Inactive'
@@ -497,7 +510,7 @@ export function LifecyclePlayground() {
 				? 'Skipped'
 				: !revealed
 					? 'Waiting'
-					: cursor === entry.index && !complete
+					: active === entry.index && !complete
 						? 'Current'
 						: 'Done'
 		const hook =
@@ -516,93 +529,100 @@ export function LifecyclePlayground() {
 				: stage.id === 'error'
 					? 'Recover with 200'
 					: 'Short circuit (200)'
-		const cause = entry.skippedBy === null ? null : trace[entry.skippedBy]
-		const log = skipped
-			? `Skipped by ${cause!.kind === 'hook' ? `${cause!.stage} ${cause!.label}` : cause!.label}.`
-			: entry.log
-		const selectedEvent = inspected?.id === entry.id
+		const selectedEvent = revealed && inspected.id === entry.id
+		const current = status === 'Current'
+		const played = status === 'Done' || current
 		const description =
 			entry.kind === 'builtin'
 				? builtinDescriptions[entry.label]
 				: `${hook ? `${label} runs during ${stage.label.toLowerCase()}. ` : ''}${stageDescriptions[entry.stage]}`
 		return (
 			<div
-				className="relative rounded-xl pb-1"
+				className="relative ml-7 mr-1 rounded-xl"
 				data-event-index={entry.index}
 				data-selected={selectedEvent || undefined}
 			>
-				<div className="flex min-h-10 items-center gap-0.5">
+				{(entry.kind === 'stage' || trace[entry.index - 1].kind === 'stage') && (
+					<span
+						aria-hidden
+						className={cn(
+							'absolute -left-3 -translate-x-1/2 border-l-2 transition-colors duration-(--dur-base)',
+							above ? 'top-1/2' : 'bottom-1/2',
+							entry.kind === 'stage'
+								? 'h-9 border-control-border'
+								: 'h-8 border-transparent',
+							entry.inactive && '[border-left-style:dashed]',
+							played && 'border-primary'
+						)}
+					/>
+				)}
+				<div className="flex min-h-8 items-center gap-0.5">
+					{entry.kind === 'stage' && stage.hook && editable ? (
+						<IconButton
+							ref={(node) => {
+								addButtons.current[stage.id] = node
+							}}
+							size="sm"
+							variant="surface"
+							className="absolute -left-3 top-1/2 z-10 size-6 -translate-1/2 rounded-lg bg-surface-raised duration-250 ease-spring hover:bg-surface-raised motion-safe:hover:scale-105 motion-safe:focus-visible:scale-105 active:scale-100"
+							label={`Add ${stage.id} hook`}
+							onClick={(event) =>
+								addHook(stage.id, event.currentTarget)
+							}
+						>
+							<IconPlus size={15} aria-hidden />
+						</IconButton>
+					) : (
+						<span
+							className={cn(
+								'absolute -left-3 top-1/2 z-1 size-1 -translate-1/2 rounded-full border border-control-border bg-border-strong transition-colors duration-100 ease-out',
+								played && 'border-primary-ink bg-primary-ink',
+								current &&
+									'shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_16%,transparent)]',
+								status === 'Skipped' && 'border-dashed'
+							)}
+							aria-hidden
+						/>
+					)}
 					<Tooltip label={description}>
 						<button
-							id={eventId}
 							type="button"
-							className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer touch-manipulation items-center rounded-xl border-0 bg-transparent py-1.5 pr-1 pl-6 text-left [color:inherit] [font:inherit] aria-disabled:cursor-default focus-ring"
+							className="relative flex min-h-8 min-w-0 flex-1 cursor-inherit touch-manipulation items-center rounded-xl border-0 bg-transparent py-1 pr-0.5 pl-1 text-left [color:inherit] [font:inherit] focus-ring"
 							aria-disabled={!revealed}
 							aria-label={`${entry.kind === 'stage' ? '' : `${stage.label}, `}${label}, ${status.toLowerCase()}. Inspect event`}
-							aria-pressed={inspected?.id === entry.id}
+							aria-pressed={selectedEvent}
 							onClick={() => {
 								if (!revealed) return
 								stop()
-								setSelected(entry.index)
+								setProgress({
+									trace,
+									cursor,
+									selected: entry.index
+								})
 							}}
 						>
-							<span
-								className={cn(
-									'absolute left-2 top-[1.0625rem] size-1.5 rounded-full border border-surface-2 bg-surface-2 transition-colors duration-100 ease-out',
-									(status === 'Done' ||
-										status === 'Current') &&
-										'border-primary-ink bg-primary-ink',
-									status === 'Current' &&
-										'shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_16%,transparent)]',
-									status === 'Skipped' && 'border-dashed'
-								)}
-								data-rail-marker={entry.index}
-								aria-hidden
-							/>
 							<span
 								className={cn(
 									'font-semibold text-ink',
 									(entry.kind === 'hook' ||
 										entry.kind === 'builtin') &&
 										'text-[0.8125rem] font-medium text-ink-soft',
-									selectedEvent && 'text-ink',
+									selectedEvent && 'text-ink dark:text-primary-ink',
+									skipped && 'text-ink-muted line-through',
 									'leading-[1.3]'
 								)}
 							>
 								{label}
-								{skipped ? (
-									<span className="mt-0.5 block text-[0.6875rem] font-normal text-ink-soft">
-										Skipped
-									</span>
-								) : null}
 							</span>
 						</button>
 					</Tooltip>
-					{entry.kind === 'stage' && stage.hook && editable ? (
-						<Button
-							ref={(node) => {
-								addButtons.current[stage.id] = node
-							}}
-							variant="ghost"
-							size="sm"
-							className="min-h-8 p-1.5 text-[0.6875rem] leading-none"
-							aria-label={`Add ${stage.id} hook`}
-							onClick={() => addHook(stage.id)}
-						>
-							<IconPlus size={13} aria-hidden /> Add hook
-						</Button>
-					) : hook && editable ? (
+					{hook && editable ? (
 						<>
-							<Tabs
-								aria-label={`${stage.label} ${entry.label.toLowerCase()} action`}
-								className="flex-none"
-								size="sm"
-								tone="white"
-								iconOnly
+							<ActionMenu
+								label={`${stage.label} ${entry.label.toLowerCase()} action`}
 								value={hook.action}
-								onChange={(value) => {
-									reset()
-									const action = value as Hook['action']
+								onChange={(action) => {
+									pauseForEdit()
 									setHooks((current) =>
 										current.map((item) =>
 											item.id === hook.id
@@ -611,30 +631,32 @@ export function LifecyclePlayground() {
 										)
 									)
 								}}
-								tabs={[
+								options={[
 									{
 										value: 'continue',
 										label: 'Continue',
-										tooltip:
+										description:
 											'Continue to the next hook or lifecycle stage.',
-										icon: <IconArrowDown size={14} />
+										icon: above
+											? IconArrowUp
+											: IconArrowDown
 									},
 									{
 										value: 'return',
 										label: returnLabel,
-										tooltip: returnEffects[hook.stage],
-										icon: <IconCornerUpRight size={14} />
+										description: returnEffects[hook.stage],
+										icon: IconCornerUpRight
 									},
 									{
 										value: 'error',
 										label: 'Error 418',
-										tooltip:
+										description:
 											hook.stage === 'parse'
 												? 'Throw error 418; parsing wraps it as ParseError (400).'
 												: hook.stage === 'afterResponse'
 													? 'Throw error 418 and log it. The sent response cannot change.'
 													: 'Throw error 418 and enter error handling.',
-										icon: <IconAlertTriangle size={14} />
+										icon: IconAlertTriangle
 									}
 								]}
 							/>
@@ -649,187 +671,380 @@ export function LifecyclePlayground() {
 								<IconX size={14} aria-hidden />
 							</Button>
 						</>
+					) : entry.stage === 'bodyParser' ||
+					  entry.stage === 'validation' ? (
+						<ActionMenu
+							label={`${stage.label} outcome`}
+							value={outcomes[entry.stage] ?? 'success'}
+							onChange={(value) => {
+								pauseForEdit()
+								setOutcomes({
+									...outcomes,
+									[entry.stage]: value
+								})
+							}}
+							options={[
+								{
+									value: 'success',
+									label: 'Success',
+									description:
+										entry.stage === 'bodyParser'
+											? 'Parse the JSON request body.'
+											: 'Check that name is a string.',
+									icon: IconCheck
+								},
+								{
+									value: 'fail',
+									label: 'Fail',
+									description:
+										entry.stage === 'bodyParser'
+											? 'Reject malformed JSON (400).'
+											: 'Reject names shorter than 12 characters (422).',
+									icon: IconAlertTriangle
+								}
+							]}
+						/>
 					) : entry.stage === 'handler' && editable ? (
-						<Tabs
-							aria-label="Handler action"
-							className="flex-none"
-							size="sm"
-							tone="white"
-							iconOnly
+						<ActionMenu
+							label="Handler action"
 							value={handler}
 							onChange={(value) => {
-								reset()
-								setHandler(value as 'return' | 'throw')
+								pauseForEdit()
+								setHandler(value)
 							}}
-							tabs={[
+							options={[
 								{
 									value: 'return',
 									label: 'Return greeting',
-									tooltip:
+									description:
 										'Return a greeting using the parsed name.',
-									icon: <IconCornerUpRight size={14} />
+									icon: IconCornerUpRight
 								},
 								{
 									value: 'throw',
 									label: 'Error 418',
-									tooltip:
+									description:
 										'Throw error 418 instead of returning a greeting.',
-									icon: <IconAlertTriangle size={14} />
+									icon: IconAlertTriangle
 								}
 							]}
 						/>
 					) : null}
 				</div>
-				{revealed ? (
-					<label
-						htmlFor={eventId}
-						className={cn(
-							'mt-0 mb-2 mr-1.5 ml-6 block cursor-pointer font-mono text-xs leading-[1.65] text-ink-soft [overflow-wrap:anywhere]',
-							entry.kind === 'stage' && 'ml-[2.625rem]',
-							selectedEvent && 'text-ink'
-						)}
-					>
-						<span aria-hidden>↳ </span>
-						{log}
-					</label>
-				) : null}
 			</div>
 		)
 	}
 
+	const showFollow = playing && !following
+	const canContinue = active >= 0 && !complete
+	const playLabel = playing ? 'Pause' : canContinue ? 'Continue' : 'Request'
+	const controlLabel = showFollow
+		? '@max-[30rem]/lifecycle:sr-only'
+		: '@max-[22rem]/lifecycle:sr-only'
+	const ExpandIcon = expanded ? IconMinimize : IconMaximize
+
 	return (
 		<div
-			className="spica-surface not-content @container/lifecycle my-6 min-w-0 font-sans text-sm leading-[1.5] text-ink [--lifecycle-sticky-top:max(var(--sl-nav-height,0px),4rem)] data-[following]:[overflow-anchor:none] [&_:is(code,pre)]:whitespace-pre-wrap [&_:is(code,pre)]:font-mono [&_:is(code,pre)]:text-xs [&_:is(code,pre)]:leading-[1.6] [&_:is(code,pre)]:[overflow-wrap:anywhere] motion-reduce:[&_*]:[animation:none] motion-reduce:[&_*]:[scale:none] motion-reduce:[&_*]:[transition:none] motion-reduce:[&_*::after]:[animation:none] motion-reduce:[&_*::after]:[scale:none] motion-reduce:[&_*::after]:[transition:none] motion-reduce:[&_*::before]:[animation:none] motion-reduce:[&_*::before]:[scale:none] motion-reduce:[&_*::before]:[transition:none]"
+			className="spica-surface not-content @container/lifecycle my-6 w-full min-w-0 font-sans text-sm leading-[1.5] text-ink [&_:is(code,pre)]:whitespace-pre-wrap [&_:is(code,pre)]:font-mono [&_:is(code,pre)]:text-xs [&_:is(code,pre)]:leading-[1.6] [&_:is(code,pre)]:[overflow-wrap:anywhere] motion-reduce:[&_*]:[animation:none] motion-reduce:[&_*]:[scale:none] motion-reduce:[&_*]:[transition:none] motion-reduce:[&_*::after]:[animation:none] motion-reduce:[&_*::after]:[scale:none] motion-reduce:[&_*::after]:[transition:none] motion-reduce:[&_*::before]:[animation:none] motion-reduce:[&_*::before]:[scale:none] motion-reduce:[&_*::before]:[transition:none]"
 			data-playground
-			data-following={(playing && following) || undefined}
+			ref={playground}
+			role={expanded ? 'dialog' : undefined}
+			aria-modal={expanded || undefined}
+			aria-label={expanded ? 'Request lifecycle playground' : undefined}
 		>
-			<div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3 @max-[36rem]/lifecycle:block">
-				<div
-					className="spica-code-frame sticky top-[var(--lifecycle-panel-top,var(--lifecycle-sticky-top))] z-[4] col-start-2 row-start-1 box-border max-h-[calc(100dvh-5.75rem)] min-w-0 self-start overflow-y-auto font-sans! @max-[36rem]/lifecycle:block @max-[36rem]/lifecycle:top-(--lifecycle-sticky-top) @max-[36rem]/lifecycle:max-h-[min(50dvh,calc(100dvh-5.75rem))]"
-					ref={panelRoot}
+			<div className="spica-code-frame min-w-0 font-sans!">
+				<RequestTrack
+					cursor={cursor}
+					following={
+						preview === null &&
+						following &&
+						(playing || cursor >= 0)
+					}
+					onDetach={() => setFollowing(false)}
 				>
-					<div className="sticky top-0 z-[4] flex flex-wrap items-center gap-1 bg-surface p-1 pb-2 [&>button]:min-h-9 [&>button]:px-2.5">
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={play}
-							disabled={exitCount > 0}
+					<div
+						data-lg-ignore=""
+						className="sticky top-0 left-0 z-20 flex w-full justify-end px-2.5 pt-2.5"
+					>
+						<div
+							role="group"
+							aria-label="Request playback"
+							className="inline-flex gap-1 rounded-full border border-border bg-base p-1 [&>button]:min-h-9 [&>button]:px-1.5 [&>button:disabled]:bg-transparent @min-[20rem]/lifecycle:[&>button]:px-2.5"
 						>
-							{playing ? (
-								<IconPlayerPause size={15} aria-hidden />
-							) : (
-								<IconPlayerPlay size={15} aria-hidden />
-							)}
-							{playing
-								? 'Pause'
-								: cursor >= 0 && !complete
-									? 'Continue'
-									: 'Request'}
-						</Button>
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={step}
-							disabled={playing || complete || exitCount > 0}
-						>
-							<IconPlayerSkipForward size={15} aria-hidden /> Step
-						</Button>
-						<Button
-							variant="ghost"
-							size="sm"
-							onClick={reset}
-							disabled={cursor === -1}
-						>
-							<IconRotate size={15} aria-hidden /> Reset
-						</Button>
-						{playing && !following ? (
-							<Button variant="ghost" size="sm" onClick={follow}>
-								Follow request
+							<Button
+								variant="secondary"
+								pill
+								className="min-w-[6.25rem]"
+								size="sm"
+								aria-label={playLabel}
+								onClick={play}
+								disabled={exitCount > 0}
+							>
+								<PlaybackLabel
+									label={playLabel}
+									playing={playing}
+									size={15}
+								/>
+								{(playing || canContinue) && (
+									<span
+										aria-hidden
+										className="pointer-events-none absolute inset-x-4 bottom-1 h-0.5 rounded-full bg-primary/15"
+									>
+										<span
+											ref={meter}
+											className="block h-full origin-left rounded-full bg-primary [transform:scaleX(0)]"
+										/>
+									</span>
+								)}
 							</Button>
-						) : null}
+							<Button
+								variant="ghost"
+								pill
+								size="sm"
+								onClick={step}
+								disabled={playing || complete || exitCount > 0}
+							>
+								<IconPlayerSkipForward size={15} aria-hidden />
+								<span className={controlLabel}>Step</span>
+							</Button>
+							<Button
+								variant="ghost"
+								pill
+								size="sm"
+								onClick={reset}
+								disabled={active === -1}
+							>
+								<IconRotate size={15} aria-hidden />
+								<span className={controlLabel}>Reset</span>
+							</Button>
+							{showFollow ? (
+								<Button
+									variant="ghost"
+									pill
+									size="sm"
+									onClick={() => setFollowing(true)}
+								>
+									<IconFocus2
+										size={15}
+										className="@min-[22rem]/lifecycle:hidden"
+										aria-hidden
+									/>
+									<span className="@max-[22rem]/lifecycle:sr-only">
+										Follow
+										<span className="@max-[25rem]/lifecycle:sr-only">
+											{' '}
+											request
+										</span>
+									</span>
+								</Button>
+							) : null}
+							<IconButton
+								ref={expandButton}
+								className="rounded-full px-0!"
+								label={
+									expanded
+										? 'Exit full screen'
+										: 'Expand playground'
+								}
+								onClick={toggleExpanded}
+							>
+								<ExpandIcon size={16} aria-hidden />
+							</IconButton>
+						</div>
 					</div>
-					<div className="spica-code-surface light:[--code-surface-wash:var(--surface-wash-cool)]">
-						{inspected ? (
-							<section className="p-4">
-								<dl className="m-0 text-xs [&>dd]:m-0 [&>dd]:mt-0.5 [&>dt:not(:first-child)]:mt-2.5 [&>dt:not(:first-child)]:text-ink-soft">
+					{/* Each side needs a 1.25rem gap plus four 2rem rows for the stage, two hooks and a built-in. */}
+					<ol
+						ref={railRoot}
+						className="m-0 grid w-max list-none auto-cols-[7rem] grid-rows-[repeat(2,minmax(9.25rem,auto))] px-2 py-5"
+						role="list"
+						aria-label="Request lifecycle stages"
+					>
+						<RequestScrubber
+							trace={trace}
+							cursor={cursor}
+							onPause={stop}
+							onPreview={setPreview}
+							onSeek={seek}
+						/>
+						{branches.map(({ stage, events, played }, index) => {
+							const above = index % 2 === 0
+							const row = inspected.index - stage.index
+							const highlighted =
+								row >= 0 &&
+								row <= events.length &&
+								isRevealed(inspected, active)
+							return (
+								<li
+									key={stage.id}
+									data-stage={stage.stage}
+									data-branch={above ? 'up' : 'down'}
+									style={{
+										gridColumn: `${index + 1} / span 2`
+									}}
+									className={cn(
+										'relative flex pr-5',
+										above
+											? 'row-start-1 flex-col-reverse self-end pb-5'
+											: 'row-start-2 flex-col self-start pt-5'
+									)}
+								>
+									<span
+										aria-hidden
+										className={cn(
+											'absolute left-4 z-10 size-1.5 -translate-x-1/2 rounded-full bg-control-border transition-colors duration-(--dur-base)',
+											above
+												? 'bottom-0 translate-y-1/2'
+												: 'top-0 -translate-y-1/2',
+											played && 'bg-primary'
+										)}
+									/>
+									{highlighted && (
+										<motion.span
+											aria-hidden
+											initial={false}
+											className={cn(
+												'pointer-events-none absolute left-7 right-6 h-8 rounded-xl bg-primary-soft dark:border dark:border-primary-line',
+												above ? 'bottom-5' : 'top-5'
+											)}
+											animate={{
+												y: `${row * (above ? -100 : 100)}%`
+											}}
+											transition={{
+												duration: reducedMotion
+													? 0
+													: 0.22,
+												ease: [0.22, 0.61, 0.36, 1]
+											}}
+										/>
+									)}
+									{events.length > 0 && (
+										<span
+											aria-hidden
+											className={cn(
+												'pointer-events-none absolute left-4 -translate-x-1/2 border-l-2 border-control-border',
+												above ? 'bottom-9 top-4' : 'top-9 bottom-4',
+												stage.inactive && 'border-dashed'
+											)}
+										/>
+									)}
+									<BranchRail
+										stage={stage}
+										events={events}
+										above={above}
+										cursor={active}
+										onSeek={seek}
+									/>
+									{renderEvent(stage, above)}
+									{events.length > 0 && (
+										<ol
+											className={cn(
+												'relative m-0 flex list-none p-0',
+												above ? 'flex-col-reverse' : 'flex-col'
+											)}
+											role="list"
+											aria-label={`${stage.label} events`}
+										>
+											{events.map((entry) => (
+												<li
+													key={entry.id}
+													data-hook-id={
+														entry.kind === 'hook' &&
+														entry.visit === 1
+															? entry.hookId
+															: undefined
+													}
+													inert={
+														exitingHooks.current.has(
+															entry.hookId ?? ''
+														) || undefined
+													}
+												>
+													{renderEvent(entry, above)}
+												</li>
+											))}
+										</ol>
+									)}
+								</li>
+							)
+						})}
+					</ol>
+					<div
+						data-lg-ignore=""
+						className="sticky left-0 grid w-full gap-3 px-2.5 pb-2.5 @min-[44rem]/lifecycle:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
+					>
+						<section data-request-card="" className={requestCard}>
+							<div className="mb-3 flex flex-wrap items-baseline gap-x-2">
+								<strong>
+									{inspected.kind === 'stage'
+										? ''
+										: `${stages.find((item) => item.id === inspected.stage)!.label} · `}
+									{inspected.label}
+								</strong>
+								<code>{log}</code>
+							</div>
+							<dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3 text-xs [&_dd]:m-0 [&_dd]:mt-0.5 [&_dt]:text-ink-soft">
+								<div>
 									<dt>body</dt>
 									<dd>
 										<code>
-											{inspected.snapshot.body
-												? JSON.stringify(
-														inspected.snapshot.body
-													)
-												: 'Not parsed yet'}
+											<StoryText instant>{values.body}</StoryText>
 										</code>
 									</dd>
+								</div>
+								<div>
 									<dt>Request validation</dt>
 									<dd>
-										{inspected.snapshot.validated
-											? 'Passed'
-											: 'Not run yet'}
+										<StoryText instant>{values.validation}</StoryText>
 									</dd>
+								</div>
+								<div>
 									<dt>responseValue</dt>
 									<dd>
 										<code>
-											{inspected.snapshot
-												.responseValue === null
-												? inspected.snapshot.sent
-													? 'Not available'
-													: 'Not returned yet'
-												: typeof inspected.snapshot
-															.responseValue ===
-															'object' &&
-													  inspected.snapshot
-															.responseValue
-															.kind === 'Response'
-													? `Response { status: ${inspected.snapshot.responseValue.status}, body: ${JSON.stringify(inspected.snapshot.responseValue.response)} }`
-													: JSON.stringify(
-															inspected.snapshot
-																.responseValue
-														)}
+											<StoryText instant>{values.responseValue}</StoryText>
 										</code>
 									</dd>
+								</div>
+								<div>
 									<dt>set.headers</dt>
 									<dd>
 										<code>
-											{JSON.stringify(
-												inspected.snapshot.headers
-											)}
+											<StoryText instant>{values.headers}</StoryText>
 										</code>
 									</dd>
-									{inspected.snapshot.error ? (
-										<>
-											<dt>error</dt>
-											<dd>
-												<code>
-													{inspected.snapshot.error}
-												</code>
-											</dd>
-										</>
-									) : null}
-								</dl>
-							</section>
-						) : null}
-						<div className="p-4">
+								</div>
+								{values.error ? (
+									<div>
+										<dt>error</dt>
+										<dd>
+											<code>
+												<StoryText instant highlightOnMount>{values.error}</StoryText>
+											</code>
+										</dd>
+									</div>
+								) : null}
+							</dl>
+						</section>
+						<div data-request-card="" className={requestCard}>
 							<span className="block text-xs text-ink-soft">
 								Client response
 							</span>
-							{response ? (
-								<>
-									<strong className="my-1.5 block text-sm">
-										{response.status}{' '}
-										{
-											(
-												{
-													200: 'OK',
-													400: 'Bad Request',
-													418: "I'm a teapot",
-													500: 'Internal Server Error'
-												} as Record<number, string>
-											)[response.status]
-										}
-									</strong>
-									<pre className="m-0">
+							<div
+								className={
+									response
+										? 'my-1.5 text-sm font-bold'
+										: 'mt-1.5 text-[0.8125rem] text-ink-soft'
+								}
+							>
+								<StoryText instant>
+									{response
+										? `${response.status} ${statusText[response.status]}`
+										: 'No response yet.'}
+								</StoryText>
+							</div>
+							{response && (
+								<pre className="m-0">
+									<StoryText instant highlightOnMount>
 										{response.headers['content-type'] ===
 										'application/problem+json'
 											? JSON.stringify(
@@ -838,162 +1053,12 @@ export function LifecyclePlayground() {
 													2
 												)
 											: response.body}
-									</pre>
-								</>
-							) : (
-								<p className="m-0 mt-1.5 text-[0.8125rem] text-ink-soft">
-									No response yet.
-								</p>
+									</StoryText>
+								</pre>
 							)}
 						</div>
 					</div>
-				</div>
-				<div
-					className="spica-code-frame col-start-1 row-start-1 mb-[var(--lifecycle-tail-space,0px)] min-w-0 self-start font-sans! @max-[36rem]/lifecycle:mt-3 @max-[36rem]/lifecycle:mb-0"
-					style={
-						{
-							'--lifecycle-tail-space': `${runStarted ? rail.tailSpace : 0}px`
-						} as CSSProperties
-					}
-				>
-					<div className="spica-code-surface">
-						<div className="relative min-w-0" ref={railRoot}>
-							{inspected && rail.highlight ? (
-								<div
-									className="pointer-events-none absolute inset-0 [background:color-mix(in_oklab,var(--color-primary)_12%,transparent)] transition-[clip-path] duration-(--dur-base) ease-out motion-reduce:transition-none"
-									aria-hidden
-									style={{
-										clipPath: `inset(${rail.highlight.top}px calc(100% - ${rail.highlight.right}px) calc(100% - ${rail.highlight.bottom}px) ${rail.highlight.left}px round .75rem)`
-									}}
-								/>
-							) : null}
-							<svg
-								className="pointer-events-none absolute inset-0 overflow-visible"
-								width={rail.width}
-								height={rail.height}
-								viewBox={
-									rail.width && rail.height
-										? `0 0 ${rail.width} ${rail.height}`
-										: undefined
-								}
-								aria-hidden
-							>
-								{[null, ...errorVisits].map((errorVisit) => {
-									const points = rail.points.filter(
-										(point) =>
-											trace[point.index]?.stage ===
-											'error'
-												? trace[point.index].visit ===
-													errorVisit
-												: errorVisit === null
-									)
-									const runs = playedRuns.filter(
-										(run) => run.branch === errorVisit
-									)
-									const progress =
-										runs
-											.flatMap((run) => run.points)
-											.filter(
-												(point) => point.index <= cursor
-											)
-											.at(-1)?.y ?? 0
-									return (
-										<g key={errorVisit ?? 'main'}>
-											<path
-												className={railPath}
-												d={curvedRail(points)}
-											/>
-											<clipPath
-												id={`${railClipId}-${errorVisit ?? 'main'}`}
-												clipPathUnits="userSpaceOnUse"
-											>
-												<rect
-													width={rail.width}
-													height={progress}
-													className="transition-[height] duration-(--dur-base) ease-out motion-reduce:transition-none"
-													style={{ height: progress }}
-												/>
-											</clipPath>
-											<g
-												clipPath={`url(#${railClipId}-${errorVisit ?? 'main'})`}
-											>
-												<path
-													className={cn(
-														railPath,
-														'stroke-primary-ink'
-													)}
-													d={runs
-														.map((run) =>
-															curvedRail(
-																run.points
-															)
-														)
-														.join(' ')}
-												/>
-											</g>
-										</g>
-									)
-								})}
-							</svg>
-							<ol
-								className="relative m-0 list-none px-2.5 py-3.5"
-								role="list"
-								aria-label="Request lifecycle stages"
-							>
-								{groups.map((group) => {
-									const stage = stages.find(
-										(stage) => stage.id === group[0].stage
-									)!
-									return (
-										<li
-											key={group[0].id}
-											className={cn(
-												stage.id === 'error' &&
-													'my-1.5 ml-[1.125rem] border-x-0 border-y border-dashed border-border-strong py-1'
-											)}
-										>
-											{renderEvent(group[0])}
-											{group.length > 1 ? (
-												<ol
-													className="m-0 list-none p-0 pb-1 pl-[1.125rem]"
-													role="list"
-													aria-label={`${stage.label} events`}
-												>
-													{group
-														.slice(1)
-														.map((entry) => (
-															<li
-																key={entry.id}
-																data-hook-id={
-																	entry.kind ===
-																		'hook' &&
-																	entry.visit ===
-																		1
-																		? entry.hookId
-																		: undefined
-																}
-																inert={
-																	exitingHooks.current.has(
-																		entry.hookId ??
-																			''
-																	) ||
-																	undefined
-																}
-															>
-																{renderEvent(
-																	entry
-																)}
-															</li>
-														))}
-												</ol>
-											) : null}
-										</li>
-									)
-								})}
-							</ol>
-						</div>
-					</div>
-				</div>
+				</RequestTrack>
 			</div>
 			<span className="sr-only" role="status" aria-atomic="true">
 				{announcement}
