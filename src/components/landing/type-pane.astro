@@ -46,17 +46,18 @@ const column = offset - code.lastIndexOf('\n', offset) - 1
 	</header>
 	<pre
 		tabindex="0"
+		data-pane-file={file}
 		aria-label={file}
 		class:list={[
-			'focus-ring [--focus-bracket-offset:0px] m-0 rounded-xl bg-transparent pr-3 pl-10 py-4 xl:pl-12 font-mono text-xs xl:text-[15px] leading-relaxed',
+			'outline-none m-0 rounded-xl bg-transparent pr-3 pl-10 pt-1 pb-4 xl:pl-12 font-mono text-xs xl:text-[15px] leading-relaxed',
 			isJson ? 'flex-[1_1_0px] overflow-auto' : 'overflow-x-auto'
-		]}><code>{lines.map((line) => (
-		<span class="line">{line.map((token) => (
+		]}><code class="block">{lines.map((line) => (
+		<span class="line"><span data-code-line>{line.map((token) => (
 			<span class:list={['token', { target: token.offset === offset }]} style={token.htmlStyle} aria-describedby={token.offset === offset ? `hint-${value}` : undefined}>{token.content}</span>
-		))}{line.some((token) => token.offset === offset) && (diagnostic ? (
-			<span role="note" id={`hint-${value}`} class="diagnostic my-2 block whitespace-normal rounded-r-lg border-l-2 border-danger bg-danger-soft px-3 py-2 text-xs text-danger-deep select-none xl:text-sm">{diagnostic}</span>
+		))}</span>{line.some((token) => token.offset === offset) && (diagnostic ? (
+			<span contenteditable="false" role="note" id={`hint-${value}`} class="diagnostic my-2 block whitespace-normal rounded-r-lg border-l-2 border-danger bg-danger-soft px-3 py-2 text-xs text-danger-deep select-none xl:text-sm">{diagnostic}</span>
 		) : (
-			<span role="tooltip" id={`hint-${value}`} class="hint rounded-xl border border-border bg-base px-3 py-1.5 shadow-sm select-none" style={`--anchor:${column + target.length / 2}ch;--width:${target.length + type.length + 2}ch`}><span class="text-harmony-right-deep">{target}</span>: {hint.map((token) => (
+			<span contenteditable="false" role="tooltip" id={`hint-${value}`} class="hint rounded-xl border border-border bg-base px-3 py-1.5 shadow-sm select-none" style={`--anchor:${column + target.length / 2}ch;--width:${target.length + type.length + 2}ch`}><span class="text-harmony-right-deep">{target}</span>: {hint.map((token) => (
 				<span class="token" style={token.htmlStyle}>{token.content}</span>
 			))}</span>
 		))}</span>

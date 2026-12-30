@@ -1,6 +1,9 @@
 ---
 import { Code } from '@astrojs/starlight/components'
 import CodePlayground from '../playground/code.astro'
+import PlayButtons from '../playground/play-buttons.astro'
+import type { PlaygroundExample } from '../playground/route-runner'
+import { serializeCookie } from '../tutorial/testcases'
 import SyntaxTabs from './syntax-tabs'
 import { IconSparkle } from '@tabler/icons-react'
 
@@ -11,8 +14,11 @@ new Elysia()
     .get('/:id', ({ params: { id } }) => id)
     .get('/stat', ({ status }) => status(418, 'Teapot'))
     .get('/cookie', ({ cookie: { visit } }) => {
-        return visit.value = Date.now()
-    })`
+        visit.value = Date.now()
+        visit.maxAge = 60 * 60 * 24 * 7 // 1 week
+        return visit.value
+    })
+    .listen(3000)`
 
 const validation = `import { Elysia, t } from 'elysia'
 
@@ -20,31 +26,55 @@ new Elysia()
     .post('/', {
         body: t.Object({
             id: t.Number(),
-            name: t.Optional(t.String())
+            name: t.String({
+                default: 'Jane Doe (rat)'
+            })
         })
-    }, ({ body: { name } }) => name)`
+    }, ({ body: { name } }) => name)
+    .listen(3000)`
 
 const hooks = `import { Elysia } from 'elysia'
 
 new Elysia()
     .get('/public', 'Public route')
-    .onBeforeHandle(({ cookie: { session }, status }) => {
-        if (!session.value) return status(401)
+    .onBeforeHandle(({ cookie: { session }, proble }) => {
+        if (!session.value) return status(401, {
+            detail: 'You must be logged in to access this route'
+        })
     })
     .get('/private/', 'Private route 1')
-    .patch('/private', 'Private route 2')`
+    .patch('/private', 'Private route 2')
+    .listen(3000)`
 
 const plugins = `import { Elysia } from 'elysia'
 
 const greeting = new Elysia({ prefix: '/hello' })
     .get('/', 'from plugin')
-    .get('/:name', ({ params: { name } }) => name)
+
+const health = new Elysia({ prefix: '/heath' })
+    .get('/', 'ok')
 
 new Elysia()
-    .use(greeting)
-    .get('/', 'Hello Elysia')`
+    .use([greeting, health])
+    .get('/', 'Hello Elysia')
+    .listen(3000)`
 
-const batteryIncludes = `new Elysia()
+const stream = `import { Elysia, sse } from 'elysia'
+
+new Elysia()
+    .get('/', function* () {
+        for (let i = 0; i < 5; i++) yield \`Chunk \${i}\\n\`
+    })
+    .get('/sse', function* () {
+        for (let i = 0; i < 2; i++) yield sse(\`Chunk \${i}\\n\`)
+
+        yield sse({ event: 'done' })
+    })
+    .listen(3000)`
+
+const batteryIncludes = `import { Elysia } from 'elysia'
+
+new Elysia()
     .macro({
         auth: {
             derive: ({ cookie: { session }, status }) => session.value
@@ -52,18 +82,35 @@ const batteryIncludes = `new Elysia()
                 : status(401)
         }
     })
-    .get('/', { auth: true }, ({ session }) => session)`
+    .get('/', { auth: true }, ({ session }) => session)
+    .listen(3000)`
+
+function requestExample({ method, path, body, cookie, response }: {
+	method: string
+	path: string
+	body?: object
+	cookie?: Record<string, string>
+	response: string
+}): PlaygroundExample {
+	const details = body ? JSON.stringify(body) : cookie ? `Cookie: ${serializeCookie(cookie)}` : ''
+	return {
+		method,
+		displayPath: details ? `${path} · ${details}` : path,
+		response,
+		request: { method, path, body: JSON.stringify(body, null, 2) ?? '', cookie: Object.entries(cookie ?? {}), headers: [] }
+	}
+}
 
 const panels = {
 	routing: {
 		code: routing,
 		examples: [
-			{ method: 'GET', displayPath: '/', response: 'Hello Elysia' },
-			{ method: 'GET', displayPath: '/42', response: '42' },
-			{ method: 'GET', displayPath: '/stat', response: 'Teapot' },
+			{ method: 'GET', path: '/', response: 'Hello Elysia' },
+			{ method: 'GET', path: '/42', response: '42' },
+			{ method: 'GET', path: '/stat', response: 'Teapot' },
 			{
 				method: 'GET',
-				displayPath: '/cookie',
+				path: '/cookie',
 				response: '1797189088862'
 			}
 		]
@@ -73,12 +120,20 @@ const panels = {
 		examples: [
 			{
 				method: 'POST',
-				displayPath: '/ · {"id":1,"name":"Elysia"}',
+				path: '/',
+				body: { id: 1, name: 'Elysia' },
 				response: 'Elysia'
 			},
 			{
 				method: 'POST',
-				displayPath: '/ · {"id":"oops"}',
+				path: '/',
+				body: { id: 2 },
+				response: 'Jane Doe (rat)'
+			},
+			{
+				method: 'POST',
+				path: '/',
+				body: { id: 'oops' },
 				response: `{
   "type": "validation",
   "code": "validation",
@@ -103,16 +158,18 @@ const panels = {
 	hooks: {
 		code: hooks,
 		examples: [
-			{ method: 'GET', displayPath: '/public', response: 'Public route' },
-			{ method: 'GET', displayPath: '/private/', response: 'Unauthorized' },
+			{ method: 'GET', path: '/public', response: 'Public route' },
+			{ method: 'GET', path: '/private/', response: 'You must be logged in to access this route' },
 			{
 				method: 'GET',
-				displayPath: '/private/ · Cookie: session=demo',
+				path: '/private/',
+				cookie: { session: 'demo' },
 				response: 'Private route 1'
 			},
 			{
 				method: 'PATCH',
-				displayPath: '/private · Cookie: session=demo',
+				path: '/private',
+				cookie: { session: 'demo' },
 				response: 'Private route 2'
 			}
 		]
@@ -120,9 +177,17 @@ const panels = {
 	plugins: {
 		code: plugins,
 		examples: [
-			{ method: 'GET', displayPath: '/hello/', response: 'from plugin' },
-			{ method: 'GET', displayPath: '/hello/elysia', response: 'elysia' },
-			{ method: 'GET', displayPath: '/', response: 'Hello Elysia' }
+			{ method: 'GET', path: '/hello/', response: 'from plugin' },
+			{ method: 'GET', path: '/hello/elysia', response: 'elysia' },
+			{ method: 'GET', path: '/heath/', response: 'ok' },
+			{ method: 'GET', path: '/', response: 'Hello Elysia' }
+		]
+	},
+	stream: {
+		code: stream,
+		examples: [
+			{ method: 'GET', path: '/', response: 'Chunk 0\nChunk 1\nChunk 2\nChunk 3\nChunk 4' },
+			{ method: 'GET', path: '/sse', response: 'data: Chunk 0\ndata: \n\ndata: Chunk 1\ndata: \n\nevent: done\n' }
 		]
 	},
 	makeItYours: {
@@ -130,12 +195,13 @@ const panels = {
 		examples: [
 			{
 				method: 'GET',
-				displayPath: '/ · Cookie: session=demo',
+				path: '/',
+				cookie: { session: 'demo' },
 				response: 'demo'
 			},
 			{
 				method: 'GET',
-				displayPath: '/',
+				path: '/',
 				response: `Unauthorized`
 			}
 		]
@@ -147,7 +213,7 @@ const panels = {
 	<h2 id="syntax" class="text-center font-display text-4xl xl:text-6xl text-ink mt-6 mb-4">Syntax you already know</h2>
 	<p class="text-ink-muted text-xl text-center my-0">If you know JavaScript, you already know more than half of Elysia.</p>
 
-	<div class="relative mt-8 mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-10 pl-10">
+	<div class="relative mt-8 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-4 lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-10 pl-10">
 		<div class="absolute flex flex-col items-center gap-2">
 			<IconSparkle className="stroke-border-strong" strokeWidth={1.5} size={18} />
 			<div class="w-px h-48 bg-border-strong" />
@@ -157,7 +223,7 @@ const panels = {
 			<div class="w-px h-3 bg-border-strong" />
 		</div>
 		<SyntaxTabs client:visible />
-		<div class="min-w-0 [--ec-codeFontSize:0.875rem] sm:[--ec-codeFontSize:1rem] -ml-8 lg:ml-0" data-theme="light">
+		<div class="min-w-0 [&_.expressive-code_pre>code]:box-content! [&_.expressive-code_pre>code]:min-h-[12lh] [--ec-codeFontSize:0.875rem] sm:[--ec-codeFontSize:1rem] -ml-8 lg:ml-0" data-theme="light">
 			{Object.entries(panels).map(([value, { code, examples }]) => (
 				<div
 					role="tabpanel"
@@ -166,11 +232,12 @@ const panels = {
 					hidden={value !== 'routing'}
 					tabindex="0"
 				>
-					<CodePlayground examples={examples}>
+					<CodePlayground examples={examples.map(requestExample)}>
 						<Code code={code} lang="ts" />
 					</CodePlayground>
 				</div>
 			))}
 		</div>
 	</div>
+	<PlayButtons />
 </section>

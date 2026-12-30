@@ -1,0 +1,33 @@
+---
+import { IconCheck, IconCopy } from '@tabler/icons-react'
+
+const { filterId } = Astro.props
+---
+
+<span class="copy-icons grid" style={`filter: url(#${filterId})`} aria-hidden="true">
+	<IconCopy size={18} strokeWidth={1.5} />
+	<IconCheck size={18} strokeWidth={1.5} />
+</span>
+
+<style>
+	.copy-icons > :global(svg) {
+		grid-area: 1 / 1;
+	}
+
+	:global(.copy:has(.feedback.show)) .copy-icons > :global(svg:first-child),
+	:global(.copy:not(:has(.feedback.show))) .copy-icons > :global(svg:last-child),
+	:global(.landing-command[data-copied]) .copy-icons > :global(svg:first-child),
+	:global(.landing-command:not([data-copied])) .copy-icons > :global(svg:last-child) {
+		filter: blur(2px);
+		opacity: 0;
+		--fade-delay: 160ms;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.copy-icons > :global(svg) {
+			transition:
+				filter var(--dur-base) linear,
+				opacity 80ms linear var(--fade-delay, 0ms);
+		}
+	}
+</style>

@@ -139,8 +139,30 @@ html:has([data-playground-transition='open'])::view-transition-new(root) {
 	background: none;
 }
 
-.expressive-code .copy button:active {
-	scale: 0.98;
+.expressive-code .copy button.code-action {
+	display: grid;
+	place-items: center;
+	color: var(--color-ink-muted);
+	transition:
+		opacity var(--dur-fast) var(--ease-out),
+		scale 250ms var(--ease-spring);
+}
+
+.expressive-code .frame .copy button.code-action::before {
+	content: none;
+}
+
+.expressive-code .copy button:hover .copy-icons {
+	color: var(--color-primary);
+	opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.expressive-code .copy button.code-action:is(:hover, :focus-visible) { scale: 1.1; }
+	.expressive-code .copy button.code-action:active {
+		scale: 0.9;
+		transition-duration: var(--dur-fast), 100ms;
+	}
 }
 
 .expressive-code .frame:hover .copy button:not(:hover),
@@ -173,7 +195,7 @@ html:has([data-playground-transition='open'])::view-transition-new(root) {
 
 @media (prefers-reduced-motion: reduce) {
 	.expressive-code .copy :is(button, .feedback) { transition: none; }
-	.expressive-code .copy button:active { scale: 1; }
+	.expressive-code .copy button.code-action { transition: none; }
 }
 
 /* The ask panel's code copy, Tabler IconCopy / IconCheck like the docs' Expressive Code button */

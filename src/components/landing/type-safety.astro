@@ -1,5 +1,6 @@
 ---
-import { IconSparkle } from '@tabler/icons-react'
+import { IconHexagon, IconPlayerPlay, IconSparkle } from '@tabler/icons-react'
+import { IconButton } from '../ui/icon-button'
 import LandingTabs from './landing-tabs'
 import TypePane from './type-pane.astro'
 import { examples } from './type-examples'
@@ -36,17 +37,22 @@ import { examples } from './type-examples'
 	<p
 		class="font-sans text-lg text-center text-ink-soft font-normal mt-2 mb-4"
 	>
-		Type safety covers error cases, too. Everything, everywhere, all at once.
+		Type safety covers error cases, too. Everything, everywhere, all at
+		once.
 	</p>
 	<div class="mt-4">
 		<LandingTabs
 			client:visible
-			tabs={examples.map(({ value, label }) => ({ value, label, icon: value }))}
+			tabs={examples.map(({ value, label }) => ({
+				value,
+				label,
+				icon: value
+			}))}
 			prefix="types"
 			label="Type safety examples"
 		/>
 		{
-			examples.map(({ value, description, panes }, index) => (
+			examples.map(({ value, label, description, panes }, index) => (
 				<div
 					role="tabpanel"
 					id={`types-panel-${value}`}
@@ -54,14 +60,31 @@ import { examples } from './type-examples'
 					hidden={index !== 0}
 				>
 					<div
+						data-playground-source
 						class:list={[
-							'grid gap-3 mt-2 mb-4 p-1.5 sm:p-3 lg:grid-cols-2 bg-surface border border-border-strong rounded-3xl',
+							'relative grid gap-2 mt-2 mb-4 p-1.5 sm:p-2 lg:grid-cols-2 bg-surface border border-border-strong rounded-3xl',
 							{ 'auto-rows-fr': value === 'openapi' }
 						]}
 					>
-						{panes.map((pane) => (
-							<TypePane {...pane} value={value} />
-						))}
+						<TypePane {...panes[0]} value={value} />
+						<IconButton
+							client:visible
+							variant="soft"
+							size="lg"
+							data-play-type={value}
+							label={`Open ${label} in playground`}
+							aria-haspopup="dialog"
+							className="group absolute! right-3 top-3 z-10 bg-transparent! duration-250 ease-spring motion-safe:hover:scale-110 motion-safe:focus-visible:scale-110 active:scale-100 motion-safe:active:scale-90 active:duration-100 disabled:cursor-progress lg:left-1/2 lg:top-15 lg:-translate-1/2 print:hidden"
+						>
+							<IconHexagon
+								size={51}
+								stroke={0.5}
+								aria-hidden="true"
+								className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-1/2 fill-primary-soft stroke-primary-line transition-colors group-hover:fill-primary-line group-hover:stroke-primary/30 motion-reduce:transition-none"
+							/>
+							<IconPlayerPlay size={22} stroke={1.75} className="text-primary-ink" aria-hidden="true" />
+						</IconButton>
+						<TypePane {...panes[1]} value={value} />
 					</div>
 					<p class="text-center text-balance text-lg text-ink-soft max-w-4xl mx-auto">
 						{description}
@@ -71,3 +94,38 @@ import { examples } from './type-examples'
 		}
 	</div>
 </section>
+
+<script>
+	import { editInPlayground, edits, loadPlaygroundDialog, preloadPlayground } from '../playground/edit-in-playground'
+	import { bufferEdit } from '../playground/initial-edit'
+	import { draftKey } from '../playground/example-draft'
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-type]')) {
+		const panel = button.closest('[data-playground-source]')!
+		for (const pre of panel.querySelectorAll<HTMLElement>('[data-pane-file]'))
+			editInPlayground(pre, button)
+
+		button.onpointerenter = button.onfocus = preloadPlayground
+		button.addEventListener('click', async () => {
+			const first = edits.get(button)
+			const edit = first && bufferEdit(first)
+			button.disabled = true
+			try {
+				const [{ typePlayground }, { openPlayground }] = await Promise.all([
+					import('./type-playground'),
+					loadPlaygroundDialog()
+				])
+				if (!button.isConnected) return edit?.dispose()
+				const example = typePlayground(button.dataset.playType!, first?.paneFile)
+				const key = draftKey(location.pathname, JSON.stringify(example.files.fs), 0)
+				openPlayground({ ...example, edit }, button, key)
+			} catch (error) {
+				edit?.dispose()
+				console.error(error)
+				alert('Could not open the playground. Please try again.')
+			} finally {
+				button.disabled = false
+			}
+		})
+	}
+</script>

@@ -22,7 +22,7 @@ import { buildUserRequest, type TutorialRoute } from '../tutorial/testcases'
 import { IconButton } from '../ui/icon-button'
 import { exampleFiles, loadDraft, saveDraft, type Draft } from './example-draft'
 
-type Example = { code: string; method: string; path: string; preview?: NodeListOf<Element>; edit?: BufferedEdit }
+type Example = { code: string; files?: Draft['files']; method: string; path: string; preset?: Input; preview?: NodeListOf<Element>; edit?: BufferedEdit; editFile?: string; editSource?: string }
 
 function usePaneSize(id: string, fallback: string) {
 	const key = `elysia-playground:${id}`
@@ -53,7 +53,7 @@ const divider =
 const rowDivider = `${divider} mx-1 h-2 cursor-row-resize before:inset-x-3 before:top-1/2 before:h-px before:-translate-y-1/2 before:transition-[height,background-color] hover:before:h-0.5 focus-visible:before:h-0.5 data-[separator=active]:before:h-0.5`
 const columnDivider = `${divider} w-2 cursor-col-resize before:inset-y-3 before:left-1/2 before:w-px before:-translate-x-1/2 before:transition-[width,background-color] hover:before:w-0.5 focus-visible:before:w-0.5 data-[separator=active]:before:w-0.5`
 
-function Playground({ code, method, path, preview, edit, draftKey, ready }: Example & { draftKey: string; ready: boolean }) {
+function Playground({ code, files: initialFiles, method, path, preset, preview, edit, editFile = 'index.ts', editSource = code, draftKey, ready }: Example & { draftKey: string; ready: boolean }) {
 	const [desktop] = useState(() => matchMedia('(min-width: 48rem)'))
 	const [wide, setWide] = useState(desktop.matches)
 	const mode = wide ? 'wide' : 'stacked'
@@ -65,11 +65,15 @@ function Playground({ code, method, path, preview, edit, draftKey, ready }: Exam
 		return () => desktop.removeEventListener('change', update)
 	}, [desktop])
 
-	const original: Draft = { files: exampleFiles(code), input: { method, path, body: '', headers: [], cookie: [] } }
+	const original: Draft = { files: initialFiles ?? exampleFiles(code), input: preset ?? { method, path, body: '', headers: [], cookie: [] } }
 	const pendingEdit = useRef(edit)
 	const [draft, setDraft] = useState(() => {
-		const saved = loadDraft(draftKey) ?? original
-		return edit ? { ...saved, files: openFile(saved.files, 'index.ts') } : saved
+		const saved = loadDraft(draftKey, preset) ?? original
+		if (!edit) return saved
+		const files = openFile(saved.files, editFile)
+		if (!Object.hasOwn(files.fs, editFile))
+			files.fs = { ...files.fs, [editFile]: original.files.fs[editFile] }
+		return { ...saved, files }
 	})
 	const latest = useRef(draft)
 	const editorRef = useRef<EditorHandle>(null)
@@ -83,7 +87,7 @@ function Playground({ code, method, path, preview, edit, draftKey, ready }: Exam
 	function update(next: Draft | undefined) {
 		latest.current = next ?? original
 		setDraft(latest.current)
-		setStorageError(!saveDraft(draftKey, next))
+		setStorageError(!saveDraft(draftKey, next, preset))
 	}
 	const onInputChange = (patch: Partial<Input>) =>
 		update({ ...latest.current, input: { ...latest.current.input, ...patch } })
@@ -186,7 +190,7 @@ function Playground({ code, method, path, preview, edit, draftKey, ready }: Exam
 							editorRef.current?.flush()
 							const current = latest.current.files
 							const next = change(current)
-							if (next.tabs.files[next.tabs.active] !== 'index.ts') stopBuffering()
+							if (next.tabs.files[next.tabs.active] !== editFile) stopBuffering()
 							if (next !== current) update({ ...latest.current, files: next })
 						}}
 					>
@@ -204,7 +208,7 @@ function Playground({ code, method, path, preview, edit, draftKey, ready }: Exam
 									if (!pending?.input.isConnected) return
 									const focus = document.activeElement === pending.input
 									stopBuffering()
-									editor.applyEdit(mapDraftEdit(code, files.fs['index.ts'], pending), pending.commands, focus)
+									editor.applyEdit(mapDraftEdit(editSource, files.fs[editFile], pending), pending.commands, focus)
 								}}
 								onChange={(value, file) => {
 									const current = latest.current.files
@@ -271,7 +275,7 @@ export function openPlayground(example: Example, trigger: HTMLButtonElement, key
 	if (!trigger.isConnected) return
 	const host = document.body.appendChild(document.createElement('div'))
 	const root = createRoot(host)
-	const source = trigger.closest<HTMLElement>('.expressive-code .frame, .interactive-doc__code')
+	const source = trigger.closest<HTMLElement>('.expressive-code .frame, .interactive-doc__code, [data-playground-source]')
 	const popup = createRef<HTMLDivElement>()
 	const input = example.edit?.input
 	const mountPopup = (element: HTMLDivElement | null) => {

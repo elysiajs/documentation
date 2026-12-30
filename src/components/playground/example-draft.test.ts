@@ -23,6 +23,15 @@ test('each copy of an example remembers its code and request until individually 
 		expect(loadDraft(draftKey('/other', 'original', 0))).toBeUndefined();
 		expect(loadDraft(draftKey('/route', 'changed', 0))).toBeUndefined();
 		expect(loadDraft(second)).toBeUndefined();
+
+		// Switching examples replaces the request, while the code belongs to the whole block.
+		const preset = { ...input, body: '{"id":1}', cookie: [] };
+		const other = { ...preset, body: '{"id":"oops"}' };
+		expect(loadDraft(key, preset)).toEqual({ files, input: preset });
+		saveDraft(key, { files, input }, preset);
+		expect(loadDraft(key, { ...preset })).toEqual({ files, input });
+		expect(loadDraft(key, other)).toEqual({ files, input: other });
+		expect(loadDraft(key, { ...preset, cookie: [['session', 'demo']] })?.input.cookie).toEqual([['session', 'demo']]);
 		values.set(second, JSON.stringify({ code: '', input }));
 		expect(saveDraft(key, undefined)).toBe(true);
 		expect(values.has(key)).toBe(false);

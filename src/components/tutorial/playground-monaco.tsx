@@ -120,6 +120,7 @@ export function createEditor(element: HTMLElement, initialFS: VirtualFS, initial
 		wordWrap: 'off',
 		renderWhitespace: 'none',
 		renderLineHighlight: standalone ? 'none' : 'line',
+		allowOverflow: !standalone,
 		automaticLayout: true,
 		fontFamily: 'var(--font-mono)',
 		fontLigatures: true,

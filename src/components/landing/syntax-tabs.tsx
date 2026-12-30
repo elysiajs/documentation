@@ -6,6 +6,7 @@ const syntaxTabs = [
 	['validation', 'Validation', 'Define schemas to enforce the exact shape of your requests and responses.'],
 	['hooks', 'Hooks', 'Use lifecycle hooks to intercept requests and return early.'],
 	['plugins', 'Plugins', 'Reuse Elysia instances to build one monolithic server or many microservices.'],
+	['stream', 'Stream', 'Stream responses to the client without buffering the entire response in memory.'],
 	['makeItYours', 'Make it yours', 'Use production-ready plugins for industry-standard solutions.']
 ] as const
 

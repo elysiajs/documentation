@@ -28,7 +28,7 @@
     "elysia": "rc",
     "flexsearch": "^0.8.212",
     "marked": "^14.0.0",
-    "monaco-editor": "^0.56.0",
+    "monaco-editor": "0.56.0",
     "monaco-editor-auto-typings": "^0.4.6",
     "motion": "^15.0.2",
     "react": "^19.2.8",
@@ -67,6 +67,7 @@
     "unified": "^11.0.5"
   },
   "patchedDependencies": {
-    "@moerat/liquid-glass@0.1.0": "patches/@moerat%2Fliquid-glass@0.1.0.patch"
+    "@moerat/liquid-glass@0.1.0": "patches/@moerat%2Fliquid-glass@0.1.0.patch",
+    "monaco-editor@0.56.0": "patches/monaco-editor@0.56.0.patch"
   }
 }

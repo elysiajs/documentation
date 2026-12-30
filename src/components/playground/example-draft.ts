@@ -18,11 +18,12 @@ function pairs(rows: unknown) {
 	);
 }
 
-export function loadDraft(key: string): Draft | undefined {
+export function loadDraft(key: string, preset?: Input): Draft | undefined {
 	try {
 		const raw = localStorage.getItem(key);
 		if (!raw) return;
-		const { code, files, input } = JSON.parse(raw);
+		const { code, files, input: saved, preset: previous } = JSON.parse(raw);
+		const input = preset && JSON.stringify(previous) !== JSON.stringify(preset) ? preset : saved;
 		if (typeof input?.path !== 'string' ||
 			!['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'].includes(input.method) ||
 			typeof input.body !== 'string' || !pairs(input.headers) || !pairs(input.cookie)) return;
@@ -46,10 +47,10 @@ export function loadDraft(key: string): Draft | undefined {
 	}
 }
 
-export function saveDraft(key: string, draft: Draft | undefined): boolean {
+export function saveDraft(key: string, draft: Draft | undefined, preset?: Input): boolean {
 	try {
 		if (draft === undefined) localStorage.removeItem(key);
-		else localStorage.setItem(key, JSON.stringify(draft));
+		else localStorage.setItem(key, JSON.stringify({ ...draft, preset }));
 		return true;
 	} catch {
 		return false;

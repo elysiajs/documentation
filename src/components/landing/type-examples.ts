@@ -58,7 +58,7 @@ export const user = new Elysia({ name: 'auth' })
             derive: async ({ cookie: { token } }) => ({
                 user: await getSession(token.value)
             })
-        })
+        }
     })`
 			},
 			{
@@ -134,7 +134,7 @@ class NoBook extends HTTPError.id('NO_BOOK') {
 }
 
 const app = new Elysia()
-    .onError(NoBook, ({ params }) => problem(418, { params }))
+    .onError(NoBook, ({ error }) => problem(404, { id: error.id }))
     .get('/books/:id', ({ params: { id } }) =>
         findBook(id) ?? new NoBook(id)
     )
