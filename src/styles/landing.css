@@ -347,10 +347,20 @@ html[data-theme='dark'] .elysia-chan-layer::after {
 }
 
 @media (width < 640px) and (orientation: portrait) {
+	@media (pointer: coarse) {
+		.landing-stage {
+			height: calc(100svh + 7rem);
+		}
+
+		.landing-edge-blur {
+			top: auto;
+			bottom: 0;
+		}
+	}
+
 	.greenfield:is(.flower-left, .flower-right) {
 		display: block;
-		/* Keep the flowers in view when the browser bars cover part of the 100vh stage. */
-		bottom: calc(100vh + 7rem - 107dvh);
+		bottom: 2rem;
 	}
 
 	.greenfield.flower-left {
