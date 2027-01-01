@@ -233,6 +233,36 @@ import { env } from './env'
 app.listen(env.PORT)
 ```
 
+`src/env.ts` validates environment variables once at startup and exports them with their types. Import `env` from here instead of reading `process.env` in other files.
+
+```ts title="src/env.ts"
+import { t } from 'elysia'
+import { Value } from 'typebox/value'
+
+const schema = t.Object({
+    DATABASE_URL: t.String({ minLength: 1 }),
+    PORT: t.Integer({ minimum: 1, maximum: 65535, default: 3000 })
+})
+
+const variables = Value.Convert(
+    schema,
+    Value.Default(schema, Value.Clean(schema, { ...process.env }))
+)
+
+if (!Value.Check(schema, variables)) {
+    const errors = Value.Errors(schema, variables)
+
+    throw new Error(
+        'Invalid environment variables:\n' +
+            errors.map((e) => `${e.instancePath} ${e.message}`).join('\n')
+    )
+}
+
+export const env = variables
+```
+
+If a variable is missing or invalid, the application stops with an error that names it. `Value` comes from [TypeBox](https://github.com/sinclairzx81/typebox), which Elysia already uses for `t`.
+
 `src/app.ts` creates and exports the Elysia application. Compose feature controllers and application-wide plugins here, such as CORS or OpenAPI. Keep feature handlers and business rules in their route folders.
 
 ```ts title="src/app.ts"
